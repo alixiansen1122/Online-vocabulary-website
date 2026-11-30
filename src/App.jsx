@@ -35,7 +35,7 @@ import syllableExceptions from "./data/syllable-exceptions.json";
 import morphemes from "./data/morphemes.json";
 import exampleTranslations from "./data/example-translations.json";
 import exampleAdditions from "./data/example-additions.json";
-import { speakNavigationWord, speakSentence, speakWord } from "./offlineTts";
+import { speakNavigationWord, speakWord } from "./offlineTts";
 import SpellingPractice from "./SpellingPractice";
 import SpellingReviewPage from "./SpellingReviewPage";
 import AppInstallCard from "./AppInstallCard";
@@ -2510,7 +2510,7 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
     const example = examples[safeIndex];
     if (!example?.en) return;
     examplePlaybackRef.current = { wordId: word.id, index: safeIndex, examples };
-    speakSentence(example.en, stored.accent, { rate: stored.sentenceRate });
+    speakWord(example.en, stored.accent, { rate: stored.sentenceRate });
   }, [stored.accent, stored.sentenceRate]);
 
   const playExampleShortcut = useCallback(async (direction) => {
