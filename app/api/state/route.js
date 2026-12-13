@@ -3,6 +3,7 @@ import { ensureDatabase, getBooksBucket, getD1, resultRows } from "../../../db/r
 import { normalizeSpellingRecords } from "../../../src/spellingRecords.js";
 import { normalizeFamilyWords } from "../../../src/wordFamilies.js";
 import { normalizeNotes } from "../../../src/notes.js";
+import { normalizeImageries } from "../../../src/imagery.js";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,7 @@ function sanitizeState(value) {
     spellingRecords: normalizeSpellingRecords(value.spellingRecords),
     familyWords: normalizeFamilyWords(value.familyWords),
     notes: normalizeNotes(value.notes),
+    imageries: normalizeImageries(value.imageries),
     customBooks: Array.isArray(value.customBooks) ? value.customBooks.slice(0, MAX_BOOKS) : [],
     meaningsHidden: value.meaningsHidden !== false,
     spellingSeparated: value.spellingSeparated !== false,

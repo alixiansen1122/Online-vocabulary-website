@@ -50,6 +50,9 @@ import { hasScheduledSpellingReview, mergeSpellingRecords, needsSpellingReview, 
 import StudyStatsPage from "./StudyStatsPage";
 import { useStudyEventQueue } from "./studyEvents";
 import { mergeNotes, normalizeNotes, noteHasContent } from "./notes.js";
+import wordImageryPresets from "./data/word-imagery.json";
+import { imageryHasContent, mergeImageries, normalizeImageries, resolveWordImagery } from "./imagery.js";
+import WordImageryCard from "./WordImageryCard.jsx";
 
 const RichNoteEditor = lazy(() => import("./RichNoteEditor.jsx"));
 
@@ -409,6 +412,7 @@ function defaultState() {
     viewed: {},
     spellingRecords: {},
     notes: {},
+    imageries: {},
     customBooks: [],
     familyWords: [],
     showWordPosition: true,
@@ -434,6 +438,7 @@ function loadState() {
       spellingRecords: normalizeSpellingRecords(parsed.spellingRecords),
       familyWords: normalizeFamilyWords(parsed.familyWords),
       notes: normalizeNotes(parsed.notes),
+      imageries: normalizeImageries(parsed.imageries),
       meaningsHidden: true,
       showWordPosition: parsed.showWordPosition !== false,
       spellingSeparated: parsed.spellingSeparated !== false,
@@ -463,6 +468,7 @@ function normalizeBackupState(value) {
     spellingRecords: normalizeSpellingRecords(value.spellingRecords),
     familyWords: normalizeFamilyWords(value.familyWords),
     notes: normalizeNotes(value.notes),
+    imageries: normalizeImageries(value.imageries),
     customBooks: Array.isArray(value.customBooks) ? value.customBooks.filter((book) => isRecord(book)) : [],
     searchHistory: Array.isArray(value.searchHistory) ? value.searchHistory.filter((item) => typeof item === "string") : [],
     meaningsHidden: true,
@@ -492,6 +498,7 @@ function mergeStoredStates(cloudValue, localValue) {
     favorites: Array.from(new Set([...cloud.favorites, ...local.favorites])),
     viewed,
     notes: mergeNotes(cloud.notes, local.notes),
+    imageries: mergeImageries(cloud.imageries, local.imageries),
     spellingRecords: mergeSpellingRecords(cloud.spellingRecords, local.spellingRecords),
     customBooks: Array.from(customBooks.values()),
     familyWords: normalizeFamilyWords([...cloud.familyWords, ...local.familyWords]),
@@ -1991,8 +1998,10 @@ function DetailPane({
   spellingSeparated,
   tab,
   note,
+  imageries,
   onTabChange,
   onChangeNote,
+  onChangeImagery,
   onClose,
   onToggleFavorite,
   onPlayExample,
@@ -2063,9 +2072,16 @@ function DetailPane({
       </div>
 
       {!meaningsHidden && (
-        <div className="mt-4 text-lg leading-8 text-slate-950 sm:mt-6 sm:text-xl">
-          <span className="font-semibold">{word.pos}</span> {word.meaning}
-        </div>
+        <>
+          <div className="mt-4 text-lg leading-8 text-slate-950 sm:mt-6 sm:text-xl">
+            <span className="font-semibold">{word.pos}</span> {word.meaning}
+          </div>
+          <WordImageryCard
+            word={word}
+            {...resolveWordImagery(word, imageries, wordImageryPresets)}
+            onSave={(value) => onChangeImagery?.(word.id, value)}
+          />
+        </>
       )}
 
       <div className="reader-detail-tabs mt-4 flex gap-4 overflow-x-auto border-b border-slate-100 text-sm font-bold text-slate-400 sm:mt-6 sm:gap-6 sm:text-base">
@@ -2094,7 +2110,7 @@ function DetailPane({
   );
 }
 
-function DetailSheet({ word, favorite, accent, meaningsHidden, spellingSeparated, tab, note, onTabChange, onChangeNote, onClose, onToggleFavorite, onPlayExample, onSpellingAttempt, spellingRecord, favorites, onFamilyFavorite }) {
+function DetailSheet({ word, favorite, accent, meaningsHidden, spellingSeparated, tab, note, imageries, onTabChange, onChangeNote, onChangeImagery, onClose, onToggleFavorite, onPlayExample, onSpellingAttempt, spellingRecord, favorites, onFamilyFavorite }) {
   const sheetRef = useRef(null);
   const closeRef = useRef(onClose);
   useEffect(() => { closeRef.current = onClose; }, [onClose]);
@@ -2147,8 +2163,10 @@ function DetailSheet({ word, favorite, accent, meaningsHidden, spellingSeparated
               spellingSeparated={spellingSeparated}
               tab={tab}
               note={note}
+              imageries={imageries}
               onTabChange={onTabChange}
               onChangeNote={onChangeNote}
+              onChangeImagery={onChangeImagery}
               onClose={onClose}
               onToggleFavorite={onToggleFavorite}
               onPlayExample={onPlayExample}
@@ -2627,6 +2645,15 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
     });
   }, []);
 
+  const changeImagery = useCallback((wordId, value) => {
+    setStored((current) => {
+      const imageries = { ...(current.imageries || {}) };
+      if (imageryHasContent(value)) imageries[wordId] = value;
+      else delete imageries[wordId];
+      return { ...current, imageries };
+    });
+  }, []);
+
   const changeBook = useCallback((bookId) => {
     const nextBook = wordBooks.find((book) => book.id === bookId) || wordBooks[0];
     setStored((current) => ({ ...current, activeBookId: nextBook.id, meaningsHidden: true }));
@@ -2753,10 +2780,12 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
             spellingSeparated={stored.spellingSeparated}
             tab={detailTab}
             note={selectedWord ? stored.notes?.[selectedWord.id] || "" : ""}
+            imageries={stored.imageries}
             onTabChange={setDetailTab}
             onChangeNote={(value) => {
               if (selectedWord) changeNote(selectedWord.id, value);
             }}
+            onChangeImagery={changeImagery}
             onToggleFavorite={toggleFavorite}
             onPlayExample={playExampleAtIndex}
             favorites={favoriteSet}
@@ -2778,10 +2807,12 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
         spellingSeparated={stored.spellingSeparated}
         tab={detailTab}
         note={detailWord ? stored.notes?.[detailWord.id] || "" : ""}
+        imageries={stored.imageries}
         onTabChange={setDetailTab}
         onChangeNote={(value) => {
           if (detailWord) changeNote(detailWord.id, value);
         }}
+        onChangeImagery={changeImagery}
         onClose={() => setDetailId(null)}
         onToggleFavorite={toggleFavorite}
         onPlayExample={playExampleAtIndex}

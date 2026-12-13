@@ -9,6 +9,7 @@
     "start": "vinext start",
     "audio:bbdc": "py scripts/generate-bbdc-audio.py",
     "enrich:bbdc": "node scripts/enrich-bbdc-details.mjs",
+    "imagery:generate": "node scripts/generate-word-imagery.mjs",
     "import:bbdc": "node scripts/import-bbdc-pdf.mjs",
     "lint": "eslint .",
     "db:generate": "drizzle-kit generate",
