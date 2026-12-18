@@ -53,6 +53,8 @@ import { mergeNotes, normalizeNotes, noteHasContent } from "./notes.js";
 import wordImageryPresets from "./data/word-imagery.json";
 import { imageryHasContent, mergeImageries, normalizeImageries, resolveWordImagery } from "./imagery.js";
 import WordImageryCard from "./WordImageryCard.jsx";
+import MemoryImageCard from "./MemoryImageCard.jsx";
+import memoryImages from "./data/memory-images.json";
 
 const RichNoteEditor = lazy(() => import("./RichNoteEditor.jsx"));
 
@@ -2080,6 +2082,10 @@ function DetailPane({
             word={word}
             {...resolveWordImagery(word, imageries, wordImageryPresets)}
             onSave={(value) => onChangeImagery?.(word.id, value)}
+          />
+          <MemoryImageCard
+            word={word}
+            entry={memoryImages[termKey(word.term)] || memoryImages[word.id]}
           />
         </>
       )}

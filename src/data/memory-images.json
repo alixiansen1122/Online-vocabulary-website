@@ -1,0 +1,354 @@
+{
+  "lubricate": {
+    "src": "/memory-images/lubricate.jpg",
+    "caption": "谐音联想：路·不累·开它 → 上润滑油、上油"
+  },
+  "atmosphere": {
+    "src": "/memory-images/atmosphere.jpg",
+    "caption": "联想：air(空气) + sphere(球体) → 大气层、气氛"
+  },
+  "hydrosphere": {
+    "src": "/memory-images/hydrosphere.jpg",
+    "caption": "词根联想：hydro(水/海拽) + sphere(球) → 水圈、水界"
+  },
+  "lithosphere": {
+    "src": "/memory-images/lithosphere.jpg",
+    "caption": "词根联想：litho(岩石/力石头) + sphere(球) → 岩石圈"
+  },
+  "oxygen": {
+    "src": "/memory-images/oxygen.jpg",
+    "caption": "联想：O₂ + gen(产生) · 谐音：奥克吸进 → 氧气"
+  },
+  "oxide": {
+    "src": "/memory-images/oxide.jpg",
+    "caption": "词根联想：ox(氧) + ide(化合物) → 氧化物"
+  },
+  "carbon dioxide": {
+    "src": "/memory-images/carbon-dioxide.jpg",
+    "caption": "词根联想：carbon(碳) + di(二) + oxide(氧化物) → 二氧化碳"
+  },
+  "hydrogen": {
+    "src": "/memory-images/hydrogen.jpg",
+    "caption": "词根联想：hydro(水) + gen(产生) → 氢、氢气"
+  },
+  "core": {
+    "src": "/memory-images/core.jpg",
+    "caption": "形象联想：苹果核 ↔ 地球核心 → 果核、核心"
+  },
+  "crust": {
+    "src": "/memory-images/crust.jpg",
+    "caption": "形象联想：脆面包皮 ↔ 地球硬壳 → 面包皮、地壳"
+  },
+  "aggravate": {
+    "src": "/memory-images/aggravate.webp",
+    "caption": "词根联想：ag(加强) + grav(沉重) + ate → 加重，使恶化；激怒"
+  },
+  "altitude": {
+    "src": "/memory-images/altitude.webp",
+    "caption": "词根联想：alt(高) + itude(度) → 海拔高度、高处"
+  },
+  "antarctic": {
+    "src": "/memory-images/antarctic.webp",
+    "caption": "词根联想：ant(反/对面) + arctic(北极) → 南极的，南极地区"
+  },
+  "arctic": {
+    "src": "/memory-images/arctic.webp",
+    "caption": "词源联想：希腊语 arktos(大熊星座/北极熊) → 北极的；严寒的"
+  },
+  "atlantic": {
+    "src": "/memory-images/atlantic.webp",
+    "caption": "神话联想：源自希腊神话擎天神 Atlas → 大西洋(的)"
+  },
+  "avalanche": {
+    "src": "/memory-images/avalanche.webp",
+    "caption": "场景联想：山顶积雪倾泻而下 → 雪崩"
+  },
+  "axis": {
+    "src": "/memory-images/axis.webp",
+    "caption": "形象联想：穿过地球中心旋转的棍子 → 轴，轴线"
+  },
+  "beach": {
+    "src": "/memory-images/beach.webp",
+    "caption": "场景联想：阳光沙滩与轻拍海浪 → 海滩，湖滨；上岸，搁浅"
+  },
+  "breeze": {
+    "src": "/memory-images/breeze.webp",
+    "caption": "谐音联想：不累字(吹风很轻松) → 微风；轻而易举的事"
+  },
+  "calamity": {
+    "src": "/memory-images/calamity.webp",
+    "caption": "联想记忆：狂风暴雨摧毁庄稼 → 灾难、灾祸"
+  },
+  "catastrophic": {
+    "src": "/memory-images/catastrophic.webp",
+    "caption": "联想：cata(向下) + stroph(翻转) → 天翻地覆 = 灾难性的"
+  },
+  "cave": {
+    "src": "/memory-images/cave.webp",
+    "caption": "词根联想：cav(中空/凹陷) → 山洞，洞穴；坍塌、屈服"
+  },
+  "cliff": {
+    "src": "/memory-images/cliff.webp",
+    "caption": "谐音联想：可立夫(陡峭笔直立在海边) → 悬崖，峭壁"
+  },
+  "coast": {
+    "src": "/memory-images/coast.webp",
+    "caption": "场景联想：沿着海边一路顺滑滑行 → 海岸，海滨；靠惯性滑行"
+  },
+  "continent": {
+    "src": "/memory-images/continent.webp",
+    "caption": "词根联想：con(共同) + tin(连在一起) → 洲，大陆"
+  },
+  "degrade": {
+    "src": "/memory-images/degrade.webp",
+    "caption": "词根联想：de(向下) + grade(等级) → 使恶化；有辱人格；降解"
+  },
+  "delta": {
+    "src": "/memory-images/delta.webp",
+    "caption": "形状联想：希腊字母 Δ(三角形) → (河口)三角洲"
+  },
+  "destructive": {
+    "src": "/memory-images/destructive.webp",
+    "caption": "词根联想：de(向下) + struct(建造) → 把建筑推倒 = 毁灭性的"
+  },
+  "deteriorate": {
+    "src": "/memory-images/deteriorate.webp",
+    "caption": "词根联想：de(向下) + terior(更差) + ate → 恶化，变坏，衰退"
+  },
+  "disaster": {
+    "src": "/memory-images/disaster.webp",
+    "caption": "词根联想：dis(坏) + aster(星) → 恶星降临 = 灾难、不幸"
+  },
+  "drought": {
+    "src": "/memory-images/drought.webp",
+    "caption": "形近联想：dr(y 干) + ought → 久干无雨 = 干旱，旱灾"
+  },
+  "earthquake": {
+    "src": "/memory-images/earthquake.webp",
+    "caption": "合成词联想：earth(大地) + quake(摇晃) → 地震"
+  },
+  "el niño": {
+    "src": "/memory-images/el-ni-o.webp",
+    "caption": "场景联想：太平洋暖流异常升温的“圣婴” → 厄尔尼诺现象"
+  },
+  "endanger": {
+    "src": "/memory-images/endanger.webp",
+    "caption": "词根联想：en(使进入) + danger(危险) → 危及、使处于险境"
+  },
+  "equator": {
+    "src": "/memory-images/equator.webp",
+    "caption": "词根联想：equ(平等/equal) + ator → 平分南北半球的线 = 赤道"
+  },
+  "erode": {
+    "src": "/memory-images/erode.webp",
+    "caption": "词根联想：e(掉) + rode(啃咬) → (使)侵蚀、风化；逐步削弱"
+  },
+  "erupt": {
+    "src": "/memory-images/erupt.webp",
+    "caption": "词根联想：e(向外) + rupt(破裂) → (火山)爆发；突然迸发"
+  },
+  "flooding": {
+    "src": "/memory-images/flooding.webp",
+    "caption": "词根联想：flood(洪水) + ing → 水灾，洪水泛滥"
+  },
+  "fume": {
+    "src": "/memory-images/fume.webp",
+    "caption": "谐音联想：气得“呼”地冒烟 → 难闻烟雾；冒烟、恼火生气"
+  },
+  "gale": {
+    "src": "/memory-images/gale.webp",
+    "caption": "联想：比微风猛烈得多的海上强风 → 大风"
+  },
+  "glacier": {
+    "src": "/memory-images/glacier.webp",
+    "caption": "形近联想：glac(冰/glass般晶莹) + ier → 冰川，冰河"
+  },
+  "globe": {
+    "src": "/memory-images/globe.webp",
+    "caption": "形象联想：桌面旋转的球体地球仪 → 地球，世界；地球仪"
+  },
+  "granite": {
+    "src": "/memory-images/granite.webp",
+    "caption": "词根联想：grain(颗粒) + ite(岩石) → 花岗岩"
+  },
+  "greenhouse": {
+    "src": "/memory-images/greenhouse.webp",
+    "caption": "合成词联想：green(绿色) + house(房子) → 温室、温室效应的"
+  },
+  "gulf": {
+    "src": "/memory-images/gulf.webp",
+    "caption": "形近联想：大口吞进(gulp)陆地的深海湾 → 海湾；鸿沟，分歧"
+  },
+  "gust": {
+    "src": "/memory-images/gust.webp",
+    "caption": "谐音联想：刮死它(突然猛刮) → 一阵狂风；(感情的)迸发"
+  },
+  "hemisphere": {
+    "src": "/memory-images/hemisphere.webp",
+    "caption": "词根联想：hemi(半) + sphere(球体) → (地球/脑的)半球"
+  },
+  "horizon": {
+    "src": "/memory-images/horizon.webp",
+    "caption": "场景联想：水天相接的水平线 → 地平线、眼界"
+  },
+  "hurricane": {
+    "src": "/memory-images/hurricane.webp",
+    "caption": "谐音联想：哈雷肯(像哈雷风暴呼啸而来) → 飓风"
+  },
+  "jeopardise": {
+    "src": "/memory-images/jeopardise.webp",
+    "caption": "谐音联想：借破袋子装宝贝 → 危及、使处于险境"
+  },
+  "landscape": {
+    "src": "/memory-images/landscape.webp",
+    "caption": "合成词联想：land(陆地) + scape(景色) → 风景，景观；美化环境"
+  },
+  "latitude": {
+    "src": "/memory-images/latitude.webp",
+    "caption": "联想：像梯子(ladder)横杠的横向线 → 纬度、余地"
+  },
+  "longitude": {
+    "src": "/memory-images/longitude.webp",
+    "caption": "联想：long(长) + itude(度) → 连接南北极的纵向长线 = 经度"
+  },
+  "magma": {
+    "src": "/memory-images/magma.webp",
+    "caption": "联想：藏在地壳深处滚烫的熔融岩石 → 岩浆"
+  },
+  "magnet": {
+    "src": "/memory-images/magnet.webp",
+    "caption": "谐音联想：卖个铁(吸铁的宝贝) → 磁铁；有吸引力的人或物"
+  },
+  "mantle": {
+    "src": "/memory-images/mantle.webp",
+    "caption": "形象联想：披风覆盖地球核心 → 地幔、披风、职责衣钵"
+  },
+  "marble": {
+    "src": "/memory-images/marble.webp",
+    "caption": "一词多义联想：纹理华丽的石头与彩色玻璃球 → 大理石；弹珠"
+  },
+  "marine": {
+    "src": "/memory-images/marine.webp",
+    "caption": "词根联想：mar(海) + ine → 海洋的，海产的；海军陆战队士兵"
+  },
+  "mediterranean": {
+    "src": "/memory-images/mediterranean.webp",
+    "caption": "词根联想：medi(中间) + terr(陆地) → 地中海(的)"
+  },
+  "mineral": {
+    "src": "/memory-images/mineral.webp",
+    "caption": "词根联想：mine(矿井) + al → 矿物，矿物质，矿产"
+  },
+  "mishap": {
+    "src": "/memory-images/mishap.webp",
+    "caption": "词根联想：mis(错) + hap(运气/happen) → 运气不好 = 小事故、晦气"
+  },
+  "mist": {
+    "src": "/memory-images/mist.webp",
+    "caption": "谐音联想：迷丝(如丝般轻薄的雾气) → 薄雾，水汽；喷雾"
+  },
+  "monsoon": {
+    "src": "/memory-images/monsoon.webp",
+    "caption": "谐音联想：忙送(季节到了忙送雨) → 季风，雨季"
+  },
+  "navigation": {
+    "src": "/memory-images/navigation.webp",
+    "caption": "词根联想：nav(船) + ig(驾驶) + ation → 领航，导航；航行"
+  },
+  "oasis": {
+    "src": "/memory-images/oasis.webp",
+    "caption": "谐音联想：哦，爱死(沙漠里看到水太惊喜) → 绿洲；乐土"
+  },
+  "ocean": {
+    "src": "/memory-images/ocean.webp",
+    "caption": "场景联想：辽阔无垠、孕育万物的深蓝大洋 → 海洋"
+  },
+  "ore": {
+    "src": "/memory-images/ore.webp",
+    "caption": "形近联想：c-ore(地核)里的金属石头 → 矿石，矿砂"
+  },
+  "pacific": {
+    "src": "/memory-images/pacific.webp",
+    "caption": "词根联想：pac(和平/peace) + ific → 平静的，爱好和平的"
+  },
+  "pebble": {
+    "src": "/memory-images/pebble.webp",
+    "caption": "谐音联想：拍波(水波拍打光滑的小石) → 鹅卵石，砾石"
+  },
+  "phenomenon": {
+    "src": "/memory-images/phenomenon.webp",
+    "caption": "联想：夜空中罕见的极光奇观 → 现象、非凡的人或事"
+  },
+  "plain": {
+    "src": "/memory-images/plain.webp",
+    "caption": "联想：一马平川、毫无修饰 → 平原；朴素的、清楚的"
+  },
+  "plateau": {
+    "src": "/memory-images/plateau.webp",
+    "caption": "词根联想：plat(平/盘子) + eau → 高处的平地 = 高原；平稳时期"
+  },
+  "polar": {
+    "src": "/memory-images/polar.webp",
+    "caption": "词根联想：pole(极) + ar → 极地的；磁极的；完全相反的"
+  },
+  "pole": {
+    "src": "/memory-images/pole.webp",
+    "caption": "一词多义联想：立在两端的杆子与两极 → 杆子；地极；磁极；极端"
+  },
+  "quartz": {
+    "src": "/memory-images/quartz.webp",
+    "caption": "场景联想：石英表(quartz watch)里的六棱透明晶体 → 石英"
+  },
+  "seismic": {
+    "src": "/memory-images/seismic.webp",
+    "caption": "词根联想：seism(震动) + ic → 地震的；影响重大的"
+  },
+  "shore": {
+    "src": "/memory-images/shore.webp",
+    "caption": "联想：水边岸线 + 撑住岸边的木柱 → 海岸，河岸；支撑"
+  },
+  "smog": {
+    "src": "/memory-images/smog.webp",
+    "caption": "合成词联想：sm(oke 烟) + (f)og(雾) → 雾霾，烟雾"
+  },
+  "swamp": {
+    "src": "/memory-images/swamp.webp",
+    "caption": "场景联想：泥泞积水的湿地 → 沼泽；淹没、使应接不暇"
+  },
+  "terrain": {
+    "src": "/memory-images/terrain.webp",
+    "caption": "词根联想：terr(土地) + ain → 地形，地势，地带"
+  },
+  "thermodynamic": {
+    "src": "/memory-images/thermodynamic.webp",
+    "caption": "词根联想：thermo(热) + dynam(动力) + ic → 热力学的"
+  },
+  "tide": {
+    "src": "/memory-images/tide.webp",
+    "caption": "谐音联想：太(阳月亮)带(动海水涨落) → 潮汐；潮流，趋势"
+  },
+  "tornado": {
+    "src": "/memory-images/tornado.webp",
+    "caption": "词根联想：torn(旋转/turn) → 漏斗状旋转狂风 = 龙卷风"
+  },
+  "torrent": {
+    "src": "/memory-images/torrent.webp",
+    "caption": "谐音联想：涛润(涛水奔涌而下) → 急流，湍流；迸发"
+  },
+  "tsunami": {
+    "src": "/memory-images/tsunami.webp",
+    "caption": "日语借词：津(tsu 港口) + 波(nami 巨浪) → 海啸"
+  },
+  "typhoon": {
+    "src": "/memory-images/typhoon.webp",
+    "caption": "音译联想：源自中文“大风/台风” → 台风"
+  },
+  "upgrade": {
+    "src": "/memory-images/upgrade.webp",
+    "caption": "词根联想：up(向上) + grade(等级) → 升级；提拔；改善"
+  },
+  "volcano": {
+    "src": "/memory-images/volcano.webp",
+    "caption": "神话联想：罗马火神 Vulcan 居住的山 → 火山"
+  }
+}
