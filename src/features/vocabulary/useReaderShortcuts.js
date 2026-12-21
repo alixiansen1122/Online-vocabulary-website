@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { speakWord } from "../../offlineTts.js";
 import { DEFAULT_SHORTCUT_KEYS, canonicalShortcutKey, normalizeShortcutKey, normalizeShortcutKeys } from "../../core/readerSettings.js";
 import { EXAMPLE_TAB, DETAIL_TABS } from "./tabs.js";
 import { examplesForPlayback } from "./examples.js";
 
-export function useReaderShortcuts({ stored, setStored, setDetailTab, selectedWord, page, moveWordSelection, toggleFavorite }) {
+export function useReaderShortcuts({ stored, setStored, setDetailTab, selectedWord, page, moveWordSelection, toggleFavorite, toggleMemoryImage }) {
+  const shortcutKeys = useMemo(() => normalizeShortcutKeys(stored.shortcutKeys), [stored.shortcutKeys]);
 
   const examplePlaybackRef = useRef({ wordId: null, index: -1, examples: [] });
   const exampleRequestRef = useRef(0);
@@ -85,9 +86,8 @@ export function useReaderShortcuts({ stored, setStored, setDetailTab, selectedWo
 
       const key = canonicalShortcutKey(event.key);
       if (/^[a-z]$/i.test(key) && (isSpellingInput || document.querySelector("[data-spelling-active='true']"))) return;
-      const shortcuts = normalizeShortcutKeys(stored.shortcutKeys);
-      const actionId = Object.entries(shortcuts).find(([, shortcutKey]) => shortcutKey === key)?.[0];
-      if (!actionId) return;
+      const actionId = Object.entries(shortcutKeys).find(([, shortcutKey]) => shortcutKey === key)?.[0];
+      if (!actionId || (actionId === "memoryImage" && (!toggleMemoryImage || isSpellingInput))) return;
 
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -98,6 +98,7 @@ export function useReaderShortcuts({ stored, setStored, setDetailTab, selectedWo
       else if (actionId === "spellingMode" && !event.repeat) toggleSpellingMode();
       else if (actionId === "favorite" && !event.repeat && selectedWord?.id) toggleFavorite(selectedWord.id);
       else if (actionId === "meaning" && !event.repeat) toggleMeanings();
+      else if (actionId === "memoryImage" && !event.repeat) toggleMemoryImage();
       else if (actionId === "examplePrevious" && !event.repeat) playExampleShortcut("previous");
       else if (actionId === "exampleNext" && !event.repeat) playExampleShortcut("next");
       else if (actionId === "exampleRepeat" && !event.repeat) playExampleShortcut("repeat");
@@ -105,7 +106,7 @@ export function useReaderShortcuts({ stored, setStored, setDetailTab, selectedWo
 
     window.addEventListener("keydown", handleKeyboardShortcut, true);
     return () => window.removeEventListener("keydown", handleKeyboardShortcut, true);
-  }, [moveDetailTab, moveWordSelection, page, playExampleShortcut, selectedWord?.id, stored.shortcutKeys, toggleFavorite, toggleMeanings, toggleSpellingMode]);
+  }, [moveDetailTab, moveWordSelection, page, playExampleShortcut, selectedWord?.id, shortcutKeys, toggleFavorite, toggleMeanings, toggleMemoryImage, toggleSpellingMode]);
 
-  return { changeShortcut, resetShortcuts, toggleMeanings, toggleSpellingMode, playExampleAtIndex };
+  return { shortcutKeys, changeShortcut, resetShortcuts, toggleMeanings, toggleSpellingMode, playExampleAtIndex };
 }

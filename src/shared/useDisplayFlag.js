@@ -13,13 +13,16 @@ function subscribe(listener) {
   };
 }
 
-export function useDisplayFlag(name) {
+export function useDisplayFlag(name, defaultValue = false) {
   const key = "reader:display:" + name;
   function read() {
-    try { return memory.get(key) ?? (localStorage.getItem(key) === "1"); }
-    catch { return memory.get(key) ?? false; }
+    if (memory.has(key)) return memory.get(key);
+    try {
+      const value = localStorage.getItem(key);
+      return value === null ? defaultValue : value === "1";
+    } catch { return defaultValue; }
   }
-  const enabled = useSyncExternalStore(subscribe, read, () => false);
+  const enabled = useSyncExternalStore(subscribe, read, () => defaultValue);
   function toggle() {
     const next = !read();
     try {

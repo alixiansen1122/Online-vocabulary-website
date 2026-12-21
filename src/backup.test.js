@@ -50,3 +50,17 @@ test("partial v1 backups retain collections missing from the file", async () => 
   assert.deepEqual(result.spellingRecords, before.spellingRecords);
   assert.deepEqual(result.favorites, ["cat"]);
 });
+
+test("memory image shortcut defaults, remapping and old shortcut collisions", async () => {
+  const defaults = defaultState().shortcutKeys;
+  assert.equal(defaults.memoryImage, "=");
+  const oldKeys = { ...defaults, favorite: "=", next: "]" };
+  delete oldKeys.memoryImage;
+  const legacy = normalizeShortcutKeys(oldKeys);
+  for (const [action, key] of Object.entries(oldKeys)) assert.equal(legacy[action], key);
+  assert.equal(new Set(Object.values(legacy)).size, Object.keys(legacy).length);
+  assert.equal(normalizeShortcutKeys({ memoryImage: "Escape" }).memoryImage, "=");
+  const data = { shortcutKeys: { ...legacy, memoryImage: "8" } };
+  const file = new Blob([JSON.stringify({ format: "word-memory-web-backup", version: 1, data })]);
+  assert.deepEqual((await readBackupFile(file)).shortcutKeys, data.shortcutKeys);
+});

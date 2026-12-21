@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
-import { useDisplayFlag } from "./shared/useDisplayFlag.js";
 import { Sparkles, X, ZoomIn } from "lucide-react";
 
-export default function MemoryImageCard({ word, entry }) {
-  const [expanded, toggle] = useDisplayFlag("expand-memory-image");
+export default function MemoryImageCard({ word, image }) {
+  const { entry, expanded, toggle, onError } = image;
   const [zoomed, setZoomed] = useState(false);
-  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!zoomed) return;
@@ -18,14 +16,14 @@ export default function MemoryImageCard({ word, entry }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [zoomed]);
 
-  if (!entry?.src || failed) return null;
+  if (!entry?.src) return null;
 
   return (
     <>
       <div className="reader-memory mt-3 overflow-hidden rounded-xl border border-amber-200/80 bg-amber-50/70 p-2.5 sm:p-3">
         <div className="flex items-center gap-3">
           {!expanded && <button type="button" aria-label="放大记忆图" className="shrink-0 rounded-lg bg-white" onClick={() => setZoomed(true)}>
-            <img className="h-14 w-16 rounded-lg object-cover sm:w-20" src={entry.src} alt="" loading="lazy" onError={() => setFailed(true)} />
+            <img className="h-14 w-16 rounded-lg object-cover sm:w-20" src={entry.src} alt="" loading="lazy" onError={onError} />
           </button>}
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1 text-xs font-bold text-orange-700"><Sparkles className="h-3.5 w-3.5" />联想记忆图</div>
@@ -39,7 +37,7 @@ export default function MemoryImageCard({ word, entry }) {
           </div>
         </div>
         {expanded && <button type="button" className="mt-2 block w-full overflow-hidden rounded-lg bg-white" onClick={() => setZoomed(true)}>
-          <img src={entry.src} alt={(word?.term || "") + " 联想记忆图"} loading="lazy" onError={() => setFailed(true)} className="max-h-80 w-full object-contain" />
+          <img src={entry.src} alt={(word?.term || "") + " 联想记忆图"} loading="lazy" onError={onError} className="max-h-80 w-full object-contain" />
         </button>}
       </div>
 

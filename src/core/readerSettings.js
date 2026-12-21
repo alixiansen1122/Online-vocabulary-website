@@ -18,6 +18,7 @@ export const DEFAULT_SHORTCUT_KEYS = Object.freeze({
   examplePrevious: "<",
   exampleNext: ">",
   exampleRepeat: "?",
+  memoryImage: "=",
 });
 export const SHORTCUT_ACTIONS = [
   { id: "previous", label: "上一个单词", description: "向上切换" },
@@ -27,6 +28,7 @@ export const SHORTCUT_ACTIONS = [
   { id: "spellingMode", label: "切换拼写分隔", description: "切换分隔与连续字母显示" },
   { id: "favorite", label: "收藏 / 取消收藏", description: "切换当前单词收藏状态" },
   { id: "meaning", label: "显示 / 隐藏释义", description: "切换当前单词中文意思" },
+  { id: "memoryImage", label: "展开 / 收起记忆图", description: "切换当前单词的联想记忆图" },
   { id: "examplePrevious", label: "朗读上一个例句", description: "首条例句向前循环到最后一条" },
   { id: "exampleNext", label: "朗读下一个例句", description: "首次按键从第一条例句开始" },
   { id: "exampleRepeat", label: "重复当前例句", description: "尚未播放时从第一条例句开始" },
@@ -107,6 +109,7 @@ export function normalizeShortcutKeys(value) {
     examplePrevious: normalizeShortcutKey(source.examplePrevious, DEFAULT_SHORTCUT_KEYS.examplePrevious),
     exampleNext: normalizeShortcutKey(source.exampleNext, DEFAULT_SHORTCUT_KEYS.exampleNext),
     exampleRepeat: normalizeShortcutKey(source.exampleRepeat, DEFAULT_SHORTCUT_KEYS.exampleRepeat),
+    memoryImage: normalizeShortcutKey(source.memoryImage, DEFAULT_SHORTCUT_KEYS.memoryImage),
   };
   const fallbackKeys = {
     meaning: [DEFAULT_SHORTCUT_KEYS.meaning, "="],
@@ -119,9 +122,11 @@ export function normalizeShortcutKeys(value) {
     examplePrevious: [DEFAULT_SHORTCUT_KEYS.examplePrevious, "{"],
     exampleNext: [DEFAULT_SHORTCUT_KEYS.exampleNext, "}"],
     exampleRepeat: [DEFAULT_SHORTCUT_KEYS.exampleRepeat, ";"],
+    // Resolve the new action last so existing custom shortcuts always take priority.
+    memoryImage: [DEFAULT_SHORTCUT_KEYS.memoryImage, "]", "[", ";", "1", "2", "3", "4", "5", "6", "7"],
   };
   const usedKeys = new Set();
-  for (const actionId of ["meaning", "tabPrevious", "tabNext", "spellingMode", "previous", "next", "favorite", "examplePrevious", "exampleNext", "exampleRepeat"]) {
+  for (const actionId of Object.keys(fallbackKeys)) {
     if (usedKeys.has(normalized[actionId])) {
       normalized[actionId] = fallbackKeys[actionId].find((key) => !usedKeys.has(key)) || fallbackKeys[actionId][0];
     }

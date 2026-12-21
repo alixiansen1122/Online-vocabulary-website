@@ -12,6 +12,7 @@ import { ALL_WORDS, buildWordBooks } from "../core/vocabulary.js";
 import { NOTE_TAB, DEFAULT_DETAIL_TAB } from "../features/vocabulary/tabs.js";
 import { useReaderState } from "../services/useReaderState.js";
 import { useWordBooks } from "../features/vocabulary/useWordBooks.js";
+import { useMemoryImage } from "../features/vocabulary/useMemoryImage.js";
 import { useReaderShortcuts } from "../features/vocabulary/useReaderShortcuts.js";
 
 export function useReader(initialCurrentUser) {
@@ -133,7 +134,10 @@ export function useReader(initialCurrentUser) {
     });
   }, [setStored, wordById]);
 
-  const { changeShortcut, resetShortcuts, toggleMeanings, playExampleAtIndex } = useReaderShortcuts({ stored, setStored, setDetailTab, selectedWord, page, moveWordSelection, toggleFavorite });
+  const memoryImage = useMemoryImage(detailWord || selectedWord, stored.meaningsHidden);
+  const { shortcutKeys, changeShortcut, resetShortcuts, toggleMeanings, playExampleAtIndex } = useReaderShortcuts({
+    stored, setStored, setDetailTab, selectedWord, page, moveWordSelection, toggleFavorite, toggleMemoryImage: memoryImage.toggle,
+  });
 
   const openDetail = useCallback((id) => {
     setSelectedId(id);
@@ -252,7 +256,7 @@ export function useReader(initialCurrentUser) {
     page, setPage, setDetailId, setReviewScope, reviewScope, search, setSearch, pendingScrollId, clearPendingScroll,
     local, stored, setStored, installation, accountUser, syncStatus, syncMessage, flushCloudState, statsRevision, flushStudyEvents,
     wordBooks, wordById, activeBook, selectedWord, detailWord, themeStyle, favoriteSet, detailTab, setDetailTab,
-    changeShortcut, resetShortcuts, changeSentenceRate, changeBook, importBook, exportData, importData, recordAttempt,
+    memoryImage, shortcutKeys, changeShortcut, resetShortcuts, changeSentenceRate, changeBook, importBook, exportData, importData, recordAttempt,
     addSearchHistory, removeSearchHistory, clearSearchHistory, openWordFromDashboard, openWordFromSearch,
     moveWordSelection, detailIndex: activeWordIndexById.get(detailId) ?? -1,
     selectWord, toggleFavorite, toggleFamilyFavorite, toggleMeanings, toggleAccent, toggleWordPosition, openDetail,

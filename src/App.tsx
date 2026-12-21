@@ -18,7 +18,7 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
     page, setPage, setDetailId, setReviewScope, reviewScope, search, setSearch, pendingScrollId, clearPendingScroll,
     local, stored, setStored, installation, accountUser, syncStatus, syncMessage, flushCloudState, statsRevision, flushStudyEvents,
     wordBooks, wordById, activeBook, selectedWord, detailWord, themeStyle, favoriteSet, detailTab, setDetailTab,
-    changeShortcut, resetShortcuts, changeSentenceRate, changeBook, importBook, exportData, importData, recordAttempt,
+    memoryImage, shortcutKeys, changeShortcut, resetShortcuts, changeSentenceRate, changeBook, importBook, exportData, importData, recordAttempt,
     addSearchHistory, removeSearchHistory, clearSearchHistory, openWordFromDashboard, openWordFromSearch,
     moveWordSelection, detailIndex, selectWord, toggleFavorite, toggleFamilyFavorite, toggleMeanings, toggleAccent, toggleWordPosition, openDetail,
     changeNote, changeImagery, playExampleAtIndex,
@@ -51,7 +51,9 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
               onImportBook={importBook}
               onExportData={exportData}
               onImportData={importData}
-              shortcutKeys={stored.shortcutKeys}
+              shortcutKeys={shortcutKeys}
+              expandMemoryImages={memoryImage.defaultExpanded}
+              onToggleMemoryImages={memoryImage.toggleDefault}
               onChangeShortcut={changeShortcut}
               onResetShortcuts={resetShortcuts}
               sentenceRate={stored.sentenceRate}
@@ -104,6 +106,7 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
 
         <aside className="relative hidden h-screen min-h-0 flex-col bg-white lg:flex">
           <DetailPane
+            memoryImage={memoryImage}
             onToggleMeanings={toggleMeanings}
             word={selectedWord}
             favorite={selectedWord ? favoriteSet.has(selectedWord.id) : false}
@@ -128,11 +131,12 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
             layoutId="active-detail-tab-desktop"
             className="reader-detail-scroll mx-auto min-h-0 w-full max-w-4xl flex-1 overflow-y-auto px-6 py-7 xl:px-10 xl:py-8"
           />
-          {page === "words" && <ShortcutHint keys={stored.shortcutKeys} />}
+          {page === "words" && <ShortcutHint keys={shortcutKeys} memoryImage={memoryImage} />}
         </aside>
       </div>
 
       <DetailSheet
+        memoryImage={memoryImage}
         onToggleMeanings={toggleMeanings}
         onMove={moveWordSelection}
         canPrev={detailIndex > 0}

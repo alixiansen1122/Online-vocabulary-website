@@ -5,9 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { BookOpen, ChevronLeft, ChevronRight, Eye, Star, Volume2, X } from "lucide-react";
 import { speakWord } from "../../offlineTts.js";
 import SpellingPractice from "../../SpellingPractice.jsx";
-import { termKey } from "../../wordFamilies.js";
 import MemoryImageCard from "../../MemoryImageCard.jsx";
-import memoryImages from "../../data/memory-images.json";
 import { VOICE_OPTIONS } from "../../core/readerSettings.js";
 import { IconButton } from "../../shared/IconButton.jsx";
 import { phoneticFor } from "../../core/vocabulary.js";
@@ -18,6 +16,7 @@ import { DetailContent } from "./DetailContent.jsx";
 
 export function DetailPane({
   word,
+  memoryImage,
   favorite,
   accent,
   meaningsHidden,
@@ -123,7 +122,7 @@ export function DetailPane({
           />
           <MemoryImageCard key={word.id + "-memory"}
             word={word}
-            entry={memoryImages[termKey(word.term)] || memoryImages[word.id]}
+            image={memoryImage}
           />
         </>
       )}
@@ -154,7 +153,7 @@ export function DetailPane({
   );
 }
 
-export function DetailSheet({ onToggleMeanings, onMove, canPrev, canNext, word, favorite, accent, meaningsHidden, spellingSeparated, tab, note, imageries, onTabChange, onChangeNote, onChangeImagery, onClose, onToggleFavorite, onPlayExample, onSpellingAttempt, spellingRecord, favorites, onFamilyFavorite }) {
+export function DetailSheet({ memoryImage, onToggleMeanings, onMove, canPrev, canNext, word, favorite, accent, meaningsHidden, spellingSeparated, tab, note, imageries, onTabChange, onChangeNote, onChangeImagery, onClose, onToggleFavorite, onPlayExample, onSpellingAttempt, spellingRecord, favorites, onFamilyFavorite }) {
   const reduceMotion = useReducedMotion();
   const sheetRef = useRef(null);
   const gesture = useRef(null);
@@ -235,6 +234,7 @@ export function DetailSheet({ onToggleMeanings, onMove, canPrev, canNext, word, 
             </div>
             <DetailPane
               word={word}
+              memoryImage={memoryImage}
               onToggleMeanings={onToggleMeanings}
               favorite={favorite}
               accent={accent}

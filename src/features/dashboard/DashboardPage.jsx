@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, BookOpen, CalendarDays, HardDrive, Cloud, CloudOff, FileUp, Keyboard, LoaderCircle, LogOut, RefreshCw, RotateCcw, Star, Volume2 } from "lucide-react";
+import { ArrowLeft, BookOpen, CalendarDays, HardDrive, Cloud, CloudOff, FileUp, Image as ImageIcon, Keyboard, LoaderCircle, LogOut, RefreshCw, RotateCcw, Star, Volume2 } from "lucide-react";
 import BackupCard from "./BackupCard.jsx";
 import AppInstallCard from "../../AppInstallCard.jsx";
 import { hasScheduledSpellingReview, needsSpellingReview } from "../../spellingRecords.js";
@@ -24,6 +24,8 @@ export function DashboardPage({
   sentenceRate,
   onChangeSentenceRate,
   shortcutKeys,
+  expandMemoryImages,
+  onToggleMemoryImages,
   onChangeShortcut,
   onResetShortcuts,
   currentUser,
@@ -289,6 +291,27 @@ export function DashboardPage({
         <BackupCard local={local} onExportData={onExportData} onImportData={onImportData} />
         <details className="mb-4 rounded-lg border border-slate-100 bg-white shadow-sm">
           <summary className="cursor-pointer px-4 py-3.5 text-base font-bold sm:px-5">学习设置</summary>
+          <button
+            type="button"
+            role="switch"
+            aria-label="默认展开联想记忆图"
+            aria-checked={expandMemoryImages}
+            onClick={onToggleMemoryImages}
+            className="flex w-full items-center justify-between gap-3 border-t border-slate-100 p-4 text-left sm:p-5"
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
+                <ImageIcon className="h-5 w-5" />
+              </span>
+              <span>
+                <span className="block text-base font-bold sm:text-lg">默认展开联想记忆图</span>
+                <span className="mt-0.5 block text-xs font-semibold leading-5 text-slate-500">显示释义时生效。临时展开或收起只影响当前单词。</span>
+              </span>
+            </span>
+            <span aria-hidden="true" className={expandMemoryImages ? "w-11 shrink-0 rounded-full bg-orange-500 p-0.5" : "w-11 shrink-0 rounded-full bg-slate-400 p-0.5"}>
+              <span className={expandMemoryImages ? "block h-5 w-5 translate-x-5 rounded-full bg-white shadow-sm" : "block h-5 w-5 rounded-full bg-white shadow-sm"} />
+            </span>
+          </button>
         <div className="mb-4 border-t border-slate-100 bg-white p-4 sm:p-5">
           <div className="flex items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-3">
