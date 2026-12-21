@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowLeft, BarChart3, BookOpen, CalendarDays, Eye, EyeOff, Palette, Search } from "lucide-react";
@@ -34,42 +34,30 @@ export function WordListPage({
   const [colorPickerOpen, setColorPickerOpen] = useState(false);
   const [colorDraft, setColorDraft] = useState(backgroundColor);
   const scrollParentRef = useRef(null);
-  const listItems = useMemo(
-    () =>
-      chapters.flatMap((chapter, chapterIndex) => [
-        { type: "chapter", key: `chapter-${chapter.id}`, chapter, chapterIndex },
-        ...chapter.words.map((word, wordIndex) => ({
-          type: "word",
-          key: `word-${word.id}`,
-          word,
-          chapterId: chapter.id,
-          chapterIndex,
-          wordIndex,
-          chapterTotal: chapter.words.length,
-        })),
-      ]),
-    [chapters],
-  );
   const listIndexes = useMemo(() => {
+    const items = [];
     const byWordId = new Map();
     const byChapterId = new Map();
-    const chapterByWordId = new Map();
-    const positionByWordId = new Map();
-    listItems.forEach((item, index) => {
-      if (item.type === "chapter") byChapterId.set(item.chapter.id, index);
-      else {
-        byWordId.set(item.word.id, index);
-        chapterByWordId.set(item.word.id, item.chapterId);
-        positionByWordId.set(item.word.id, {
-          chapterNumber: item.chapterIndex + 1,
-          wordNumber: item.wordIndex + 1,
-          chapterTotal: item.chapterTotal,
+    chapters.forEach((chapter, chapterIndex) => {
+      byChapterId.set(chapter.id, items.length);
+      items.push({ type: "chapter", key: "chapter-" + chapter.id, chapter, chapterIndex });
+      chapter.words.forEach((word, wordIndex) => {
+        byWordId.set(word.id, items.length);
+        items.push({
+          type: "word",
+          key: "word-" + word.id,
+          word,
+          chapterId: chapter.id,
+          position: { chapterNumber: chapterIndex + 1, wordNumber: wordIndex + 1, chapterTotal: chapter.words.length },
         });
-      }
+      });
     });
-    return { byWordId, byChapterId, chapterByWordId, positionByWordId };
-  }, [listItems]);
-  const selectedChapterId = listIndexes.chapterByWordId.get(selectedId);
+    return { items, byWordId, byChapterId };
+  }, [chapters]);
+  const listItems = listIndexes.items;
+  const selectedChapterId = listItems[listIndexes.byWordId.get(selectedId)]?.chapterId;
+  // A new key function invalidates the virtualizer's measurement cache.
+  const getItemKey = useCallback(index => listItems[index]?.key || index, [listItems]);
   const rowVirtualizer = useVirtualizer({
     count: listItems.length,
     getScrollElement: () => scrollParentRef.current,
@@ -78,7 +66,7 @@ export function WordListPage({
       if (item?.type === "chapter") return 44;
       return item?.word.id === selectedId ? 132 : 64;
     },
-    getItemKey: (index) => listItems[index]?.key || index,
+    getItemKey,
     overscan: 12,
   });
 
@@ -305,7 +293,7 @@ export function WordListPage({
                       selected={selectedId === item.word.id}
                       favorite={favoriteSet.has(item.word.id)}
                       meaningsHidden={meaningsHidden}
-                      wordPosition={listIndexes.positionByWordId.get(item.word.id)}
+                      wordPosition={item.position}
                       showWordPosition={showWordPosition}
                       onToggleWordPosition={onToggleWordPosition}
                       accent={accent}

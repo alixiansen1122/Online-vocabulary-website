@@ -1,9 +1,7 @@
-import bbdcBook from "../data/bbdc-yszch.json" with { type: "json" };
-import { createSynonymLookup } from "../synonyms.js";
-import reviewedSynonyms from "../data/reviewed-synonyms.json" with { type: "json" };
-import wordFamilies from "../data/word-families.json" with { type: "json" };
-import { createFamilyLookup } from "../wordFamilies.js";
+import bookData from "../data/bbdc-yszch.json?reader" with { type: "json" };
+import { unpackBook } from "./bookCodec.js";
 
+const bbdcBook = unpackBook(bookData);
 const SAMPLE_CHAPTERS = [];
 
 const IMPORTED_CHAPTERS = Array.isArray(bbdcBook.chapters) ? bbdcBook.chapters : [];
@@ -65,13 +63,7 @@ const CHAPTERS = IMPORTED_CHAPTERS.length > 0 ? groupOriginalBookChapters(IMPORT
 const BOOK_TITLE = bbdcBook.title || "IELTS Vocabulary";
 const BOOK_TOTAL = bbdcBook.declaredTotal || CHAPTERS.reduce((total, chapter) => total + chapter.words.length, 0);
 
-function flattenWords() {
-  return CHAPTERS.flatMap((chapter) => chapter.words.map((word) => ({ ...word, chapterId: chapter.id })));
-}
-
-export const ALL_WORDS = flattenWords();
-export const FAMILY_LOOKUP = createFamilyLookup(ALL_WORDS, wordFamilies);
-export const SYNONYM_LOOKUP = createSynonymLookup(ALL_WORDS, reviewedSynonyms);
+export const ALL_WORDS = flattenBookWords({ chapters: CHAPTERS });
 export const MAIN_BOOK_ID = "main";
 export const FAVORITES_BOOK_ID = "favorites";
 
@@ -108,8 +100,13 @@ export function buildStudyBooks(customBooks = []) {
 
 export function buildWordBooks(favorites, customBooks = [], familyWords = [], studyBooks = buildStudyBooks(customBooks)) {
   const favoriteSet = new Set(favorites);
-  const allWords = [...studyBooks.flatMap((book) => book.words), ...familyWords];
-  const favoriteWords = allWords.filter((word) => favoriteSet.has(word.id));
+  const favoriteWords = [];
+  if (favoriteSet.size) {
+    for (const book of studyBooks) {
+      for (const word of book.words) if (favoriteSet.has(word.id)) favoriteWords.push(word);
+    }
+    for (const word of familyWords) if (favoriteSet.has(word.id)) favoriteWords.push(word);
+  }
 
   return [
     ...studyBooks,

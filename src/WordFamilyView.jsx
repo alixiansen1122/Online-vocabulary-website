@@ -1,7 +1,6 @@
 import { useId, useState } from "react";
 import { ChevronDown, ChevronRight, Star, Volume2 } from "lucide-react";
 import { highlightedSegments, termKey } from "./wordFamilies";
-import "./wordFamily.css";
 
 function Term({ item, roots }) {
   const text = roots ? item.display || item.term : item.term;

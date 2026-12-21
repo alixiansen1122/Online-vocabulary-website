@@ -10,20 +10,18 @@ export function useWordBooks(stored, selectedId, detailId) {
     () => wordBooks.find((book) => book.id === stored.activeBookId) || wordBooks[0],
     [stored.activeBookId, wordBooks]
   );
-  const allAvailableWords = useMemo(() => {
+  const wordById = useMemo(() => {
     const byId = new Map();
-    studyBooks.forEach((book) => {
-      book.words.forEach((word) => byId.set(word.id, word));
-    });
-    stored.familyWords.forEach((word) => byId.set(word.id, word));
-    return Array.from(byId.values());
+    for (const book of studyBooks) for (const word of book.words) byId.set(word.id, word);
+    for (const word of stored.familyWords) byId.set(word.id, word);
+    return byId;
   }, [studyBooks, stored.familyWords]);
-  const wordById = useMemo(() => new Map(allAvailableWords.map((word) => [word.id, word])), [allAvailableWords]);
   const wordBookById = useMemo(() => {
     const byId = new Map();
     studyBooks.forEach((book) => {
+      const reference = { id: book.id, title: book.title };
       book.words.forEach((word) => {
-        if (!byId.has(word.id)) byId.set(word.id, { id: book.id, title: book.title });
+        if (!byId.has(word.id)) byId.set(word.id, reference);
       });
     });
     return byId;
@@ -39,5 +37,5 @@ export function useWordBooks(stored, selectedId, detailId) {
   const favoriteSet = useMemo(() => new Set(stored.favorites), [stored.favorites]);
   const themeStyle = useMemo(() => readerThemeStyle(stored.backgroundColor), [stored.backgroundColor]);
 
-  return { wordBooks, activeBook, allAvailableWords, wordById, wordBookById, activeWordIndexById, selectedWord, detailWord, favoriteSet, themeStyle };
+  return { wordBooks, activeBook, wordById, wordBookById, activeWordIndexById, selectedWord, detailWord, favoriteSet, themeStyle };
 }

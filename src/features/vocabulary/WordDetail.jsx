@@ -1,12 +1,11 @@
-import { resolveWordImagery } from "../../imagery.js";
+import "../../wordFamily.css";
+import { Imagery } from "./Imagery.jsx";
 import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BookOpen, Star, Volume2, X } from "lucide-react";
 import { speakWord } from "../../offlineTts.js";
 import SpellingPractice from "../../SpellingPractice.jsx";
 import { termKey } from "../../wordFamilies.js";
-import wordImageryPresets from "../../data/word-imagery.json";
-import WordImageryCard from "../../WordImageryCard.jsx";
 import MemoryImageCard from "../../MemoryImageCard.jsx";
 import memoryImages from "../../data/memory-images.json";
 import { VOICE_OPTIONS } from "../../core/readerSettings.js";
@@ -42,6 +41,11 @@ export function DetailPane({
   layoutId,
   className = "",
 }) {
+  const term = word?.term;
+  useEffect(() => {
+    if (term) Imagery.preload(term);
+  }, [term]);
+
   if (!word) {
     return (
       <div className="flex h-full min-h-80 items-center justify-center px-8 text-center text-slate-400">
@@ -103,9 +107,9 @@ export function DetailPane({
           <div className="mt-4 text-lg leading-8 text-slate-950 sm:mt-6 sm:text-xl">
             <span className="font-semibold">{word.pos}</span> {word.meaning}
           </div>
-          <WordImageryCard key={word.id}
+          <Imagery key={word.id}
             word={word}
-            {...resolveWordImagery(word, imageries, wordImageryPresets)}
+            imageries={imageries}
             onSave={(value) => onChangeImagery?.(word.id, value)}
           />
           <MemoryImageCard key={word.id + "-memory"}

@@ -1,78 +1,109 @@
 import { chapterLabel } from "../../core/chapterLabel.ts";
-
-import type { Chapter } from "../../core/model.ts";
+import type { Chapter, Word } from "../../core/model.ts";
 
 const IPA_CHAR_RE = /[ˈˌːæɑɒɔəɜɪʊʌθðʃʒŋɡɛ]/i;
+const PART_OF_SPEECH = /^(?:(?:abbr|adj|adv|aux|conj|det|int|n|num|phr|pl|prep|pron|v|vi|vt)\.\s*)+/i;
+const PAGE_SIZE = 200;
+const CACHE_SIZE = 12;
+
+type Entry = {
+  word: Word;
+  chapterTitle: string;
+  indexOrder: number;
+  term: string;
+  meaning: string;
+  phonetic: string;
+  parts?: string[];
+  segments?: string[];
+  clean?: string;
+};
 
 function stripPhoneticDelimiters(value: string) {
-  return String(value || "")
-    .toLowerCase()
-    .replace(/[/[\]ˈˌ'.,\s()-]+/g, "");
+  return value.toLowerCase().replace(/[/[\]ˈˌ'.,\s()-]+/g, "");
 }
 
-function rankWordMatch(entry: SearchEntry, rawQuery: string, cleanPhoneticQuery: string, allowPhoneticCleanMatch: boolean) {
-  const { termLower, termParts, meaningLower, meaningSegments, phoneticLower, phoneticClean } = entry;
-  if (termLower === rawQuery) return 0;
-  if (termLower.startsWith(rawQuery)) return 1;
-  if (termParts.some((part) => part.startsWith(rawQuery))) return 2;
-  if (termLower.includes(rawQuery)) return 3;
-  if (meaningSegments.some((segment) => segment === rawQuery)) return 4;
-  if (meaningSegments.some((segment) => segment.startsWith(rawQuery))) return 5;
-  if (meaningLower.includes(rawQuery)) return 6;
-  if (phoneticLower && phoneticLower.includes(rawQuery)) return 7;
-  if (allowPhoneticCleanMatch && cleanPhoneticQuery && phoneticClean.includes(cleanPhoneticQuery)) return 8;
+// Avoid splitting thousands of strings on every mount. Only a substring hit
+// can rank as an exact segment or a prefix of one.
+function rank(entry: Entry, query: string, clean: string) {
+  if (entry.term === query) return 0;
+  if (entry.term.startsWith(query)) return 1;
+  if (entry.term.includes(query)) {
+    entry.parts ??= entry.term.split(/[\s\-/]+/);
+    return entry.parts.some(part => part.startsWith(query)) ? 2 : 3;
+  }
+  if (entry.meaning.includes(query)) {
+    entry.segments ??= entry.meaning.split(/[；;，,、（）()【】\n]+/).map(item => item.trim());
+    if (entry.segments.includes(query)) return 4;
+    return entry.segments.some(segment => segment.startsWith(query)) ? 5 : 6;
+  }
+  if (entry.phonetic.includes(query)) return 7;
+  if (clean) {
+    entry.clean ??= stripPhoneticDelimiters(entry.phonetic);
+    if (entry.clean.includes(clean)) return 8;
+  }
   return -1;
 }
 
 export function buildSearchIndex(chapters: Chapter[]) {
-  return chapters.flatMap((chapter, chapterIndex) =>
-    chapter.words.map((word, wordIndex) => {
-      const termLower = String(word.term || "").toLowerCase();
-      const meaningSource = `${word.meaning || ""} ${word.rawMeaning || ""}`
-        .replace(/^(?:(?:abbr|adj|adv|aux|conj|det|int|n|num|phr|pl|prep|pron|v|vi|vt)\.\s*)+/gi, "")
-        .toLowerCase();
-      const phoneticLower = [word.phoneticUs, word.phoneticUk, word.phonetic]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-      return {
-        ...word,
-        chapterTitle: chapterLabel(chapter, chapterIndex),
-        indexOrder: chapterIndex * 10000 + wordIndex,
-        termLower,
-        termParts: termLower.split(/[\s\-/]+/).filter(Boolean),
-        meaningLower: meaningSource,
-        meaningSegments: meaningSource.split(/[；;，,、（）()【】\n]+/).map((item) => item.trim()).filter(Boolean),
-        phoneticLower,
-        phoneticClean: stripPhoneticDelimiters(phoneticLower),
-      };
-    })
-  );
+  const index: Entry[] = [];
+  chapters.forEach((chapter, chapterIndex) => {
+    const chapterTitle = chapterLabel(chapter, chapterIndex);
+    chapter.words.forEach((word, wordIndex) => {
+      index.push({
+        word, chapterTitle, indexOrder: chapterIndex * 10000 + wordIndex,
+        term: String(word.term || "").toLowerCase(),
+        meaning: ((word.meaning || "") + " " + (word.rawMeaning || "")).replace(PART_OF_SPEECH, "").toLowerCase(),
+        phonetic: [word.phoneticUs, word.phoneticUk, word.phonetic].filter(Boolean).join(" ").toLowerCase(),
+      });
+    });
+  });
+  return index;
 }
 
-type SearchEntry = ReturnType<typeof buildSearchIndex>[number];
-
-export function searchWords(indexedWords: SearchEntry[], query: string) {
-  const normalizedQuery = query.trim().toLowerCase();
-  if (!normalizedQuery) return [];
-  const hasPhoneticDelimiters = /^[/[]|[/\]]$/.test(normalizedQuery);
-  const cleanPhoneticQuery = stripPhoneticDelimiters(normalizedQuery);
-  const allowPhoneticCleanMatch =
-    (hasPhoneticDelimiters && cleanPhoneticQuery.length >= 2) || IPA_CHAR_RE.test(normalizedQuery);
-
-  const matched = [];
-  for (const entry of indexedWords) {
-    const rank = rankWordMatch(entry, normalizedQuery, cleanPhoneticQuery, allowPhoneticCleanMatch);
-    if (rank >= 0) matched.push({ entry, rank });
+function ranked(index: Entry[], query: string) {
+  const hasDelimiters = /^[/[]|[/\]]$/.test(query);
+  const clean = stripPhoneticDelimiters(query);
+  const phonetic = (hasDelimiters && clean.length >= 2) || IPA_CHAR_RE.test(query) ? clean : "";
+  const matches: { entry: Entry; rank: number }[] = [];
+  if (!query) return matches;
+  for (const entry of index) {
+    const score = rank(entry, query, phonetic);
+    if (score >= 0) matches.push({ entry, rank: score });
   }
+  matches.sort((a, b) => a.rank - b.rank ||
+    (a.rank <= 3 ? a.entry.term.length - b.entry.term.length : 0) ||
+    a.entry.indexOrder - b.entry.indexOrder);
+  return matches;
+}
 
-  matched.sort((left, right) => {
-    if (left.rank !== right.rank) return left.rank - right.rank;
-    if (left.rank <= 3 && left.entry.termLower.length !== right.entry.termLower.length) {
-      return left.entry.termLower.length - right.entry.termLower.length;
-    }
-    return left.entry.indexOrder - right.entry.indexOrder;
-  });
+function result({ entry }: { entry: Entry }) {
+  return { ...entry.word, chapterTitle: entry.chapterTitle };
+}
 
-  return matched.map((item) => item.entry);
+export function searchWords(index: Entry[], query: string) {
+  return ranked(index, query.trim().toLowerCase()).map(result);
+}
+
+export type SearchPageResult = { total: number; visible: ReturnType<typeof result>[] };
+type SearchCache = { index: Entry[]; recent: Map<string, SearchPageResult> };
+// A backup restore may reuse a book ID. Its new chapters must get a fresh index.
+const books = new WeakMap<Chapter[], SearchCache>();
+export const emptyResults: SearchPageResult = { total: 0, visible: [] };
+
+export function searchPage(chapters: Chapter[], value: string): SearchPageResult {
+  const query = value.trim().toLowerCase();
+  // Prepare the index when search opens so the first keystroke only ranks matches.
+  let book = books.get(chapters);
+  if (!book) {
+    book = { index: buildSearchIndex(chapters), recent: new Map() };
+    books.set(chapters, book);
+  }
+  if (!query) return emptyResults;
+  const cached = book.recent.get(query);
+  if (cached) return cached;
+  const matches = ranked(book.index, query);
+  const page = { total: matches.length, visible: matches.slice(0, PAGE_SIZE).map(result) };
+  if (book.recent.size >= CACHE_SIZE) book.recent.delete(book.recent.keys().next().value!);
+  book.recent.set(query, page);
+  return page;
 }

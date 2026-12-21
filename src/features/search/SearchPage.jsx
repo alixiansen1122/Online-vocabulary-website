@@ -1,20 +1,16 @@
-import { useDeferredValue, useMemo } from "react";
+import { useDeferredValue } from "react";
 import { ArrowLeft, Clock, Search, Trash2, X } from "lucide-react";
 import { IconButton } from "../../shared/IconButton.jsx";
 import { HighlightedTerm } from "../vocabulary/ExampleContent.jsx";
-import { buildSearchIndex, searchWords } from "./searchEngine.ts";
-
-const MAX_VISIBLE_SEARCH_RESULTS = 200;
+import { useSearchResults } from "./useSearchResults.ts";
 
 export function SearchPage({ book, query, onQueryChange, onBack, onSelectResult, searchHistory, onSelectHistory, onRemoveHistory, onClearHistory }) {
   const deferredQuery = useDeferredValue(query);
   const normalizedQuery = deferredQuery.trim().toLowerCase();
   const highlightTerm = normalizedQuery.replace(/^[/[\]]+|[/[\]]+$/g, "");
 
-  const indexedWords = useMemo(() => buildSearchIndex(book.chapters), [book.chapters]);
-  const results = useMemo(() => searchWords(indexedWords, normalizedQuery), [indexedWords, normalizedQuery]);
-
-  const visibleResults = useMemo(() => results.slice(0, MAX_VISIBLE_SEARCH_RESULTS), [results]);
+  const results = useSearchResults(book.chapters, book.words.length, normalizedQuery);
+  const visibleResults = results?.visible || [];
 
   const handleSelectResult = (id) => {
     if (query.trim()) onSelectHistory(query.trim());
@@ -49,7 +45,7 @@ export function SearchPage({ book, query, onQueryChange, onBack, onSelectResult,
       <section className="mx-auto max-w-3xl px-4 py-4 sm:px-5">
         <div className="mb-3 flex items-center justify-between text-sm font-semibold text-slate-400">
           <span>{book.title}</span>
-          {normalizedQuery && <span>{results.length} 个结果</span>}
+          {normalizedQuery && results && <span>{results.total} 个结果</span>}
         </div>
 
         {!normalizedQuery && searchHistory.length > 0 && (
@@ -100,7 +96,7 @@ export function SearchPage({ book, query, onQueryChange, onBack, onSelectResult,
           <div className="py-16 text-center text-sm text-slate-400 sm:text-base">输入关键词开始搜索</div>
         )}
 
-        {normalizedQuery && results.length === 0 && (
+        {normalizedQuery && results?.total === 0 && (
           <div className="py-16 text-center text-sm text-slate-400 sm:text-base">没有找到匹配的单词</div>
         )}
 
@@ -136,7 +132,7 @@ export function SearchPage({ book, query, onQueryChange, onBack, onSelectResult,
             );
           })}
         </div>
-        {results.length > visibleResults.length && (
+        {results?.total > visibleResults.length && (
           <div className="py-6 text-center text-xs font-semibold text-slate-400 sm:text-sm">
             已显示前 {visibleResults.length} 条最相关结果，继续输入可进一步精确筛选
           </div>

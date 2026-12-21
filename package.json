@@ -14,6 +14,7 @@
     "lint": "eslint .",
     "test": "node --test \"src/*.test.js\"",
     "typecheck": "tsc -p tsconfig.core.json",
+    "benchmark": "node scripts/benchmark-reader.mjs",
     "db:generate": "drizzle-kit generate",
     "portable": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-portable.ps1",
     "preview": "vite preview"
@@ -58,7 +59,9 @@
     "eslint-plugin-react-refresh": "^0.5.2",
     "fake-indexeddb": "^6.2.9",
     "globals": "^17.6.0",
+    "jszip": "^3.10.1",
     "pdf-parse": "^2.4.5",
+    "playwright-core": "^1.56.1",
     "postcss": "^8.5.15",
     "tailwindcss": "4.2.1",
     "typescript": "5.9.3",

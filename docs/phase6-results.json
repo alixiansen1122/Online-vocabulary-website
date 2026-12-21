@@ -1,0 +1,140 @@
+{
+  "limited": {
+    "baseline": "2475f4c",
+    "runs": 7,
+    "cpu": "Intel(R) Core(TM) i7-14650HX",
+    "browser": "159.0.8154.108",
+    "node": "v24.24.0",
+    "throttle": 4,
+    "latency": 25,
+    "bandwidth": 1250000,
+    "wordCount": 3000,
+    "samples": {
+      "after": [
+        {"firstWord":887.1,"fcp":908,"jsBytes":1253445,"gzipBytes":456913,"openMs":31.6,"firstQuery":17,"reopenMs":5.6,"queries":[20.9,14.9,11.5,8.4,6.2,5.8,5.5,8,4,5.1,4.8,5],"imageryMs":10.9,"familyMs":81.1,"synonymsMs":47.1,"familyAgainMs":7.2,"importMs":426.3,"maxTask":67,"blocking":17,"workers":["docx.worker-B8OYnMT_.js"]},
+        {"firstWord":891.6,"fcp":912,"jsBytes":1253445,"gzipBytes":456913,"openMs":36.5,"firstQuery":17.8,"reopenMs":6.1,"queries":[22,16.8,13.4,11.4,9.8,8.3,6.6,6.2,4.4,5.6,5.8,3.4],"imageryMs":9.4,"familyMs":82.1,"synonymsMs":46.1,"familyAgainMs":7.4,"importMs":418.1,"maxTask":63,"blocking":13,"workers":["docx.worker-B8OYnMT_.js"]},
+        {"firstWord":949.6,"fcp":968,"jsBytes":1253445,"gzipBytes":456913,"openMs":32.9,"firstQuery":18.9,"reopenMs":7.7,"queries":[22.8,20.2,14.7,11.6,10.8,11,10,9.4,8.2,7.3,7.3,8.2],"imageryMs":11.6,"familyMs":81,"synonymsMs":44.9,"familyAgainMs":7.5,"importMs":405,"maxTask":63,"blocking":13,"workers":["docx.worker-B8OYnMT_.js"]},
+        {"firstWord":881,"fcp":896,"jsBytes":1253445,"gzipBytes":456913,"openMs":29.2,"firstQuery":17.9,"reopenMs":6.2,"queries":[19.1,14.6,11.2,9.2,6.9,6.9,6.4,8.1,7.4,5.5,6.1,6],"imageryMs":9,"familyMs":78.2,"synonymsMs":46.1,"familyAgainMs":7.5,"importMs":417.4,"maxTask":67,"blocking":17,"workers":["docx.worker-B8OYnMT_.js"]},
+        {"firstWord":879.3,"fcp":900,"jsBytes":1253445,"gzipBytes":456913,"openMs":29.4,"firstQuery":16.3,"reopenMs":6.8,"queries":[20.2,15.4,10.6,9.2,4.2,5.5,5.5,5.6,7.5,6.5,5.6,5.2],"imageryMs":9.8,"familyMs":79,"synonymsMs":45.4,"familyAgainMs":7.4,"importMs":412.3,"maxTask":66,"blocking":16,"workers":["docx.worker-B8OYnMT_.js"]},
+        {"firstWord":893.5,"fcp":916,"jsBytes":1253445,"gzipBytes":456913,"openMs":29.3,"firstQuery":16.2,"reopenMs":6.5,"queries":[20.9,16.7,10.5,9.3,8.3,7.5,7.1,7.6,6,5.6,6.6,5.7],"imageryMs":8.9,"familyMs":78.7,"synonymsMs":47,"familyAgainMs":7.5,"importMs":403,"maxTask":60,"blocking":10,"workers":["docx.worker-B8OYnMT_.js"]},
+        {"firstWord":879.5,"fcp":896,"jsBytes":1253445,"gzipBytes":456913,"openMs":31.5,"firstQuery":16.3,"reopenMs":5.3,"queries":[21.8,15.8,11.2,9.4,7.9,6.6,4.8,6,4,6.4,5.4,7.2],"imageryMs":9.1,"familyMs":80,"synonymsMs":49.4,"familyAgainMs":7,"importMs":407.8,"maxTask":58,"blocking":8,"workers":["docx.worker-B8OYnMT_.js"]}
+      ],
+      "before": [
+        {"firstWord":1517.3,"fcp":1536,"jsBytes":3426649,"gzipBytes":944990,"openMs":59.5,"firstQuery":22.8,"reopenMs":41.6,"queries":[23.4,20.4,14.9,16.7,11.8,11.9,11,11.3,12,10.6,9.7,11.1],"imageryMs":13,"familyMs":13.9,"synonymsMs":10.5,"familyAgainMs":8.7,"importMs":642.6,"maxTask":206,"blocking":235,"workers":[]},
+        {"firstWord":1487.6,"fcp":1504,"jsBytes":3426649,"gzipBytes":944990,"openMs":58.9,"firstQuery":22.5,"reopenMs":40.3,"queries":[25,19.6,15.8,16,12.6,11.1,10.7,11.3,10.7,9.9,9.6,9.6],"imageryMs":12.1,"familyMs":15.6,"synonymsMs":10.8,"familyAgainMs":8.4,"importMs":709.8,"maxTask":224,"blocking":275,"workers":[]},
+        {"firstWord":1472.1,"fcp":1488,"jsBytes":3426649,"gzipBytes":944990,"openMs":60.9,"firstQuery":27.3,"reopenMs":43.7,"queries":[27,23.9,17.1,15.9,11.4,10.3,10.4,11.5,11.2,10.8,9.7,8.7],"imageryMs":12,"familyMs":12.5,"synonymsMs":9.2,"familyAgainMs":7.6,"importMs":658.9,"maxTask":213,"blocking":239,"workers":[]},
+        {"firstWord":1452.3,"fcp":1472,"jsBytes":3426649,"gzipBytes":944990,"openMs":54.4,"firstQuery":22.1,"reopenMs":44.5,"queries":[23.3,22.8,14.1,12.6,16.5,11.4,9.9,11.2,11.3,11.2,10.7,10],"imageryMs":13,"familyMs":12.2,"synonymsMs":8.3,"familyAgainMs":7.2,"importMs":635.8,"maxTask":201,"blocking":232,"workers":[]},
+        {"firstWord":1442.9,"fcp":1460,"jsBytes":3426649,"gzipBytes":944990,"openMs":57.3,"firstQuery":23.8,"reopenMs":40.7,"queries":[24.9,21,15,15.9,10.5,10.4,9,10.5,9.9,9.3,8.6,8.6],"imageryMs":11.8,"familyMs":13.4,"synonymsMs":9.3,"familyAgainMs":7.6,"importMs":628.6,"maxTask":205,"blocking":233,"workers":[]},
+        {"firstWord":1457.7,"fcp":1472,"jsBytes":3426649,"gzipBytes":944990,"openMs":60.8,"firstQuery":22.6,"reopenMs":42.2,"queries":[23.6,21.4,16.7,14.8,12.4,11.3,8.8,9.4,9.7,8.2,9.3,7.8],"imageryMs":10.3,"familyMs":13.2,"synonymsMs":9.2,"familyAgainMs":7.4,"importMs":640.3,"maxTask":202,"blocking":236,"workers":[]},
+        {"firstWord":1452.7,"fcp":1468,"jsBytes":3426649,"gzipBytes":944990,"openMs":57.2,"firstQuery":19.9,"reopenMs":41,"queries":[21.8,19.2,13.8,13.2,13.4,7.9,9.2,9.2,9,8.4,9.3,10.2],"imageryMs":12.9,"familyMs":14.4,"synonymsMs":8.7,"familyAgainMs":7.4,"importMs":643.8,"maxTask":205,"blocking":234,"workers":[]}
+      ]
+    },
+    "medians": {
+      "after": {
+        "firstWord": 887.1,
+        "fcp": 908,
+        "jsBytes": 1253445,
+        "gzipBytes": 456913,
+        "openMs": 31.5,
+        "firstQuery": 17,
+        "reopenMs": 6.2,
+        "queries": 7.5,
+        "imageryMs": 9.4,
+        "familyMs": 80,
+        "synonymsMs": 46.1,
+        "familyAgainMs": 7.4,
+        "importMs": 412.3,
+        "maxTask": 63,
+        "blocking": 13,
+        "openAndQuery": 47.8
+      },
+      "before": {
+        "firstWord": 1457.7,
+        "fcp": 1472,
+        "jsBytes": 3426649,
+        "gzipBytes": 944990,
+        "openMs": 58.9,
+        "firstQuery": 22.6,
+        "reopenMs": 41.6,
+        "queries": 11.25,
+        "imageryMs": 12.1,
+        "familyMs": 13.4,
+        "synonymsMs": 9.2,
+        "familyAgainMs": 7.6,
+        "importMs": 642.6,
+        "maxTask": 205,
+        "blocking": 235,
+        "openAndQuery": 81.4
+      }
+    }
+  },
+  "native": {
+    "baseline": "2475f4c",
+    "runs": 7,
+    "cpu": "Intel(R) Core(TM) i7-14650HX",
+    "browser": "159.0.8154.108",
+    "node": "v24.24.0",
+    "throttle": 1,
+    "latency": 0,
+    "bandwidth": null,
+    "wordCount": 3000,
+    "samples": {
+      "after": [
+        {"firstWord":120.6,"fcp":136,"jsBytes":1253445,"gzipBytes":456913,"openMs":6.7,"firstQuery":3.3,"reopenMs":1.2,"queries":[4,4,2.2,2.2,1,0.7,0.6,0.8,0.7,1.1,0.7,0.6],"imageryMs":2.1,"familyMs":8.3,"synonymsMs":4.1,"familyAgainMs":1.5,"importMs":143.1,"maxTask":0,"blocking":0,"workers":["docx.worker-B8OYnMT_.js"]},
+        {"firstWord":116.7,"fcp":132,"jsBytes":1253445,"gzipBytes":456913,"openMs":6.4,"firstQuery":3.7,"reopenMs":1.1,"queries":[4.4,2.7,2.4,1.4,0.8,0.7,1.1,0.7,0.7,0.5,0.7,0.7],"imageryMs":2,"familyMs":8.2,"synonymsMs":3.8,"familyAgainMs":1.5,"importMs":131.9,"maxTask":0,"blocking":0,"workers":["docx.worker-B8OYnMT_.js"]},
+        {"firstWord":125.6,"fcp":140,"jsBytes":1253445,"gzipBytes":456913,"openMs":6.7,"firstQuery":3.9,"reopenMs":1.1,"queries":[4.9,3.5,2,1.3,1.3,0.9,0.8,0.6,0.8,0.6,0.7,1.1],"imageryMs":2.1,"familyMs":8.3,"synonymsMs":4.6,"familyAgainMs":1.8,"importMs":131,"maxTask":0,"blocking":0,"workers":["docx.worker-B8OYnMT_.js"]},
+        {"firstWord":121.5,"fcp":136,"jsBytes":1253445,"gzipBytes":456913,"openMs":6.3,"firstQuery":3.5,"reopenMs":1.1,"queries":[3.7,2.8,1.8,1.2,1.3,1,0.8,0.7,0.7,0.7,1.3,0.9],"imageryMs":2.3,"familyMs":9.1,"synonymsMs":4.1,"familyAgainMs":1.4,"importMs":132,"maxTask":0,"blocking":0,"workers":["docx.worker-B8OYnMT_.js"]},
+        {"firstWord":124.5,"fcp":132,"jsBytes":1253445,"gzipBytes":456913,"openMs":6.3,"firstQuery":3.1,"reopenMs":1,"queries":[3.6,2.9,1.7,1.2,1.1,0.7,0.7,0.6,0.7,0.6,0.6,0.6],"imageryMs":1.9,"familyMs":8.9,"synonymsMs":4.1,"familyAgainMs":1.4,"importMs":128.3,"maxTask":0,"blocking":0,"workers":["docx.worker-B8OYnMT_.js"]},
+        {"firstWord":115.8,"fcp":132,"jsBytes":1253445,"gzipBytes":456913,"openMs":6.6,"firstQuery":3.8,"reopenMs":1.2,"queries":[5.5,3.4,2.1,1.2,1.2,1.5,1.1,1,0.8,0.6,1.3,0.6],"imageryMs":2,"familyMs":8.3,"synonymsMs":4.4,"familyAgainMs":1.3,"importMs":127,"maxTask":0,"blocking":0,"workers":["docx.worker-B8OYnMT_.js"]},
+        {"firstWord":121.8,"fcp":136,"jsBytes":1253445,"gzipBytes":456913,"openMs":6.3,"firstQuery":3,"reopenMs":1,"queries":[3.8,2.7,2.2,1.5,0.7,0.8,1.2,0.7,0.7,0.6,0.6,0.7],"imageryMs":1.9,"familyMs":8.8,"synonymsMs":4,"familyAgainMs":1.4,"importMs":134.4,"maxTask":0,"blocking":0,"workers":["docx.worker-B8OYnMT_.js"]}
+      ],
+      "before": [
+        {"firstWord":176.5,"fcp":192,"jsBytes":3426649,"gzipBytes":944990,"openMs":12.2,"firstQuery":4.1,"reopenMs":9.3,"queries":[4.8,3.9,2.3,3,1.9,1.6,2.3,1.7,1.7,2.8,1.5,1.8],"imageryMs":2.1,"familyMs":2.9,"synonymsMs":1.7,"familyAgainMs":2,"importMs":115,"maxTask":0,"blocking":0,"workers":[]},
+        {"firstWord":173.6,"fcp":188,"jsBytes":3426649,"gzipBytes":944990,"openMs":12.2,"firstQuery":4.8,"reopenMs":9,"queries":[5.8,4.3,2.5,3.2,2.8,3,1.8,2.2,2.2,1.5,1.1,1.8],"imageryMs":2.1,"familyMs":2.5,"synonymsMs":1.8,"familyAgainMs":1.6,"importMs":114.1,"maxTask":0,"blocking":0,"workers":[]},
+        {"firstWord":178.1,"fcp":188,"jsBytes":3426649,"gzipBytes":944990,"openMs":12.5,"firstQuery":3.9,"reopenMs":9.4,"queries":[5.4,3.6,2.3,3.2,2.2,2.3,1.5,1.5,2,1.6,2.5,2.1],"imageryMs":2,"familyMs":2.7,"synonymsMs":2.1,"familyAgainMs":1.5,"importMs":113.8,"maxTask":0,"blocking":0,"workers":[]},
+        {"firstWord":177.1,"fcp":188,"jsBytes":3426649,"gzipBytes":944990,"openMs":12.1,"firstQuery":4.3,"reopenMs":9.4,"queries":[6,4,3,2.6,2.9,1.9,2.1,1.7,1.5,2.3,2.2,1.4],"imageryMs":2.1,"familyMs":2.6,"synonymsMs":2.3,"familyAgainMs":1.5,"importMs":114.5,"maxTask":0,"blocking":0,"workers":[]},
+        {"firstWord":178.9,"fcp":188,"jsBytes":3426649,"gzipBytes":944990,"openMs":12.4,"firstQuery":4.4,"reopenMs":9.3,"queries":[5.6,4.1,2.6,3.1,2.1,2.9,1.7,1.5,2.2,1.5,1.1,1.9],"imageryMs":2,"familyMs":2.8,"synonymsMs":2.1,"familyAgainMs":1.7,"importMs":119.7,"maxTask":0,"blocking":0,"workers":[]},
+        {"firstWord":178.5,"fcp":188,"jsBytes":3426649,"gzipBytes":944990,"openMs":14.6,"firstQuery":4.7,"reopenMs":11.2,"queries":[6.5,4.7,3.1,3.7,3.6,2.2,3.1,2.3,2,2.3,1.5,2.5],"imageryMs":2.1,"familyMs":3.1,"synonymsMs":1.8,"familyAgainMs":1.6,"importMs":114,"maxTask":0,"blocking":0,"workers":[]},
+        {"firstWord":178.9,"fcp":192,"jsBytes":3426649,"gzipBytes":944990,"openMs":12.1,"firstQuery":3.8,"reopenMs":8.7,"queries":[4.9,3.9,2.8,2.4,1.9,2.2,1.3,1.5,2.3,1.4,1.2,3.3],"imageryMs":2.3,"familyMs":3.2,"synonymsMs":1.7,"familyAgainMs":1.9,"importMs":110.7,"maxTask":0,"blocking":0,"workers":[]}
+      ]
+    },
+    "medians": {
+      "after": {
+        "firstWord": 121.5,
+        "fcp": 136,
+        "jsBytes": 1253445,
+        "gzipBytes": 456913,
+        "openMs": 6.4,
+        "firstQuery": 3.5,
+        "reopenMs": 1.1,
+        "queries": 1,
+        "imageryMs": 2,
+        "familyMs": 8.3,
+        "synonymsMs": 4.1,
+        "familyAgainMs": 1.4,
+        "importMs": 131.9,
+        "maxTask": 0,
+        "blocking": 0,
+        "openAndQuery": 10
+      },
+      "before": {
+        "firstWord": 178.1,
+        "fcp": 188,
+        "jsBytes": 3426649,
+        "gzipBytes": 944990,
+        "openMs": 12.2,
+        "firstQuery": 4.3,
+        "reopenMs": 9.3,
+        "queries": 2.3,
+        "imageryMs": 2.1,
+        "familyMs": 2.8,
+        "synonymsMs": 1.8,
+        "familyAgainMs": 1.6,
+        "importMs": 114.1,
+        "maxTask": 0,
+        "blocking": 0,
+        "openAndQuery": 16.4
+      }
+    }
+  }
+}

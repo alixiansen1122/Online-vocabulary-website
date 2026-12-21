@@ -20,6 +20,10 @@ npm.cmd run preview
 
 构建产物位于 `dist/`。
 
+## 性能测试
+
+[第六阶段性能对比](docs/phase6-performance.md)包含冷启动、搜索、辅助资料和导入的测量方法与结果。使用已安装的 Chrome 运行 `npm.cmd run benchmark` 测试受限环境，运行 `npm.cmd run benchmark -- --native` 测试本机原速。测试使用独立的模拟账号。
+
 ## 生成 Windows 便携包
 
 ```powershell

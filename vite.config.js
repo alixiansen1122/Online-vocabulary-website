@@ -1,3 +1,4 @@
+import { readerData } from "./build/reader-data.js";
 import vinext from "vinext";
 import { defineConfig } from "vite";
 import hostingConfig from "./.openai/hosting.json" with { type: "json" };
@@ -32,7 +33,21 @@ export default defineConfig(async () => {
   const { cloudflare } = await import("@cloudflare/vite-plugin");
 
   return {
+    environments: {
+      client: {
+        build: {
+          rolldownOptions: {
+            output: {
+              codeSplitting: {
+                groups: [{ name: "reader-storage", test: /node_modules[\\/](dexie|zod)[\\/]/ }],
+              },
+            },
+          },
+        },
+      },
+    },
     plugins: [
+      readerData(),
       vinext(),
       sites(),
       cloudflare({
