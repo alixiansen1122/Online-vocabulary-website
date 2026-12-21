@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Sparkles, X, ZoomIn } from "lucide-react";
+import { Maximize, Sparkles, X, ZoomIn } from "lucide-react";
 
 export default function MemoryImageCard({ word, image }) {
   const { entry, expanded, toggle, onError } = image;
@@ -20,25 +20,24 @@ export default function MemoryImageCard({ word, image }) {
 
   return (
     <>
-      <div className="reader-memory mt-3 overflow-hidden rounded-xl border border-amber-200/80 bg-amber-50/70 p-2.5 sm:p-3">
-        <div className="flex items-center gap-3">
-          {!expanded && <button type="button" aria-label="放大记忆图" className="shrink-0 rounded-lg bg-white" onClick={() => setZoomed(true)}>
-            <img className="h-14 w-16 rounded-lg object-cover sm:w-20" src={entry.src} alt="" loading="lazy" onError={onError} />
-          </button>}
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1 text-xs font-bold text-orange-700"><Sparkles className="h-3.5 w-3.5" />联想记忆图</div>
-            {entry.caption && <p className="mt-1 text-sm font-semibold text-slate-800">{entry.caption}</p>}
-          </div>
-          <div className="flex shrink-0 flex-col items-center text-xs font-bold text-orange-700 sm:flex-row">
-            <button type="button" aria-expanded={expanded} className="min-h-9 px-2" onClick={toggle}>{expanded ? "收起" : "展开"}</button>
-            <button type="button" className="inline-flex min-h-9 items-center gap-1 px-2" onClick={() => setZoomed(true)}>
-              <ZoomIn className="h-3.5 w-3.5" />查看大图
-            </button>
-          </div>
+      {expanded && (
+        <button type="button" aria-label="放大记忆图" className="field-art" onClick={() => setZoomed(true)}>
+          <img src={entry.src} alt={(word?.term || "") + " 联想记忆图"} loading="lazy" onError={onError} />
+          <Maximize size={16} />
+        </button>
+      )}
+      <div className="reader-memory">
+        {!expanded && (
+          <button type="button" aria-label="放大记忆图" className="field-thumbnail" onClick={() => setZoomed(true)}>
+            <img src={entry.src} alt="" loading="lazy" onError={onError} />
+          </button>
+        )}
+        <strong><Sparkles size={16} />联想记忆图</strong>
+        {entry.caption && <p>{entry.caption}</p>}
+        <div className="field-art-actions">
+          <button type="button" aria-expanded={expanded} onClick={toggle}>{expanded ? "收起" : "展开"}</button>
+          <button type="button" onClick={() => setZoomed(true)}><ZoomIn size={15} />查看大图</button>
         </div>
-        {expanded && <button type="button" className="mt-2 block w-full overflow-hidden rounded-lg bg-white" onClick={() => setZoomed(true)}>
-          <img src={entry.src} alt={(word?.term || "") + " 联想记忆图"} loading="lazy" onError={onError} className="max-h-80 w-full object-contain" />
-        </button>}
       </div>
 
       {zoomed && (

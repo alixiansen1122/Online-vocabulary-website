@@ -1,6 +1,9 @@
 export const DEFAULT_SENTENCE_RATE = 1;
-export const DEFAULT_BACKGROUND_COLOR = "#FFFFFF";
+export const DEFAULT_BACKGROUND_COLOR = "#FFFDF7";
+export const NIGHT_BACKGROUND_COLOR = "#182725";
 export const BACKGROUND_PRESETS = [
+  { label: "自然", value: DEFAULT_BACKGROUND_COLOR },
+  { label: "夜林", value: NIGHT_BACKGROUND_COLOR },
   { label: "纯白", value: "#FFFFFF" },
   { label: "黑灰", value: "#24272B" },
   { label: "纸质黄", value: "#F3E8C8" },
@@ -67,11 +70,11 @@ export function readerThemeStyle(backgroundColor) {
   return {
     colorScheme: dark ? "dark" : "light",
     "--reader-bg": color,
-    "--reader-text": dark ? "#F8FAFC" : "#0F172A",
-    "--reader-muted": dark ? "#CBD5E1" : "#64748B",
-    "--reader-faint": dark ? "#AAB9CD" : "#64748B",
-    "--reader-border": dark ? "#475569" : "#E2E8F0",
-    "--reader-raised": dark ? "#30343A" : color === "#FFFFFF" ? "#F8FAFC" : "#E9DDBD",
+    "--reader-text": dark ? "#F4F2DE" : "#1D3833",
+    "--reader-muted": dark ? "#AFC2B7" : "#596C63",
+    "--reader-faint": dark ? "#ACC0B4" : "#627369",
+    "--reader-border": dark ? "#354941" : "#DEE3D8",
+    "--reader-raised": dark ? "#223834" : "#F2F3E9",
   };
 }
 

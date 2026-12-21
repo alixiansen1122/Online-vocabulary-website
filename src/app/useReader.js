@@ -9,7 +9,7 @@ import { imageryHasContent } from "../imagery.js";
 import { normalizeSentenceRate } from "../core/readerSettings.js";
 import { downloadBackup, readBackupFile } from "../services/backup.js";
 import { ALL_WORDS, buildWordBooks } from "../core/vocabulary.js";
-import { NOTE_TAB, DEFAULT_DETAIL_TAB } from "../features/vocabulary/tabs.js";
+import { NOTE_TAB, DEFAULT_DETAIL_TAB, EXAMPLE_TAB } from "../features/vocabulary/tabs.js";
 import { useReaderState } from "../services/useReaderState.js";
 import { useWordBooks } from "../features/vocabulary/useWordBooks.js";
 import { useMemoryImage } from "../features/vocabulary/useMemoryImage.js";
@@ -25,7 +25,7 @@ export function useReader(initialCurrentUser) {
     page, setPage, reviewScope, setReviewScope, pendingScrollId, setPendingScrollId,
   } = useReaderUI(ALL_WORDS[0].id, DEFAULT_DETAIL_TAB);
 
-  const { wordBooks, activeBook, wordById, wordBookById, activeWordIndexById, selectedWord, detailWord, favoriteSet, themeStyle } = useWordBooks(stored, selectedId, detailId);
+  const { wordBooks, activeBook, wordById, wordBookById, activeWordIndexById, selectedWord, detailWord, favoriteSet, listIndexes, selectedWordIndex } = useWordBooks(stored, selectedId, detailId);
 
   const toggleWordPosition = useCallback(() => {
     setStored((current) => ({ ...current, showWordPosition: !current.showWordPosition }));
@@ -82,6 +82,7 @@ export function useReader(initialCurrentUser) {
   }, [setStored, viewEvent]);
 
   const selectWord = useCallback((id, speechMode = "immediate") => {
+    if (id !== selectedWord?.id) setDetailTab(current => current === EXAMPLE_TAB ? DEFAULT_DETAIL_TAB : current);
     setSelectedId(id);
     setStored((current) => {
       const alreadyViewed = Boolean(current.viewed[id]);
@@ -98,11 +99,11 @@ export function useReader(initialCurrentUser) {
       if (speechMode === "navigation") speakNavigationWord(word.term, stored.accent);
       else speakWord(word.term, stored.accent);
     }
-  }, [selectedWord?.id, setSelectedId, setStored, stored.accent, viewEvent, wordById]);
+  }, [selectedWord?.id, setDetailTab, setSelectedId, setStored, stored.accent, viewEvent, wordById]);
 
   const moveWordSelection = useCallback((direction) => {
     if (page !== "words" || activeBook.words.length === 0) return;
-    const currentIndex = activeWordIndexById.get(selectedId) ?? -1;
+    const currentIndex = selectedWordIndex ?? -1;
     const nextIndex = currentIndex < 0
       ? 0
       : Math.min(activeBook.words.length - 1, Math.max(0, currentIndex + direction));
@@ -112,7 +113,7 @@ export function useReader(initialCurrentUser) {
     selectWord(nextWord.id, "navigation");
     if (detailId) setDetailId(nextWord.id);
     setPendingScrollId(nextWord.id);
-  }, [activeBook.words, activeWordIndexById, detailId, page, selectWord, selectedId, setDetailId, setPendingScrollId]);
+  }, [activeBook.words, selectedWordIndex, detailId, page, selectWord, selectedId, setDetailId, setPendingScrollId]);
 
   const toggleFavorite = useCallback((id) => {
     setStored((current) => {
@@ -255,7 +256,7 @@ export function useReader(initialCurrentUser) {
   return {
     page, setPage, setDetailId, setReviewScope, reviewScope, search, setSearch, pendingScrollId, clearPendingScroll,
     local, stored, setStored, installation, accountUser, syncStatus, syncMessage, flushCloudState, statsRevision, flushStudyEvents,
-    wordBooks, wordById, activeBook, selectedWord, detailWord, themeStyle, favoriteSet, detailTab, setDetailTab,
+    wordBooks, wordById, activeBook, selectedWord, detailWord, listIndexes, selectedWordIndex, favoriteSet, detailTab, setDetailTab,
     memoryImage, shortcutKeys, changeShortcut, resetShortcuts, changeSentenceRate, changeBook, importBook, exportData, importData, recordAttempt,
     addSearchHistory, removeSearchHistory, clearSearchHistory, openWordFromDashboard, openWordFromSearch,
     moveWordSelection, detailIndex: activeWordIndexById.get(detailId) ?? -1,

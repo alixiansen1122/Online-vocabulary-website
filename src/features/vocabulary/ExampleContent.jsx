@@ -13,7 +13,7 @@ export function HighlightedTerm({ text, term }) {
 
   return parts.map((part, index) =>
     part.toLowerCase() === target.toLowerCase() ? (
-      <strong key={`${part}-${index}`} className="font-extrabold text-orange-600">
+      <strong key={`${part}-${index}`} className="field-highlight">
         {part}
       </strong>
     ) : (
@@ -80,34 +80,27 @@ export function ExampleContent({ word, onPlayExample }) {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="field-examples">
       <p className="px-1 text-xs text-slate-400">双语例句 {examples.length} / {MAX_EXAMPLES}</p>
       {examples.map((example, index) => (
-        <div key={`${example.en}-${index}`} className="rounded-xl border border-slate-100 bg-slate-50/80 px-3.5 py-3 sm:px-4 sm:py-3.5">
-          <div className="flex items-start gap-2">
-            <p className="min-w-0 flex-1 text-sm leading-7 text-slate-800 sm:text-base">
-              <span className="mr-2 text-xs font-bold tabular-nums text-slate-300">{index + 1}</span>
-              <HighlightedTerm text={example.en} term={word.term} />
-            </p>
-            <button
-              type="button"
-              aria-label={`朗读例句 ${index + 1}`}
-              title="朗读例句"
-              onClick={() => onPlayExample(word, examples, index)}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-white hover:text-orange-500 active:scale-95"
-            >
-              <Volume2 className="h-4 w-4" />
-            </button>
-          </div>
-          <p className="mt-1 pl-5 text-sm leading-6 text-slate-500 sm:text-[15px] sm:leading-7">
-            {example.zh}
-          </p>
+        <div key={`${example.en}-${index}`} className="field-example">
+          <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+          <p lang="en"><HighlightedTerm text={example.en} term={word.term} /></p>
+          <button
+            type="button"
+            aria-label={`朗读例句 ${index + 1}`}
+            title="朗读例句"
+            onClick={() => onPlayExample(word, examples, index)}
+          >
+            <Volume2 size={17} />
+          </button>
+          <p>{example.zh}</p>
           {example.sourceUrl && (
             <a
               href={example.sourceUrl}
               target="_blank"
               rel="noreferrer"
-              className="mt-1.5 inline-block pl-5 text-[10px] font-semibold text-slate-300 transition hover:text-orange-500 sm:text-xs"
+              className="mt-1.5 inline-block text-[10px] font-semibold text-slate-300 transition hover:text-orange-500 sm:text-xs"
             >
               {example.sourceLabel || "例句来源"}{example.sourceLicense ? ` · ${example.sourceLicense}` : ""}
             </a>

@@ -82,7 +82,7 @@ export function DashboardPage({
   };
 
   return (
-    <main className="min-h-screen bg-slate-50 pb-8 text-slate-950 lg:h-screen lg:min-h-0 lg:overflow-y-auto">
+    <main className="field-dashboard min-h-screen bg-slate-50 pb-8 text-slate-950 lg:h-screen lg:min-h-0 lg:overflow-y-auto">
       <header className="sticky top-0 z-20 bg-slate-50/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-3 sm:h-16 sm:px-4">
           <IconButton label="返回词汇" onClick={onBack}>
@@ -161,7 +161,7 @@ export function DashboardPage({
           )}
         </AnimatePresence>
 
-        <div className="mt-3 rounded-lg bg-white p-4 shadow-sm sm:mt-4 sm:p-6">
+        <div className="field-book mt-3 rounded-lg bg-white p-4 shadow-sm sm:mt-4 sm:p-6">
           <div className="flex items-end justify-between gap-4">
             <div>
               <div className="text-xs font-semibold text-slate-400 sm:text-sm">当前词书</div>

@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowLeft, BarChart3, BookOpen, CalendarDays, Eye, EyeOff, Palette, Search } from "lucide-react";
+import { Star, BarChart3, BookOpen, CalendarDays, Eye, EyeOff, Palette, Search } from "lucide-react";
 import { BACKGROUND_PRESETS, normalizeBackgroundColor, readerThemeStyle, VOICE_OPTIONS } from "../../core/readerSettings.js";
 import { IconButton } from "../../shared/IconButton.jsx";
-import { chapterLabel } from "../../core/vocabulary.js";
+import { chapterLabel, FAVORITES_BOOK_ID } from "../../core/vocabulary.js";
 import { WordRow } from "./WordRow.jsx";
 
 export function WordListPage({
   book,
+  listIndexes,
+  onOpenFavorites,
   selectedId,
   favorites,
   meaningsHidden,
@@ -34,26 +36,6 @@ export function WordListPage({
   const [colorPickerOpen, setColorPickerOpen] = useState(false);
   const [colorDraft, setColorDraft] = useState(backgroundColor);
   const scrollParentRef = useRef(null);
-  const listIndexes = useMemo(() => {
-    const items = [];
-    const byWordId = new Map();
-    const byChapterId = new Map();
-    chapters.forEach((chapter, chapterIndex) => {
-      byChapterId.set(chapter.id, items.length);
-      items.push({ type: "chapter", key: "chapter-" + chapter.id, chapter, chapterIndex });
-      chapter.words.forEach((word, wordIndex) => {
-        byWordId.set(word.id, items.length);
-        items.push({
-          type: "word",
-          key: "word-" + word.id,
-          word,
-          chapterId: chapter.id,
-          position: { chapterNumber: chapterIndex + 1, wordNumber: wordIndex + 1, chapterTotal: chapter.words.length },
-        });
-      });
-    });
-    return { items, byWordId, byChapterId };
-  }, [chapters]);
   const listItems = listIndexes.items;
   const selectedChapterId = listItems[listIndexes.byWordId.get(selectedId)]?.chapterId;
   // A new key function invalidates the virtualizer's measurement cache.
@@ -64,7 +46,7 @@ export function WordListPage({
     estimateSize: (index) => {
       const item = listItems[index];
       if (item?.type === "chapter") return 44;
-      return item?.word.id === selectedId ? 132 : 64;
+      return item?.word.id === selectedId ? 150 : 50;
     },
     getItemKey,
     overscan: 12,
@@ -106,164 +88,167 @@ export function WordListPage({
   };
 
   return (
-    <main className="reader-word-list flex h-screen min-h-0 flex-col bg-white text-slate-950">
-      <header className="z-20 shrink-0 bg-white/95 backdrop-blur">
-        <div className="reader-toolbar mx-auto flex h-14 max-w-3xl items-center justify-between px-3 sm:h-16 sm:px-4">
-          <IconButton label="返回仪表盘" onClick={onOpenDashboard}>
-            <ArrowLeft className="h-5 w-5 sm:h-6 sm:w-6" />
-          </IconButton>
-          <h1 className="min-w-0 truncate px-2 text-base font-bold sm:text-xl">{book.title}</h1>
-          <div className="reader-toolbar-actions flex items-center gap-1">
-            <div className="relative">
-              <IconButton
-                label="跳转章节"
-                aria-haspopup="menu"
-                aria-expanded={chapterPickerOpen}
-                aria-controls="chapter-jump-menu"
-                onClick={() => setChapterPickerOpen((open) => !open)}
-                className={chapterPickerOpen ? "bg-orange-50 text-orange-600" : ""}
-              >
-                <BookOpen className="h-5 w-5 sm:h-6 sm:w-6" />
-              </IconButton>
-              <AnimatePresence>
-                {chapterPickerOpen && (
-                  <>
-                    <button
-                      type="button"
-                      aria-label="关闭章节菜单"
-                      className="fixed inset-0 z-30 cursor-default"
-                      onClick={() => setChapterPickerOpen(false)}
-                    />
-                    <motion.div
-                      id="chapter-jump-menu"
-                      role="menu"
-                      initial={{ opacity: 0, y: -8, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -6, scale: 0.98 }}
-                      transition={{ duration: 0.15 }}
-                      className="absolute right-0 top-11 z-40 max-h-[min(70vh,34rem)] w-72 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-xl sm:top-12 sm:w-80"
-                    >
-                      <div className="px-2 pb-2 pt-1 text-xs font-bold tracking-wide text-slate-400">跳转到章节</div>
-                      {chapters.map((chapter, chapterIndex) => {
-                        const firstWord = chapter.words[0]?.term || "";
-                        const lastWord = chapter.words.at(-1)?.term || "";
-                        const active = chapter.id === selectedChapterId;
-                        return (
-                          <button
-                            key={chapter.id}
-                            type="button"
-                            role="menuitem"
-                            onClick={() => jumpToChapter(chapter.id)}
-                            className={`mb-1 w-full rounded-lg px-3 py-2.5 text-left transition last:mb-0 ${
-                              active ? "bg-orange-50 text-orange-700" : "text-slate-700 hover:bg-slate-50"
-                            }`}
-                          >
-                            <span className="flex items-center justify-between gap-3">
-                              <span className="truncate text-sm font-extrabold sm:text-base">{chapter.title || `Chapter ${chapterIndex + 1}`}</span>
-                              <span className="shrink-0 text-xs font-bold text-slate-400">{chapter.words.length}词</span>
-                            </span>
-                            {firstWord && lastWord && (
-                              <span className="mt-1 block truncate text-xs font-semibold text-slate-400">
-                                {firstWord} — {lastWord}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </motion.div>
-                  </>
-                )}
-              </AnimatePresence>
-            </div>
-            <IconButton label="搜索" onClick={onOpenSearch}>
-              <Search className="h-5 w-5 sm:h-6 sm:w-6" />
-            </IconButton>
-            <IconButton label={meaningsHidden ? "显示释义" : "隐藏释义"} onClick={onToggleMeanings}>
-              {meaningsHidden ? <Eye className="h-5 w-5 sm:h-6 sm:w-6" /> : <EyeOff className="h-5 w-5 sm:h-6 sm:w-6" />}
-            </IconButton>
-            <div className="relative">
-              <IconButton
-                label="更改背景颜色"
-                aria-haspopup="dialog"
-                aria-expanded={colorPickerOpen}
-                onClick={() => setColorPickerOpen((open) => !open)}
-                className={colorPickerOpen ? "bg-orange-50 text-orange-600" : ""}
-              >
-                <Palette className="h-5 w-5 sm:h-6 sm:w-6" />
-              </IconButton>
-              <AnimatePresence>
-                {colorPickerOpen && (
-                  <>
-                    <button type="button" aria-label="关闭背景颜色设置" className="fixed inset-0 z-30 cursor-default" onClick={() => setColorPickerOpen(false)} />
-                    <motion.div
-                      role="dialog"
-                      aria-label="背景颜色设置"
-                      initial={{ opacity: 0, y: -8, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -6, scale: 0.98 }}
-                      transition={{ duration: 0.15 }}
-                      className="theme-color-popover absolute right-0 top-11 z-40 w-72 rounded-xl border p-4 shadow-xl sm:top-12"
-                    >
-                      <p className="text-sm font-bold">背景颜色</p>
-                      <div className="mt-3 grid grid-cols-3 gap-2">
-                        {BACKGROUND_PRESETS.map((preset) => (
-                          <button
-                            key={preset.value}
-                            type="button"
-                            onClick={() => applyBackgroundColor(preset.value)}
-                            className={`rounded-lg border px-2 py-2 text-xs font-bold transition ${backgroundColor === preset.value ? "ring-2 ring-orange-500" : ""}`}
-                            style={{ backgroundColor: preset.value, color: readerThemeStyle(preset.value)["--reader-text"], borderColor: backgroundColor === preset.value ? "#F97316" : "#CBD5E1" }}
-                          >
-                            {preset.label}
-                          </button>
-                        ))}
-                      </div>
-                      <label className="mt-4 block text-xs font-bold" htmlFor="reader-background-hex">输入 HEX 色值</label>
-                      <div className="mt-2 flex items-center gap-2">
-                        <input
-                          id="reader-background-hex"
-                          type="color"
-                          value={normalizeBackgroundColor(colorDraft)}
-                          onChange={(event) => applyBackgroundColor(event.target.value)}
-                          className="h-10 w-11 cursor-pointer rounded border bg-transparent p-1"
-                          aria-label="选择背景颜色"
-                        />
-                        <input
-                          type="text"
-                          value={colorDraft}
-                          onChange={(event) => {
-                            const next = event.target.value.toUpperCase();
-                            setColorDraft(next);
-                            if (/^#[0-9A-F]{6}$/.test(next)) onBackgroundColorChange(next);
-                          }}
-                          onBlur={() => setColorDraft(backgroundColor)}
-                          placeholder="#F3E8C8"
-                          maxLength={7}
-                          className="min-w-0 flex-1 rounded-lg border px-3 py-2 font-mono text-sm uppercase outline-none focus:border-orange-500"
-                          aria-describedby="reader-background-hint"
-                        />
-                      </div>
-                      <p id="reader-background-hint" className="mt-2 text-xs opacity-70">格式示例：#F3E8C8</p>
-                    </motion.div>
-                  </>
-                )}
-              </AnimatePresence>
-            </div>
-            <button
-              type="button"
-              aria-label="切换英美发音"
-              title="切换英美发音"
-              onClick={onToggleAccent}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-orange-600 transition hover:bg-orange-50 active:scale-95 sm:h-10 sm:w-10 sm:text-base"
-            >
-              {VOICE_OPTIONS[accent]?.label || VOICE_OPTIONS.us.label}
-            </button>
-          </div>
+    <main className="reader-word-list flex h-screen min-h-0 flex-col text-slate-950">
+      <header className="reader-toolbar">
+        <div className="field-brand">
+          <button type="button" aria-label="返回仪表盘" title="返回仪表盘" onClick={onOpenDashboard}>
+            <svg viewBox="0 0 44 39" width="38" height="35" aria-hidden="true">
+              <circle cx="22" cy="11" r="8" fill="#f2874c" />
+              <path d="M3 13Q16 13 21 23V36Q12 30 3 30ZM41 13Q28 13 23 23V36Q32 30 41 30Z" fill="var(--pine)" />
+              <path d="M7 18Q16 19 21 30M37 18Q28 19 23 30" stroke="var(--shelf)" strokeWidth="1.6" fill="none" />
+            </svg>
+          </button>
+          <h1 className="min-w-0 truncate" title={book.title}>{book.title}</h1>
+          <span>{book.total.toLocaleString()} 词</span>
         </div>
-
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 pb-4 pt-1 sm:px-5 sm:pb-5">
-          <span className="h-5 w-1.5 rounded-full bg-slate-300" />
-          <span className="text-2xl font-bold sm:text-3xl">{book.total}词</span>
+        <button type="button" aria-label="搜索" className="field-search" onClick={onOpenSearch}>
+          <Search size={16} /> 搜索单词或释义
+        </button>
+        <div className="reader-toolbar-actions">
+          <div className="relative">
+            <IconButton
+              label="跳转章节"
+              aria-haspopup="menu"
+              aria-expanded={chapterPickerOpen}
+              aria-controls="chapter-jump-menu"
+              onClick={() => setChapterPickerOpen((open) => !open)}
+              className={chapterPickerOpen ? "bg-orange-50 text-orange-600" : ""}
+            >
+              <BookOpen className="h-5 w-5 sm:h-6 sm:w-6" />
+            </IconButton>
+            <AnimatePresence>
+              {chapterPickerOpen && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="关闭章节菜单"
+                    className="fixed inset-0 z-30 cursor-default"
+                    onClick={() => setChapterPickerOpen(false)}
+                  />
+                  <motion.div
+                    id="chapter-jump-menu"
+                    role="menu"
+                    initial={{ opacity: 0, y: -8, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute right-0 top-11 z-40 max-h-[min(70vh,34rem)] w-72 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-xl sm:top-12 sm:w-80"
+                  >
+                    <div className="px-2 pb-2 pt-1 text-xs font-bold tracking-wide text-slate-400">跳转到章节</div>
+                    {chapters.map((chapter, chapterIndex) => {
+                      const firstWord = chapter.words[0]?.term || "";
+                      const lastWord = chapter.words.at(-1)?.term || "";
+                      const active = chapter.id === selectedChapterId;
+                      return (
+                        <button
+                          key={chapter.id}
+                          type="button"
+                          role="menuitem"
+                          onClick={() => jumpToChapter(chapter.id)}
+                          className={`mb-1 w-full rounded-lg px-3 py-2.5 text-left transition last:mb-0 ${
+                            active ? "bg-orange-50 text-orange-700" : "text-slate-700 hover:bg-slate-50"
+                          }`}
+                        >
+                          <span className="flex items-center justify-between gap-3">
+                            <span className="truncate text-sm font-extrabold sm:text-base">{chapter.title || `Chapter ${chapterIndex + 1}`}</span>
+                            <span className="shrink-0 text-xs font-bold text-slate-400">{chapter.words.length}词</span>
+                          </span>
+                          {firstWord && lastWord && (
+                            <span className="mt-1 block truncate text-xs font-semibold text-slate-400">
+                              {firstWord} — {lastWord}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>
+          </div>
+          <IconButton label={meaningsHidden ? "显示释义" : "隐藏释义"} onClick={onToggleMeanings}>
+            {meaningsHidden ? <Eye className="h-5 w-5 sm:h-6 sm:w-6" /> : <EyeOff className="h-5 w-5 sm:h-6 sm:w-6" />}
+          </IconButton>
+          <div className="relative">
+            <IconButton
+              label="更改背景颜色"
+              aria-haspopup="dialog"
+              aria-expanded={colorPickerOpen}
+              onClick={() => setColorPickerOpen((open) => !open)}
+              className={colorPickerOpen ? "bg-orange-50 text-orange-600" : ""}
+            >
+              <Palette className="h-5 w-5 sm:h-6 sm:w-6" />
+            </IconButton>
+            <AnimatePresence>
+              {colorPickerOpen && (
+                <>
+                  <button type="button" aria-label="关闭背景颜色设置" className="fixed inset-0 z-30 cursor-default" onClick={() => setColorPickerOpen(false)} />
+                  <motion.div
+                    role="dialog"
+                    aria-label="背景颜色设置"
+                    initial={{ opacity: 0, y: -8, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                    transition={{ duration: 0.15 }}
+                    className="theme-color-popover absolute right-0 top-11 z-40 w-72 rounded-xl border p-4 shadow-xl sm:top-12"
+                  >
+                    <p className="text-sm font-bold">背景颜色</p>
+                    <div className="mt-3 grid grid-cols-3 gap-2">
+                      {BACKGROUND_PRESETS.map((preset) => (
+                        <button
+                          key={preset.value}
+                          type="button"
+                          onClick={() => applyBackgroundColor(preset.value)}
+                          className={`rounded-lg border px-2 py-2 text-xs font-bold transition ${backgroundColor === preset.value ? "ring-2 ring-orange-500" : ""}`}
+                          style={{ backgroundColor: preset.value, color: readerThemeStyle(preset.value)["--reader-text"], borderColor: backgroundColor === preset.value ? "#F97316" : "#CBD5E1" }}
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                    <label className="mt-4 block text-xs font-bold" htmlFor="reader-background-hex">输入 HEX 色值</label>
+                    <div className="mt-2 flex items-center gap-2">
+                      <input
+                        id="reader-background-hex"
+                        type="color"
+                        value={normalizeBackgroundColor(colorDraft)}
+                        onChange={(event) => applyBackgroundColor(event.target.value)}
+                        className="h-10 w-11 cursor-pointer rounded border bg-transparent p-1"
+                        aria-label="选择背景颜色"
+                      />
+                      <input
+                        type="text"
+                        value={colorDraft}
+                        onChange={(event) => {
+                          const next = event.target.value.toUpperCase();
+                          setColorDraft(next);
+                          if (/^#[0-9A-F]{6}$/.test(next)) onBackgroundColorChange(next);
+                        }}
+                        onBlur={() => setColorDraft(backgroundColor)}
+                        placeholder="#F3E8C8"
+                        maxLength={7}
+                        className="min-w-0 flex-1 rounded-lg border px-3 py-2 font-mono text-sm uppercase outline-none focus:border-orange-500"
+                        aria-describedby="reader-background-hint"
+                      />
+                    </div>
+                    <p id="reader-background-hint" className="mt-2 text-xs opacity-70">格式示例：#F3E8C8</p>
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>
+          </div>
+          <button
+            type="button"
+            aria-label="切换英美发音"
+            title="切换英美发音"
+            onClick={onToggleAccent}
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-orange-600 transition hover:bg-orange-50 active:scale-95 sm:h-10 sm:w-10 sm:text-base"
+          >
+            {VOICE_OPTIONS[accent]?.label || VOICE_OPTIONS.us.label}
+          </button>
+          <button type="button" className="field-favorites" onClick={book.id === FAVORITES_BOOK_ID ? onOpenDashboard : onOpenFavorites}>
+            {book.id === FAVORITES_BOOK_ID ? <><BookOpen size={16} />切换词书</> : <><Star size={16} />生词本</>}
+          </button>
         </div>
       </header>
 
@@ -283,7 +268,7 @@ export function WordListPage({
                   {item.type === "chapter" ? (
                     <div
                       id={`chapter-section-${item.chapter.id}`}
-                      className="border-y border-slate-100 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-400 sm:px-5 sm:py-3 sm:text-base"
+                      className="field-chapter"
                     >
                       {chapterLabel(item.chapter, item.chapterIndex)}
                     </div>
@@ -310,13 +295,13 @@ export function WordListPage({
         )}
 
         {listItems.length === 0 && (
-          <div className="px-4 py-12 text-center text-sm text-slate-400 sm:px-5 sm:py-16 sm:text-base">没有找到匹配的单词</div>
+          <div className="px-4 py-12 text-center text-sm text-slate-400 sm:px-5 sm:py-16 sm:text-base">{book.emptyText || "没有找到匹配的单词"}</div>
         )}
       </section>
 
-      <nav className="reader-bottom-nav z-30 shrink-0 border-t border-slate-100 bg-white">
+      <nav className="reader-bottom-nav z-30 shrink-0 border-t border-slate-100">
         <div className="mx-auto grid h-14 max-w-3xl grid-cols-3 sm:h-16">
-          <button type="button" className="flex flex-col items-center justify-center gap-1 text-orange-600">
+          <button type="button" onClick={() => rowVirtualizer.scrollToIndex(listIndexes.byWordId.get(selectedId) ?? 0, { align: "center" })} className="flex flex-col items-center justify-center gap-1 text-orange-600">
             <BookOpen className="h-5 w-5 sm:h-6 sm:w-6" />
             <span className="text-xs font-semibold">词汇</span>
           </button>

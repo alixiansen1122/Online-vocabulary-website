@@ -2,7 +2,7 @@ import "../../wordFamily.css";
 import { Imagery } from "./Imagery.jsx";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { BookOpen, ChevronLeft, ChevronRight, Eye, Star, Volume2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Eye, EyeOff, Keyboard, List, Moon, Star, Sun, Volume2 } from "lucide-react";
 import { speakWord } from "../../offlineTts.js";
 import SpellingPractice from "../../SpellingPractice.jsx";
 import MemoryImageCard from "../../MemoryImageCard.jsx";
@@ -11,10 +11,11 @@ import { IconButton } from "../../shared/IconButton.jsx";
 import { phoneticFor } from "../../core/vocabulary.js";
 import { spellingPattern } from "../../core/terms.js";
 import { SplitTerm } from "./Term.jsx";
-import { DETAIL_TABS } from "./tabs.js";
+import { DEFAULT_DETAIL_TAB, DETAIL_TABS, EXAMPLE_TAB, SPELLING_TAB } from "./tabs.js";
 import { DetailContent } from "./DetailContent.jsx";
 
 export function DetailPane({
+  readerTools,
   word,
   memoryImage,
   favorite,
@@ -36,16 +37,19 @@ export function DetailPane({
   favorites,
   onFamilyFavorite,
   spellingEnabled = true,
-  showClose = false,
   keyboardMode = "desktop",
   layoutId,
   className = "",
 }) {
   const term = word?.term;
   const scrollRef = useRef(null);
+  const practiceRef = useRef(null);
   useLayoutEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
   }, [word?.id]);
+  useLayoutEffect(() => {
+    if (tab === SPELLING_TAB) practiceRef.current?.scrollIntoView({ block: "nearest" });
+  }, [tab, word?.id, meaningsHidden]);
   useEffect(() => {
     if (term) Imagery.preload(term);
   }, [term]);
@@ -61,99 +65,115 @@ export function DetailPane({
     );
   }
 
+  const { position, dark, onToggleNight } = readerTools;
+  const title = position?.title?.replace(/^Chapter\s+\d+\s*/i, "");
+  const spelling = tab === SPELLING_TAB;
+  const listen = () => speakWord(word.term, accent);
+  const toggleLabel = meaningsHidden ? "显示释义" : "隐藏释义";
+  const recall = meaningsHidden && tab === DEFAULT_DETAIL_TAB;
+  const activeTab = tab === DEFAULT_DETAIL_TAB ? EXAMPLE_TAB : tab;
+  const size = word.term.length > 15 ? "long" : word.term.length > 9 ? "medium" : "short";
+
   return (
     <div ref={scrollRef} className={className}>
-      <div className="reader-detail-header grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,50%)] sm:items-start">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            {meaningsHidden ? (
-              <button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-orange-50 px-3 text-sm font-bold text-orange-700" onClick={onToggleMeanings}>
-                <Eye className="h-4 w-4" />查看释义
-              </button>
-            ) : (
-              <h2 className="min-w-0 text-2xl font-bold text-orange-600 sm:text-3xl 2xl:text-4xl">
-                <button type="button" className="max-w-full text-left" title="点击朗读" onClick={() => speakWord(word.term, accent)}>
-                  <SplitTerm word={word} />
-                </button>
-              </h2>
-            )}
-            <span className="rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-400 sm:text-sm">{word.source}</span>
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-2 sm:mt-3 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => speakWord(word.term, accent)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1.5 text-xs font-bold text-slate-600 sm:text-sm"
-            >
-              <span>{VOICE_OPTIONS[accent]?.label || VOICE_OPTIONS.us.label}</span>
-              <Volume2 className="h-4 w-4" />
-            </button>
-            {phoneticFor(word, accent) && <span className="text-sm text-slate-600 sm:text-lg">{phoneticFor(word, accent)}</span>}
-          </div>
+      <header className="field-heading">
+        {onClose && <IconButton label="关闭详情面板" onClick={onClose}><List size={19} /></IconButton>}
+        <div className="field-location" title={position?.title}>
+          {position && <span>第 {position.chapterNumber} 章</span>}
+          <strong>{title || word.source || "单词详情"}</strong>
         </div>
-        <div className="flex min-w-0 flex-row-reverse items-start justify-between gap-2 xl:flex-col xl:items-end">
-          <div className="flex gap-1">
-            <IconButton
-              label={favorite ? "取消收藏" : "收藏到生词本"}
-              className={favorite ? "text-orange-500" : "text-slate-500"}
-              onClick={() => onToggleFavorite(word.id)}
-            >
-              <Star className={`h-5 w-5 sm:h-6 sm:w-6 ${favorite ? "reader-favorite fill-orange-400" : ""}`} />
-            </IconButton>
-            {showClose && (
-              <IconButton label="关闭" onClick={onClose}>
-                <X className="h-6 w-6" />
-              </IconButton>
-            )}
-          </div>
-          <SpellingPractice key={word.id} word={word} pattern={spellingPattern(word, spellingSeparated)} accent={accent} keyboardMode={keyboardMode} enabled={spellingEnabled} onAttempt={onSpellingAttempt} record={spellingRecord} />
-        </div>
-      </div>
+        <button type="button" className="field-visibility" aria-label={toggleLabel} title={toggleLabel} onClick={onToggleMeanings}>
+          {meaningsHidden ? <Eye size={17} /> : <EyeOff size={17} />}<span>{toggleLabel}</span>
+        </button>
+        <IconButton label={dark ? "切换日间模式" : "切换夜间模式"} onClick={onToggleNight}>
+          {dark ? <Sun size={18} /> : <Moon size={18} />}
+        </IconButton>
+        <IconButton label={favorite ? "取消收藏" : "收藏到生词本"} onClick={() => onToggleFavorite(word.id)}>
+          <Star size={19} className={favorite ? "reader-favorite field-star" : ""} />
+        </IconButton>
+      </header>
 
+      <div className="reader-detail-header">
+        <div className="field-entry">
+          <div className="field-ordinal">
+            {position && <span>{String(position.wordNumber).padStart(2, "0")} / {position.chapterTotal}</span>}
+            {word.source && title && <small>{word.source}</small>}
+          </div>
+          {!(spelling && meaningsHidden) && (
+            <h2 data-length={size}>
+              <button type="button" title="点击朗读" onClick={listen}>{word.term}</button>
+            </h2>
+          )}
+          <div className="field-pronunciation">
+            <button type="button" onClick={listen} title="朗读单词">
+              <Volume2 size={17} />
+              <span>{VOICE_OPTIONS[accent]?.label || VOICE_OPTIONS.us.label}</span>
+              {phoneticFor(word, accent)}
+            </button>
+            {!meaningsHidden && <SplitTerm word={word} className="field-split" />}
+          </div>
+          {meaningsHidden ? (
+            <button type="button" className="field-reveal" onClick={onToggleMeanings}>查看释义</button>
+          ) : (
+            <button type="button" className="field-meaning" data-long={word.meaning?.length > 3 || word.term.length > 10 || undefined} title="点击隐藏释义" onClick={onToggleMeanings}>
+              <em>{word.pos}</em> {word.meaning}
+            </button>
+          )}
+        </div>
+        {!meaningsHidden && <MemoryImageCard key={word.id} word={word} image={memoryImage} />}
+      </div>
       {!meaningsHidden && (
-        <>
-          <button type="button" title="点击隐藏释义" onClick={onToggleMeanings} className="mt-3 block w-full text-left text-lg leading-8 text-slate-950 sm:mt-4 sm:text-xl">
-            <span className="font-semibold">{word.pos}</span> {word.meaning}
-          </button>
-          <Imagery key={word.id}
-            word={word}
-            imageries={imageries}
-            onSave={(value) => onChangeImagery?.(word.id, value)}
-          />
-          <MemoryImageCard key={word.id + "-memory"}
-            word={word}
-            image={memoryImage}
-          />
-        </>
+        <Imagery key={word.id} word={word} imageries={imageries} onSave={(value) => onChangeImagery?.(word.id, value)} />
       )}
 
-      <div className="reader-detail-tabs sticky top-0 z-10 mt-4 bg-white pt-2 flex gap-4 overflow-x-auto border-b border-slate-100 text-sm font-bold text-slate-400 sm:mt-6 sm:gap-6 sm:text-base">
+      <div className="reader-detail-tabs">
         {DETAIL_TABS.map((item) => (
           <button
             key={item}
             type="button"
-            onClick={(event) => { onTabChange(item); event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" }); }}
-            className={`relative shrink-0 pb-2.5 sm:pb-3 ${tab === item ? "text-slate-950" : ""}`}
+            aria-pressed={activeTab === item}
+            onClick={(event) => {
+              onTabChange(item);
+              event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+            }}
           >
+            {item === SPELLING_TAB && <Keyboard size={17} />}
             {item}
-            {tab === item && (
-              <motion.span
-                layoutId={layoutId}
-                className="absolute bottom-0 left-1/2 h-1 w-6 -translate-x-1/2 rounded-full bg-orange-500"
-              />
-            )}
+            {activeTab === item && <motion.span layoutId={layoutId} />}
           </button>
         ))}
       </div>
 
-      <div className="pt-4 sm:pt-6">
-        <DetailContent tab={tab} word={word} accent={accent} note={note} onPlayExample={onPlayExample} onChangeNote={onChangeNote} favorites={favorites} onFamilyFavorite={onFamilyFavorite} />
+      <div className="field-content">
+        <div ref={practiceRef} hidden={!spelling} className="field-practice">
+          <SpellingPractice
+            key={word.id}
+            word={word}
+            pattern={spellingPattern(word, spellingSeparated)}
+            accent={accent}
+            keyboardMode={keyboardMode}
+            enabled={spellingEnabled}
+            onProgress={spelling ? undefined : () => onTabChange(SPELLING_TAB)}
+            onAttempt={onSpellingAttempt}
+            record={spellingRecord}
+          />
+        </div>
+        {recall ? (
+          <div className="field-recall">
+            <h3>还记得这个词的意思吗？</h3>
+            <p>先听读音，试着拼写，或查看例句找线索。</p>
+            <button type="button" onClick={() => { listen(); onTabChange(SPELLING_TAB); }}><Keyboard size={17} />听音拼写</button>
+            <button type="button" onClick={() => onTabChange(EXAMPLE_TAB)}>查看例句</button>
+          </div>
+        ) : (
+          <DetailContent tab={activeTab} word={word} accent={accent} note={note} onPlayExample={onPlayExample} onChangeNote={onChangeNote} favorites={favorites} onFamilyFavorite={onFamilyFavorite} />
+        )}
       </div>
     </div>
   );
 }
 
-export function DetailSheet({ memoryImage, onToggleMeanings, onMove, canPrev, canNext, word, favorite, accent, meaningsHidden, spellingSeparated, tab, note, imageries, onTabChange, onChangeNote, onChangeImagery, onClose, onToggleFavorite, onPlayExample, onSpellingAttempt, spellingRecord, favorites, onFamilyFavorite }) {
+export function DetailSheet({ readerTools, memoryImage, onToggleMeanings, onMove, canPrev, canNext, word, favorite, accent, meaningsHidden, spellingSeparated, tab, note, imageries, onTabChange, onChangeNote, onChangeImagery, onClose, onToggleFavorite, onPlayExample, onSpellingAttempt, spellingRecord, favorites, onFamilyFavorite }) {
   const reduceMotion = useReducedMotion();
   const sheetRef = useRef(null);
   const gesture = useRef(null);
@@ -167,7 +187,7 @@ export function DetailSheet({ memoryImage, onToggleMeanings, onMove, canPrev, ca
   function startSwipe(event) {
     gesture.current = null;
     if (event.touches.length !== 1 || event.target.closest("button, a, input, select, textarea, [contenteditable], [role=dialog] [role=dialog], .reader-detail-tabs")) return;
-    if (window.visualViewport?.scale > 1 || sheetRef.current?.querySelector("[data-imagery-editor], [data-spelling-active], .rich-note-editor.fixed")) return;
+    if (window.visualViewport?.scale > 1 || sheetRef.current?.querySelector("[data-imagery-editor], .field-practice:not([hidden]) [data-spelling-active], .rich-note-editor.fixed")) return;
     const touch = event.touches[0];
     const scroller = sheetRef.current.querySelector(".reader-detail-scroll");
     gesture.current = { x: touch.clientX, y: touch.clientY, at: event.timeStamp, top: scroller.scrollTop <= 0 };
@@ -227,12 +247,8 @@ export function DetailSheet({ memoryImage, onToggleMeanings, onMove, canPrev, ca
             transition={{ type: "spring", damping: 28, stiffness: 280 }}
             className="reader-detail-sheet absolute inset-x-0 bottom-0 mx-auto max-h-[88vh] max-w-3xl overflow-hidden rounded-t-lg bg-white"
           >
-            <div className="relative flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-1">
-              <span aria-hidden="true" className="absolute left-1/2 top-1.5 h-1 w-9 -translate-x-1/2 rounded-full bg-slate-300" />
-              <span className="text-sm font-bold">单词详情</span>
-              <IconButton label="关闭详情面板" onClick={close}><X className="h-5 w-5" /></IconButton>
-            </div>
             <DetailPane
+              readerTools={readerTools}
               word={word}
               memoryImage={memoryImage}
               onToggleMeanings={onToggleMeanings}
@@ -246,7 +262,7 @@ export function DetailSheet({ memoryImage, onToggleMeanings, onMove, canPrev, ca
               onTabChange={onTabChange}
               onChangeNote={onChangeNote}
               onChangeImagery={onChangeImagery}
-              onClose={onClose}
+              onClose={close}
               onToggleFavorite={onToggleFavorite}
               onPlayExample={onPlayExample}
               favorites={favorites}
@@ -257,15 +273,14 @@ export function DetailSheet({ memoryImage, onToggleMeanings, onMove, canPrev, ca
               layoutId="active-detail-tab-mobile"
               className="reader-detail-scroll min-h-0 flex-1 overflow-auto px-4 pb-5 pt-4 sm:px-5 sm:pb-6 sm:pt-5"
             />
-            <div className="reader-sheet-actions grid shrink-0 grid-cols-3 gap-2 border-t border-slate-100 bg-white px-3 pt-2 text-sm font-bold">
-              <button type="button" disabled={!canPrev} onClick={() => move(-1)} className="flex min-h-11 items-center justify-center gap-1 rounded-lg bg-slate-50 disabled:opacity-40">
-                <ChevronLeft className="h-4 w-4" />上一个
+            <nav className="reader-sheet-actions field-navigation" aria-label="切换单词">
+              <button type="button" aria-label="上一个" disabled={!canPrev} onClick={() => move(-1)}>
+                <ArrowLeft size={17} />上一词
               </button>
-              <button type="button" onClick={onToggleMeanings} className="min-h-11 rounded-lg bg-orange-50 text-orange-700">{meaningsHidden ? "显示释义" : "隐藏释义"}</button>
-              <button type="button" disabled={!canNext} onClick={() => move(1)} className="flex min-h-11 items-center justify-center gap-1 rounded-lg bg-slate-50 disabled:opacity-40">
-                下一个<ChevronRight className="h-4 w-4" />
+              <button type="button" disabled={!canNext} aria-label="下一个" onClick={() => move(1)}>
+                下一词<ArrowRight size={17} />
               </button>
-            </div>
+            </nav>
           </motion.section>
         </motion.div>
       )}

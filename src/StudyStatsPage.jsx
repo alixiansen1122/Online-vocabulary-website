@@ -22,10 +22,10 @@ function monthCells(year, month) {
 }
 
 function activityTone(total) {
-  if (total >= 30) return "bg-orange-600 text-white border-orange-600";
-  if (total >= 15) return "bg-orange-400 text-white border-orange-400";
-  if (total >= 6) return "bg-orange-200 text-orange-950 border-orange-200";
-  if (total >= 1) return "bg-orange-50 text-orange-800 border-orange-100";
+  if (total >= 30) return "activity-high";
+  if (total >= 15) return "activity-steady";
+  if (total >= 6) return "activity-medium";
+  if (total >= 1) return "activity-low";
   return "bg-white text-slate-400 border-slate-100";
 }
 
@@ -148,7 +148,7 @@ export default function StudyStatsPage({ localStats, viewed, spellingRecords, wo
     .slice(0, 12), [spellingRecords, wordById]);
 
   return (
-    <main className="min-h-screen bg-slate-50 pb-12 text-slate-950">
+    <main className="field-stats min-h-screen bg-slate-50 pb-12 text-slate-950">
       <header className="sticky top-0 z-20 border-b border-slate-100 bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
           <button type="button" aria-label="返回仪表盘" onClick={onBack} className="rounded-lg p-2 hover:bg-slate-100"><ArrowLeft className="h-5 w-5" /></button>

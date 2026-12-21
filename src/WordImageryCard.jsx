@@ -148,7 +148,7 @@ export default function WordImageryCard({ word, entry, preset, isCustom, onSave 
   }
 
   return (
-    <div className="mt-3 rounded-xl border border-slate-200 bg-orange-50 px-3.5 py-2.5 sm:mt-4 sm:px-4 sm:py-3">
+    <div className="field-imagery">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">

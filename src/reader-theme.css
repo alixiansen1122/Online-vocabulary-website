@@ -1,8 +1,35 @@
+@import "./field-guide.css";
+
 /* Keep reader theme overrides in a standalone stylesheet. Tailwind's build
    pipeline strips these custom selectors when they share index.css. */
 .reader-theme {
+  --paper: var(--reader-bg);
+  --ink: var(--reader-text);
+  --muted: var(--reader-muted);
+  --line: var(--reader-border);
+  --shelf: color-mix(in srgb, var(--reader-raised) 86%, var(--paper));
+  --pine: #235c4e;
+  --active: #235444;
+  --reverse: #fffff6;
+  --amber: #a74721;
+  --sun: #f2874c;
+  --note: color-mix(in srgb, var(--paper) 72%, #efd39c);
+  --marker: #ffe3ae;
+  --tint: color-mix(in srgb, var(--pine) 9%, var(--paper));
+  --serif: Georgia, "Times New Roman", "Noto Serif", serif;
+  --mono: "SFMono-Regular", Consolas, monospace;
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
   background-color: var(--reader-bg) !important;
   color: var(--reader-text) !important;
+}
+
+.reader-theme[data-theme="dark"] {
+  --pine: #acdbc4;
+  --active: #a3d1b8;
+  --reverse: #112e28;
+  --amber: #ffad76;
+  --note: #31382d;
+  --marker: #77512e;
 }
 
 .reader-theme .bg-white,
@@ -18,7 +45,7 @@
 }
 
 .reader-theme .bg-orange-50 {
-  background-color: color-mix(in srgb, var(--reader-bg), #f97316 18%) !important;
+  background-color: var(--tint) !important;
 }
 
 .reader-theme .text-slate-950,
@@ -55,28 +82,29 @@
   color: var(--reader-text) !important;
 }
 
-.reader-theme .reader-word-row.bg-orange-50,
 .reader-theme .reader-search-option[aria-selected="true"] {
-  background: color-mix(in srgb, var(--reader-bg), #f97316 10%) !important;
-  box-shadow: inset 3px 0 #f97316;
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--pine);
+  padding-inline: .75rem;
+  border-radius: .6rem;
 }
-.reader-search-option[aria-selected="true"] { padding-inline: .75rem; }
-.reader-theme :is(input, textarea, select, [contenteditable="true"]) { color: var(--reader-text); }
-.reader-theme :is(button, summary, select):focus-visible { outline: 2px solid #f97316; outline-offset: -2px; }
-.reader-theme[data-theme="dark"] :is(.text-orange-500, .text-orange-600, .text-orange-700, .text-orange-800, [class~="text-orange-600/70"]) { color: #ffb376; }
-.reader-theme[data-theme="dark"] :is(.reader-memory, .bg-orange-100, .bg-amber-50) {
-  background-color: color-mix(in srgb, var(--reader-bg), #f97316 12%);
-  border-color: var(--reader-border);
-}
+.reader-theme :is(input, textarea, select, [contenteditable="true"]) { color: var(--ink); }
+.reader-theme :is(button, summary, select, a):focus-visible { outline: 2px solid var(--sun); outline-offset: -2px; }
+.reader-theme :is(button, summary):not(:disabled) { cursor: pointer; }
+.reader-theme :is(.text-orange-500, .text-orange-600, .text-orange-700, .text-orange-800, [class~="text-orange-600/70"]) { color: var(--amber); }
+.reader-theme :is(.bg-orange-100, .bg-amber-50, [class~="bg-slate-50/80"]) { background-color: var(--note); border-color: var(--line); }
+.reader-theme :is(.border-orange-100, .divide-slate-100 > *) { border-color: var(--line); }
+.reader-theme :is(.bg-slate-900, .bg-slate-950, .bg-orange-500) { background-color: var(--active); }
+.reader-theme :is(.bg-slate-950, .bg-orange-500).text-white { color: var(--reverse); }
+.reader-theme .bg-slate-950 :is([class^="text-white/"], [class*=" text-white/"]) { color: var(--reverse); opacity: .82; }
+.reader-theme .bg-slate-950 .text-orange-300 { color: var(--reverse); }
+.reader-theme :is([class~="hover:bg-slate-100"], [class~="hover:bg-slate-50"], [class~="hover:bg-slate-200"], [class~="hover:bg-orange-50"]):hover { background-color: var(--tint); }
 .reader-theme[data-theme="dark"] :is(.text-emerald-600, .text-emerald-700) { color: #6ee7b7; }
-.reader-theme[data-theme="dark"] .bg-emerald-50 { background-color: #163f39; }
+.reader-theme[data-theme="dark"] :is(.bg-emerald-50, .bg-emerald-100) { background-color: #163f39; }
 .reader-theme[data-theme="dark"] :is(.text-red-600, .text-red-700) { color: #fda4af; }
-.reader-theme[data-theme="dark"] .bg-red-100 { background-color: #5f2330; }
+.reader-theme[data-theme="dark"] :is(.bg-red-50, .bg-red-100) { background-color: #5f2330; }
 .reader-theme[data-theme="dark"] .text-amber-600 { color: #fcd34d; }
-.reader-theme[data-theme="dark"] :is(.border-orange-100, .divide-slate-100 > *) { border-color: var(--reader-border); }
-.reader-theme[data-theme="dark"] .bg-slate-900:not(.text-white) { background-color: #94a3b8; }
-.reader-theme[data-theme="dark"] :is([class~="hover:bg-slate-100"], [class~="hover:bg-slate-50"], [class~="hover:bg-slate-200"]):hover { background-color: #414956; }
-.reader-theme[data-theme="dark"] [class~="hover:bg-orange-50"]:hover { background-color: #523424; }
+.reader-theme[data-theme="dark"] [class~="hover:bg-white"]:hover { background: var(--shelf); }
 .reader-theme [data-feedback="correct"] { box-shadow: inset 0 0 0 1px #10b981; }
 .reader-theme [data-feedback="wrong"] { box-shadow: inset 0 0 0 1px #f87171; }
 @media (prefers-reduced-motion: no-preference) {

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { readerThemeStyle } from "../../core/readerSettings.js";
+import { buildListIndexes } from "./listIndexes.js";
 import { buildStudyBooks, buildWordBooks } from "../../core/vocabulary.js";
 
 export function useWordBooks(stored, selectedId, detailId) {
@@ -35,7 +35,7 @@ export function useWordBooks(stored, selectedId, detailId) {
   const selectedWord = selectedWordIndex === undefined ? undefined : activeBook.words[selectedWordIndex];
   const detailWord = useMemo(() => wordById.get(detailId), [detailId, wordById]);
   const favoriteSet = useMemo(() => new Set(stored.favorites), [stored.favorites]);
-  const themeStyle = useMemo(() => readerThemeStyle(stored.backgroundColor), [stored.backgroundColor]);
+  const listIndexes = useMemo(() => buildListIndexes(activeBook.chapters), [activeBook.chapters]);
 
-  return { wordBooks, activeBook, wordById, wordBookById, activeWordIndexById, selectedWord, detailWord, favoriteSet, themeStyle };
+  return { wordBooks, activeBook, wordById, wordBookById, activeWordIndexById, selectedWord, detailWord, favoriteSet, listIndexes, selectedWordIndex };
 }

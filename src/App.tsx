@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { DEFAULT_BACKGROUND_COLOR, NIGHT_BACKGROUND_COLOR, readerThemeStyle } from "./core/readerSettings.js";
 import SpellingReviewPage from "./SpellingReviewPage.jsx";
 import SpeechFeedback from "./SpeechFeedback.jsx";
 import StudyStatsPage from "./StudyStatsPage.jsx";
@@ -17,12 +20,23 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
   const {
     page, setPage, setDetailId, setReviewScope, reviewScope, search, setSearch, pendingScrollId, clearPendingScroll,
     local, stored, setStored, installation, accountUser, syncStatus, syncMessage, flushCloudState, statsRevision, flushStudyEvents,
-    wordBooks, wordById, activeBook, selectedWord, detailWord, themeStyle, favoriteSet, detailTab, setDetailTab,
+    wordBooks, wordById, activeBook, selectedWord, detailWord, listIndexes, selectedWordIndex, favoriteSet, detailTab, setDetailTab,
     memoryImage, shortcutKeys, changeShortcut, resetShortcuts, changeSentenceRate, changeBook, importBook, exportData, importData, recordAttempt,
     addSearchHistory, removeSearchHistory, clearSearchHistory, openWordFromDashboard, openWordFromSearch,
     moveWordSelection, detailIndex, selectWord, toggleFavorite, toggleFamilyFavorite, toggleMeanings, toggleAccent, toggleWordPosition, openDetail,
     changeNote, changeImagery, playExampleAtIndex,
   } = useReader(initialCurrentUser);
+
+  // Quick day/night switching leaves the saved preset or custom HEX untouched.
+  const [temporaryColor, setTemporaryColor] = useState<string | null>(null);
+  const backgroundColor = temporaryColor ?? stored.backgroundColor;
+  const themeStyle = readerThemeStyle(backgroundColor);
+  const dark = themeStyle.colorScheme === "dark";
+  const readerTools = {
+    dark,
+    onToggleNight: () => setTemporaryColor(temporaryColor ? null : dark ? DEFAULT_BACKGROUND_COLOR : NIGHT_BACKGROUND_COLOR),
+    position: stored.showWordPosition ? listIndexes.items[listIndexes.byWordId.get(selectedWord?.id)]?.position : null,
+  };
 
   if (page === "stats") {
     return <div className="reader-theme" data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}><StudyStatsPage localStats={local?.stats} viewed={stored.viewed} spellingRecords={stored.spellingRecords} wordById={wordById} onOpenWord={openWordFromDashboard} onBack={() => setPage("dashboard")} statsRevision={statsRevision} /></div>;
@@ -35,7 +49,7 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
   return (
     <div className="reader-theme min-h-screen" data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
       <SpeechFeedback />
-      <div className="lg:grid lg:h-screen lg:grid-cols-[minmax(420px,46%)_minmax(0,54%)] lg:overflow-hidden xl:grid-cols-[minmax(460px,42%)_minmax(0,58%)]">
+      <div className={`reader-layout reader-${page} lg:grid lg:h-screen lg:overflow-hidden`}>
         <div className="lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-slate-200">
           {page === "dashboard" ? (
             <DashboardPage
@@ -81,6 +95,8 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
             />
           ) : (
             <WordListPage
+              listIndexes={listIndexes}
+              onOpenFavorites={() => changeBook("favorites")}
               book={activeBook}
               selectedId={selectedWord?.id}
               favorites={stored.favorites}
@@ -93,8 +109,11 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
               onOpenDetail={openDetail}
               onToggleMeanings={toggleMeanings}
               onToggleAccent={toggleAccent}
-              backgroundColor={stored.backgroundColor}
-              onBackgroundColorChange={(backgroundColor: string) => setStored((current: import("./core/model.ts").ReaderState) => ({ ...current, backgroundColor }))}
+              backgroundColor={backgroundColor}
+              onBackgroundColorChange={(backgroundColor: string) => {
+                setTemporaryColor(null);
+                setStored((current: import("./core/model.ts").ReaderState) => ({ ...current, backgroundColor }));
+              }}
               onOpenSearch={() => setPage("search")}
               onOpenStats={() => { setDetailId(null); setPage("stats"); flushStudyEvents(); }}
               onOpenDashboard={() => setPage("dashboard")}
@@ -106,6 +125,7 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
 
         <aside className="relative hidden h-screen min-h-0 flex-col bg-white lg:flex">
           <DetailPane
+            readerTools={readerTools}
             memoryImage={memoryImage}
             onToggleMeanings={toggleMeanings}
             word={selectedWord}
@@ -129,13 +149,24 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
             spellingRecord={selectedWord ? stored.spellingRecords[selectedWord.id] : undefined}
             spellingEnabled={page === "words"}
             layoutId="active-detail-tab-desktop"
-            className="reader-detail-scroll mx-auto min-h-0 w-full max-w-4xl flex-1 overflow-y-auto px-6 py-7 xl:px-10 xl:py-8"
+            className="reader-detail-scroll mx-auto min-h-0 w-full flex-1 overflow-y-auto"
           />
-          {page === "words" && <ShortcutHint keys={shortcutKeys} memoryImage={memoryImage} />}
+          {page === "words" && (
+            <nav className="field-navigation" aria-label="切换单词">
+              <button type="button" disabled={!selectedWordIndex} onClick={() => moveWordSelection(-1)}>
+                <ArrowLeft size={17} />上一词
+              </button>
+              <ShortcutHint keys={shortcutKeys} memoryImage={memoryImage} />
+              <button type="button" disabled={!selectedWord || selectedWordIndex >= activeBook.words.length - 1} onClick={() => moveWordSelection(1)}>
+                下一词<ArrowRight size={17} />
+              </button>
+            </nav>
+          )}
         </aside>
       </div>
 
       <DetailSheet
+        readerTools={readerTools}
         memoryImage={memoryImage}
         onToggleMeanings={toggleMeanings}
         onMove={moveWordSelection}

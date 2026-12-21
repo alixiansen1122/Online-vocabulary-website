@@ -80,7 +80,7 @@ export default function SpellingReviewPage({ book, records, accent, separated, g
   }, [advance, currentWord, feedback?.correct]);
 
   return (
-    <main className="min-h-screen bg-slate-50 pb-10 text-slate-950">
+    <main className="field-review min-h-screen bg-slate-50 pb-10 text-slate-950">
       <header className="sticky top-0 z-20 border-b border-slate-100 bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-3xl items-center gap-3 px-4">
           <button type="button" aria-label="返回仪表盘" onClick={onBack} className="rounded-lg p-2 hover:bg-slate-100"><ArrowLeft className="h-5 w-5" /></button>

@@ -48,7 +48,7 @@ function WordRowBase({ word, selected, favorite, meaningsHidden, accent, wordPos
   return (
     <div
       id={`word-row-${word.id}`}
-      className={`reader-word-row border-b border-slate-100 px-4 transition sm:px-5 ${selected ? "bg-orange-50" : "bg-white"}`}
+      className={`reader-word-row transition ${selected ? "bg-orange-50" : "bg-white"}`}
       ref={row}
       data-long={selected && word.term.length > 14 ? "extra" : word.term.length > 10 ? "true" : undefined}
       onPointerDown={startPress}
@@ -62,65 +62,46 @@ function WordRowBase({ word, selected, favorite, meaningsHidden, accent, wordPos
         else onSelect(word.id);
       }}
     >
-      <div className="min-h-14 py-3 sm:min-h-16 sm:py-4">
-        <div className="reader-word-content flex items-start gap-2.5 sm:gap-3">
-          <div className="min-w-0 flex-1">
-            {selected ? (
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="reader-term text-2xl font-bold leading-tight text-orange-600 sm:text-3xl">{word.term}</span>
-                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-400 sm:text-xs">
-                    {word.source}
-                  </span>
-                </div>
-                <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-500 sm:text-xs">
-                    {voiceLabel}
-                  </span>
-                  {phoneticFor(word, accent) && <span className="text-xs font-semibold text-slate-500 sm:text-sm">{phoneticFor(word, accent)}</span>}
-                </div>
-                <WordSplits word={word} />
-              </div>
-            ) : (
-              <div className="text-base font-bold text-slate-950 sm:text-xl">{word.term}</div>
-            )}
-            {showMeaning && (
-              <button type="button" title="点击隐藏释义" onClick={event => { event.stopPropagation(); onToggleMeanings(); }} className="mt-1.5 flex flex-wrap items-center gap-1.5 text-left text-sm leading-6 text-slate-800 sm:gap-2 sm:text-base">
-                <span>{word.pos}</span>
-                <span>{word.meaning}</span>
-              </button>
-            )}
-          </div>
-
+      <div className="reader-word-content">
+        <div className="field-row-title">
+          {showWordPosition && wordPosition && <small>{String(wordPosition.wordNumber).padStart(2, "0")}</small>}
+          <span className="reader-term">{word.term}</span>
+          {!selected && favorite && <Star size={16} className="field-star" aria-label="已收藏" />}
           {selected && (
-            <div className="reader-word-actions mt-1 flex items-center gap-1" onClick={(event) => event.stopPropagation()}>
-              {showWordPosition && wordPosition && (
-                <span className="mr-1 max-w-24 text-right text-[11px] leading-4 text-slate-500 sm:max-w-none sm:whitespace-nowrap sm:text-xs">
-                  <span>第{wordPosition.chapterNumber}章</span>
-                  <span className="hidden sm:inline"> · </span>
-                  <span className="block sm:inline">第{wordPosition.wordNumber}/{wordPosition.chapterTotal}词</span>
-                </span>
-              )}
-              <IconButton
-                label={showWordPosition ? "隐藏章节和单词序号" : "显示章节和单词序号"}
-                onClick={onToggleWordPosition}
-                className="text-slate-500"
-              >
-                {showWordPosition ? <ListOrdered className="h-5 w-5 sm:h-6 sm:w-6" /> : <Hash className="h-5 w-5 sm:h-6 sm:w-6" />}
+            <div className="reader-word-actions" onClick={event => event.stopPropagation()}>
+              <IconButton label={favorite ? "取消收藏" : "收藏到生词本"} onClick={() => onToggleFavorite(word.id)}>
+                <Star size={17} className={favorite ? "reader-favorite field-star" : ""} />
               </IconButton>
-              <IconButton
-                label={favorite ? "取消收藏" : "收藏到生词本"}
-                className={favorite ? "text-orange-500" : "text-slate-500"}
-                onClick={() => onToggleFavorite(word.id)}
-              >
-                <Star className={`h-5 w-5 sm:h-6 sm:w-6 ${favorite ? "reader-favorite fill-orange-400" : ""}`} />
-              </IconButton>
-              <IconButton label="单词详情" className="text-slate-500" onClick={() => onOpenDetail(word.id)}>
-                <ListPlus className="h-5 w-5 sm:h-6 sm:w-6" />
-              </IconButton>
+              <IconButton label="单词详情" onClick={() => onOpenDetail(word.id)}><ListPlus size={19} /></IconButton>
             </div>
           )}
         </div>
+        {selected && (
+          <div className="field-row-info">
+            <div className="flex flex-wrap items-center gap-x-2">
+              <span>{voiceLabel}</span>
+              <span>{phoneticFor(word, accent)}</span>
+              <span className="ml-auto">{word.source}</span>
+            </div>
+            <WordSplits word={word} />
+            {showMeaning && (
+              <button type="button" title="点击隐藏释义" onClick={event => { event.stopPropagation(); onToggleMeanings(); }} className="mt-1 text-left text-sm">
+                {word.pos} {word.meaning}
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label={showWordPosition ? "隐藏章节和单词序号" : "显示章节和单词序号"}
+              title={showWordPosition ? "隐藏章节和单词序号" : "显示章节和单词序号"}
+              className="flex items-center gap-2"
+              onClick={event => { event.stopPropagation(); onToggleWordPosition(); }}
+            >
+              {showWordPosition && wordPosition ? (
+                <><ListOrdered size={15} />第{wordPosition.chapterNumber}章 · 第{wordPosition.wordNumber}/{wordPosition.chapterTotal}词</>
+              ) : <><Hash size={15} />显示序号</>}
+            </button>
+          </div>
+        )}
         {menu && (
           <div className="mt-2 flex flex-wrap items-center gap-3 rounded-lg bg-slate-50 px-3 text-sm font-bold text-slate-700" onClick={event => event.stopPropagation()}>
             <button type="button" className="min-h-11" onClick={copyTerm}>复制单词</button>

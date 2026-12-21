@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { speakWord } from "../../offlineTts.js";
 import { DEFAULT_SHORTCUT_KEYS, canonicalShortcutKey, normalizeShortcutKey, normalizeShortcutKeys } from "../../core/readerSettings.js";
-import { EXAMPLE_TAB, DETAIL_TABS } from "./tabs.js";
+import { DEFAULT_DETAIL_TAB, EXAMPLE_TAB, DETAIL_TABS } from "./tabs.js";
 import { examplesForPlayback } from "./examples.js";
 
 export function useReaderShortcuts({ stored, setStored, setDetailTab, selectedWord, page, moveWordSelection, toggleFavorite, toggleMemoryImage }) {
@@ -25,8 +25,9 @@ export function useReaderShortcuts({ stored, setStored, setDetailTab, selectedWo
   }, [setStored]);
 
   const toggleMeanings = useCallback(() => {
+    setDetailTab(current => current === EXAMPLE_TAB ? DEFAULT_DETAIL_TAB : current);
     setStored((current) => ({ ...current, meaningsHidden: !current.meaningsHidden }));
-  }, [setStored]);
+  }, [setDetailTab, setStored]);
 
   const toggleSpellingMode = useCallback(() => {
     setStored((current) => ({ ...current, spellingSeparated: !current.spellingSeparated }));
@@ -85,7 +86,7 @@ export function useReaderShortcuts({ stored, setStored, setDetailTab, selectedWo
       if ((event.key === " " || event.key === "Enter") && eventTarget instanceof Element && eventTarget.closest("button, a, summary")) return;
 
       const key = canonicalShortcutKey(event.key);
-      if (/^[a-z]$/i.test(key) && (isSpellingInput || document.querySelector("[data-spelling-active='true']"))) return;
+      if (/^[a-z]$/i.test(key) && (isSpellingInput || document.querySelector(".field-practice:not([hidden]) [data-spelling-active='true']"))) return;
       const actionId = Object.entries(shortcutKeys).find(([, shortcutKey]) => shortcutKey === key)?.[0];
       if (!actionId || (actionId === "memoryImage" && (!toggleMemoryImage || isSpellingInput))) return;
 
