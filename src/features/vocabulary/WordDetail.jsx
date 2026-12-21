@@ -68,6 +68,7 @@ export function DetailPane({
   const { position, dark, onToggleNight } = readerTools;
   const title = position?.title?.replace(/^Chapter\s+\d+\s*/i, "");
   const spelling = tab === SPELLING_TAB;
+  const pattern = spellingPattern(word, spellingSeparated);
   const listen = () => speakWord(word.term, accent);
   const toggleLabel = meaningsHidden ? "显示释义" : "隐藏释义";
   const recall = meaningsHidden && tab === DEFAULT_DETAIL_TAB;
@@ -101,7 +102,9 @@ export function DetailPane({
           </div>
           {!(spelling && meaningsHidden) && (
             <h2 data-length={size}>
-              <button type="button" title="点击朗读" onClick={listen}>{word.term}</button>
+              <button type="button" aria-label={word.term} title="点击朗读" onClick={listen}>
+                <SplitTerm groups={pattern.groups} />
+              </button>
             </h2>
           )}
           <div className="field-pronunciation">
@@ -110,7 +113,6 @@ export function DetailPane({
               <span>{VOICE_OPTIONS[accent]?.label || VOICE_OPTIONS.us.label}</span>
               {phoneticFor(word, accent)}
             </button>
-            {!meaningsHidden && <SplitTerm word={word} className="field-split" />}
           </div>
           {meaningsHidden ? (
             <button type="button" className="field-reveal" onClick={onToggleMeanings}>查看释义</button>
@@ -149,7 +151,7 @@ export function DetailPane({
           <SpellingPractice
             key={word.id}
             word={word}
-            pattern={spellingPattern(word, spellingSeparated)}
+            pattern={pattern}
             accent={accent}
             keyboardMode={keyboardMode}
             enabled={spellingEnabled}

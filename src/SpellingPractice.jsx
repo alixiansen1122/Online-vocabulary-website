@@ -68,8 +68,8 @@ export default function SpellingPractice({ word, pattern, accent, keyboardMode =
   };
 
   return (
-    <div className="flex max-w-full items-stretch justify-end gap-2" data-spelling-active={isActivelyTyping ? "true" : undefined}>
-      <div className="grid shrink-0 content-center gap-1 rounded-lg bg-slate-50 px-3 py-2 text-xs font-semibold" aria-label={`当前单词拼写成功 ${successCount} 次，失败 ${failureCount} 次`}>
+    <div className="spelling-practice" data-spelling-active={isActivelyTyping ? "true" : undefined}>
+      <div className="spelling-counts rounded-lg bg-slate-50 px-3 py-2 text-xs font-semibold" aria-label={`当前单词拼写成功 ${successCount} 次，失败 ${failureCount} 次`}>
         <div className="flex items-baseline justify-between gap-2 text-slate-500">
           <span>成功</span>
           <span className="text-orange-600"><strong className="text-base tabular-nums">{successCount}</strong> 次</span>
@@ -81,7 +81,7 @@ export default function SpellingPractice({ word, pattern, accent, keyboardMode =
       </div>
       <div
         data-feedback={correct ? "correct" : wrong ? "wrong" : undefined}
-        className="relative min-w-0 cursor-text rounded-lg bg-slate-50 px-3 py-3 sm:px-4"
+        className="spelling-board relative min-w-0 cursor-text rounded-lg bg-slate-50"
         aria-label="键盘拼写练习"
         onClick={() => {
           if (enabled && !(stopAfterCorrect && correct)) inputRef.current?.focus();
@@ -110,15 +110,24 @@ export default function SpellingPractice({ word, pattern, accent, keyboardMode =
             className="sr-only"
           />
         )}
-        <div className="flex max-w-full flex-wrap items-end justify-end gap-x-1.5 gap-y-2 font-mono text-base font-bold sm:text-lg">
+        <div className="spelling-letters" style={{ "--letter-count": pattern.target.length + pattern.groups.length - 1 }}>
           {pattern.groups.map((group, groupIndex) => group.type === "separator" ? (
-            <span key={`separator-${groupIndex}`} className="pb-1 text-slate-300">{group.text}</span>
+            <span key={`separator-${groupIndex}`} className="spelling-divider">{group.text.trim() || "／"}</span>
           ) : (
-            <span key={`letters-${groupIndex}`} className="inline-flex max-w-full flex-wrap items-end gap-1">
+            <span key={`letters-${groupIndex}`} className="spelling-group">
               {group.slots.map((slot) => {
                 const incorrect = wrong && result.wrongIndices.includes(slot.index);
-                const tone = incorrect ? "border-red-500 bg-red-100 text-red-600" : completed ? "border-orange-500 text-orange-600" : "border-slate-300 text-slate-800";
-                return <span key={slot.index} aria-label={incorrect ? `第 ${slot.index + 1} 个字母错误` : undefined} className={`inline-flex h-7 w-4 items-end justify-center border-b-2 pb-0.5 ${tone}`}>{typed[slot.index] || "\u00a0"}</span>;
+                const tone = incorrect ? "border-red-500 bg-red-100 text-red-600" : completed ? "border-orange-500 text-orange-600" : "";
+                return (
+                  <span
+                    key={slot.index}
+                    aria-label={incorrect ? `第 ${slot.index + 1} 个字母错误` : undefined}
+                    data-current={typed.length === slot.index || undefined}
+                    className={`spelling-slot ${tone}`}
+                  >
+                    {typed[slot.index] || "\u00a0"}
+                  </span>
+                );
               })}
             </span>
           ))}
@@ -132,7 +141,7 @@ export default function SpellingPractice({ word, pattern, accent, keyboardMode =
             updateInput(restart ? value.slice(typed.length) : value, restart);
           }}
           className="mt-3 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-base outline-none focus:border-orange-500" />}
-        <p aria-live="polite" className={`mt-2 text-right text-sm font-semibold ${correct ? "text-orange-600" : wrong ? "text-red-600" : "text-slate-500"}`}>{status}</p>
+        <p aria-live="polite" className={`mt-3 text-center text-sm font-semibold ${correct ? "text-orange-600" : wrong ? "text-red-600" : "text-slate-500"}`}>{status}</p>
       </div>
     </div>
   );

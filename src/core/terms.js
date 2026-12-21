@@ -82,17 +82,23 @@ export function splitTerm(word) {
 }
 
 export function spellingPattern(word, separated) {
-  const target = String(word.term || "").toLowerCase().replace(/[^a-z]/g, "");
+  const term = String(word.term || "");
+  const target = term.toLowerCase().replace(/[^a-z]/g, "");
   const groups = [];
   let letterIndex = 0;
   let previousWasLetters = false;
+  let offset = 0;
 
-  for (const segment of separated ? splitTerm(word) : [word.term]) {
+  for (const segment of separated ? splitTerm(word) : [term]) {
+    // Segmentation is cached case-insensitively. Keep the original spelling in the heading.
+    const text = term.slice(offset, offset + segment.length);
+    offset += segment.length;
     const letters = [...segment].filter((character) => /[a-z]/i.test(character));
     if (letters.length > 0) {
       if (previousWasLetters) groups.push({ type: "separator", text: "·" });
       groups.push({
         type: "letters",
+        text,
         slots: letters.map(() => ({ index: letterIndex++ })),
       });
       previousWasLetters = true;
@@ -100,7 +106,7 @@ export function spellingPattern(word, separated) {
     }
 
     if (segment) {
-      groups.push({ type: "separator", text: segment.trim() ? segment : "／" });
+      groups.push({ type: "separator", text });
       previousWasLetters = false;
     }
   }

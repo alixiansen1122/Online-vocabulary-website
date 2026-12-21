@@ -90,7 +90,7 @@
 .field-pronunciation button { gap: 8px; font-size: 16px; text-align: left; }
 .field-pronunciation svg { flex: none; padding: 10px; width: 38px; height: 38px; background: var(--tint); color: var(--pine); border-radius: 50%; }
 .field-pronunciation button:hover svg { background: var(--active); color: var(--reverse); }
-.field-split { font: 15px var(--serif); }
+.field-term-divider { color: var(--amber); margin-inline: .025em; }
 .field-meaning { text-align: left; font-size: clamp(19px, 2.7cqw, 26px); line-height: 1.55; font-weight: 600; }
 .field-meaning em { color: var(--amber); font: italic 1em var(--serif); margin-right: .25em; }
 .field-reveal, .field-navigation > button:last-child {
@@ -129,8 +129,24 @@
 .field-recall p { font-size: 14px; margin-block: 12px; color: var(--muted); }
 .field-recall button { display: inline-flex; gap: 6px; align-items: center; color: var(--pine); background: var(--shelf); min-height: 42px; font-size: 14px; margin-right: 10px; padding-inline: 14px; border-radius: 10px; }
 .field-practice { scroll-margin-block: 120px 12px; }
-.field-practice > div { justify-content: flex-start; flex-wrap: wrap; gap: 12px; }
-.field-practice [aria-label="键盘拼写练习"] { flex: 1 1 250px; }
+.spelling-practice { display: flex; flex-wrap: wrap; gap: 12px; container-type: inline-size; }
+.spelling-counts { display: grid; align-content: center; gap: 6px; }
+.spelling-board { flex: 1 1 320px; container-type: inline-size; padding: 18px 14px 14px; }
+.spelling-letters, .spelling-group { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; }
+.spelling-letters {
+  gap: .25em .14em;
+  color: var(--ink);
+  font: 700 clamp(24px, 100cqw / max(1, var(--letter-count)), 40px)/1.15 var(--mono);
+}
+.spelling-group { max-width: 100%; gap: .22em .12em; }
+.spelling-slot { width: .78em; text-align: center; padding-bottom: .1em; border-bottom: 3px solid color-mix(in srgb, var(--pine) 50%, transparent); }
+.spelling-slot[data-current] { border-color: var(--sun); }
+.spelling-slot[aria-label] { border-color: currentColor; border-radius: .12em .12em 0 0; }
+.spelling-divider { font-size: .85em; color: var(--amber); }
+@container (max-width: 460px) {
+  .spelling-counts { display: flex; flex: 1 0 100%; justify-content: center; gap: 24px; }
+  .spelling-board { padding: 14px 10px 10px; }
+}
 .field-example { display: grid; grid-template-columns: 26px minmax(0, 1fr) 40px; column-gap: 10px; padding: 16px 0; align-items: baseline; }
 .field-example + .field-example { border-top: 1px dashed var(--line); }
 .field-example > span { color: var(--muted); font: italic 16px var(--serif); }

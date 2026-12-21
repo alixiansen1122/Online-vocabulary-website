@@ -41,10 +41,42 @@ async function check(width, height) {
   // Headless Chrome may lack a system speech engine.
   await page.addLocatorHandler(button("关闭提示"), locator => locator.click(), { noWaitAfter: true });
   await page.goto(origin);
-  await page.locator(".reader-word-row").getByText("oxygen", { exact: true }).click();
+  await page.locator(".reader-word-row").getByText("hydrosphere", { exact: true }).click();
   const pane = mobile ? page.getByRole("dialog", { name: "单词详情" }) : page.locator("aside");
   const detail = name => button(name, pane);
   if (mobile) await button("单词详情").click();
+  const heading = pane.locator(".field-entry h2 button");
+  await detail("hydrosphere").waitFor();
+  assert.equal(await heading.textContent(), "hy·dros·phere");
+  await detail("查看释义").click();
+  assert.doesNotMatch(await pane.locator(".field-pronunciation").textContent(), /hy·dros·phere/);
+  await detail("拼写").click();
+  const input = pane.locator("[data-spelling-input]");
+  if (mobile) await input.fill("hy");
+  else await page.keyboard.type("hy");
+  const letters = pane.locator(".spelling-letters");
+  const checkSeparation = async separated => {
+    assert.equal(await heading.textContent(), separated ? "hy·dros·phere" : "hydrosphere");
+    assert.equal(await letters.locator(".spelling-divider").count(), separated ? 2 : 0);
+    assert.equal(await input.inputValue(), "hy");
+    assert.equal(await letters.locator(".spelling-slot").count(), 11);
+    assert.equal(await pane.locator("[data-feedback]").count(), 0);
+    assert.ok(await letters.evaluate(el => el.scrollWidth <= el.clientWidth));
+    assert.ok(await letters.evaluate(el => parseFloat(getComputedStyle(el).fontSize)) >= (mobile ? 24 : 32));
+  };
+  await checkSeparation(true);
+  await page.keyboard.press("-");
+  await checkSeparation(false);
+  await page.keyboard.press("_");
+  await checkSeparation(true);
+  if (mobile) await input.fill("hydrosphere");
+  else await page.keyboard.type("drosphere");
+  await pane.locator('[data-feedback="correct"]').waitFor();
+  await pane.getByLabel("当前单词拼写成功 1 次，失败 0 次").waitFor();
+  await detail("例句").click();
+  await detail(mobile ? "下一个" : "下一词").click();
+  await detail(mobile ? "下一个" : "下一词").click();
+  await detail("oxygen").waitFor();
   await detail("查看释义").click();
   const art = pane.locator(".field-art img");
   await art.evaluate(img => img.decode());
@@ -66,6 +98,7 @@ async function check(width, height) {
   await detail("查看释义").waitFor();
   await detail(mobile ? "上一个" : "上一词").click();
   await detail("oxygen").waitFor();
+
   if (mobile) await detail("关闭详情面板").click();
   if (unillustrated) {
     await button("搜索").click();

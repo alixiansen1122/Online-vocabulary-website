@@ -1,17 +1,9 @@
 import { splitTerm, morphologySplit } from "../../core/terms.js";
 
-export function SplitTerm({ word, className = "" }) {
-  const segments = splitTerm(word);
-
-  return (
-    <span className={`inline-flex flex-wrap items-baseline ${className}`}>
-      {segments.map((segment, index) => (
-        <span key={`${segment}-${index}`} className="inline-flex items-baseline">
-          {index > 0 && segment.trim() && segments[index - 1]?.trim() && <span className="px-0.5 text-orange-500">·</span>}
-          <span>{segment}</span>
-        </span>
-      ))}
-    </span>
+export function SplitTerm({ groups }) {
+  return groups.map((group, index) => group.type === "separator" && group.text === "·"
+    ? <span key={index} className="field-term-divider">·<wbr /></span>
+    : group.text
   );
 }
 

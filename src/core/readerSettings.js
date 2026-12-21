@@ -28,7 +28,7 @@ export const SHORTCUT_ACTIONS = [
   { id: "next", label: "下一个单词", description: "向下切换" },
   { id: "tabPrevious", label: "上一个扩展页", description: "向左切换例句、派生等页面" },
   { id: "tabNext", label: "下一个扩展页", description: "向右切换例句、派生等页面" },
-  { id: "spellingMode", label: "切换拼写分隔", description: "切换分隔与连续字母显示" },
+  { id: "spellingMode", label: "切换拼写分隔", description: "同步切换单词标题和拼写区的音节分隔" },
   { id: "favorite", label: "收藏 / 取消收藏", description: "切换当前单词收藏状态" },
   { id: "meaning", label: "显示 / 隐藏释义", description: "切换当前单词中文意思" },
   { id: "memoryImage", label: "展开 / 收起记忆图", description: "切换当前单词的联想记忆图" },
