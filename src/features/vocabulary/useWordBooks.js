@@ -1,33 +1,33 @@
 import { useMemo } from "react";
 import { readerThemeStyle } from "../../core/readerSettings.js";
-import { FAVORITES_BOOK_ID, buildWordBooks } from "../../core/vocabulary.js";
+import { buildStudyBooks, buildWordBooks } from "../../core/vocabulary.js";
 
 export function useWordBooks(stored, selectedId, detailId) {
 
-  const wordBooks = useMemo(() => buildWordBooks(stored.favorites, stored.customBooks, stored.familyWords), [stored.favorites, stored.customBooks, stored.familyWords]);
+  const studyBooks = useMemo(() => buildStudyBooks(stored.customBooks), [stored.customBooks]);
+  const wordBooks = useMemo(() => buildWordBooks(stored.favorites, stored.customBooks, stored.familyWords, studyBooks), [studyBooks, stored.favorites, stored.customBooks, stored.familyWords]);
   const activeBook = useMemo(
     () => wordBooks.find((book) => book.id === stored.activeBookId) || wordBooks[0],
     [stored.activeBookId, wordBooks]
   );
   const allAvailableWords = useMemo(() => {
     const byId = new Map();
-    wordBooks.forEach((book) => {
-      if (book.id === FAVORITES_BOOK_ID) return;
+    studyBooks.forEach((book) => {
       book.words.forEach((word) => byId.set(word.id, word));
     });
     stored.familyWords.forEach((word) => byId.set(word.id, word));
     return Array.from(byId.values());
-  }, [wordBooks, stored.familyWords]);
+  }, [studyBooks, stored.familyWords]);
   const wordById = useMemo(() => new Map(allAvailableWords.map((word) => [word.id, word])), [allAvailableWords]);
   const wordBookById = useMemo(() => {
     const byId = new Map();
-    wordBooks.filter((book) => book.id !== FAVORITES_BOOK_ID).forEach((book) => {
+    studyBooks.forEach((book) => {
       book.words.forEach((word) => {
         if (!byId.has(word.id)) byId.set(word.id, { id: book.id, title: book.title });
       });
     });
     return byId;
-  }, [wordBooks]);
+  }, [studyBooks]);
   const activeWordIndexById = useMemo(
     () => new Map(activeBook.words.map((word, index) => [word.id, index])),
     [activeBook.words],

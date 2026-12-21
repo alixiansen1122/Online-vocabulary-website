@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { chinaDateKey } from "./studyStats";
+import { eventBatch } from "./services/studyEvents.ts";
 
 const QUEUE_KEY = "word-memory-study-events-v1";
 const BATCH_SIZE = 100;
@@ -11,14 +11,6 @@ function readQueue() {
   } catch {
     return [];
   }
-}
-
-function createEventId(event) {
-  if (event.type === "word_viewed") {
-    return `word_viewed:${chinaDateKey(event.occurredAt)}:${String(event.wordId || "").slice(0, 180)}`;
-  }
-  if (globalThis.crypto?.randomUUID) return crypto.randomUUID();
-  return `event:${Date.now()}:${Math.random().toString(36).slice(2)}`;
 }
 
 export function useStudyEventQueue() {
@@ -57,23 +49,11 @@ export function useStudyEventQueue() {
   }, [persist]);
 
   const enqueue = useCallback((candidate) => {
-    if (!candidate?.type || !candidate?.wordId) return;
-    const occurredAt = Number(candidate.occurredAt) || Date.now();
-    const event = {
-      id: candidate.id || createEventId({ ...candidate, occurredAt }),
-      type: candidate.type,
-      occurredAt,
-      wordId: String(candidate.wordId),
-      wordTerm: String(candidate.wordTerm || ""),
-      bookId: String(candidate.bookId || ""),
-      bookTitle: String(candidate.bookTitle || ""),
-      correct: candidate.correct === true,
-      firstTry: candidate.firstTry === true,
-      review: candidate.review === true,
-    };
-    const index = queueRef.current.findIndex((item) => item.id === event.id);
-    if (index >= 0) queueRef.current[index] = event;
-    else queueRef.current.push(event);
+    const batch = eventBatch(Array.isArray(candidate) ? candidate : [candidate]);
+    if (!batch.length) return;
+    const byId = new Map(queueRef.current.map(event => [event.id, event]));
+    batch.forEach(event => byId.set(event.id, event));
+    queueRef.current = Array.from(byId.values());
     persist();
     window.clearTimeout(timerRef.current);
     timerRef.current = window.setTimeout(flush, 700);

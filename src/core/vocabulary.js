@@ -79,8 +79,7 @@ function flattenBookWords(book) {
   return book.chapters.flatMap((chapter) => chapter.words.map((word) => ({ ...word, chapterId: chapter.id })));
 }
 
-export function buildWordBooks(favorites, customBooks = [], familyWords = []) {
-  const favoriteSet = new Set(favorites);
+export function buildStudyBooks(customBooks = []) {
   const importedBooks = customBooks
     .filter((book) => Array.isArray(book.chapters))
     .map((book) => {
@@ -94,7 +93,7 @@ export function buildWordBooks(favorites, customBooks = [], familyWords = []) {
         emptyText: "\u6682\u65e0\u8bcd\u6761",
       };
     });
-  const studyBooks = [
+  return [
     {
       id: MAIN_BOOK_ID,
       title: BOOK_TITLE,
@@ -105,6 +104,10 @@ export function buildWordBooks(favorites, customBooks = [], familyWords = []) {
     },
     ...importedBooks,
   ];
+}
+
+export function buildWordBooks(favorites, customBooks = [], familyWords = [], studyBooks = buildStudyBooks(customBooks)) {
+  const favoriteSet = new Set(favorites);
   const allWords = [...studyBooks.flatMap((book) => book.words), ...familyWords];
   const favoriteWords = allWords.filter((word) => favoriteSet.has(word.id));
 

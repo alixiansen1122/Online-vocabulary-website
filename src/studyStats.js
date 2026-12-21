@@ -1,14 +1,13 @@
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
+const chinaDateFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit",
+});
+
 export function chinaDateKey(timestamp = Date.now()) {
   const date = new Date(Number(timestamp));
   const safeDate = Number.isNaN(date.getTime()) ? new Date() : date;
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Shanghai",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(safeDate);
+  const parts = chinaDateFormatter.formatToParts(safeDate);
   const value = Object.fromEntries(parts.map((part) => [part.type, part.value]));
   return `${value.year}-${value.month}-${value.day}`;
 }

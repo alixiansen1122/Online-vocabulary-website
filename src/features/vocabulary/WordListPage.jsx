@@ -68,7 +68,7 @@ export function WordListPage({
       }
     });
     return { byWordId, byChapterId, chapterByWordId, positionByWordId };
-  }, [chapters, listItems]);
+  }, [listItems]);
   const selectedChapterId = listIndexes.chapterByWordId.get(selectedId);
   const rowVirtualizer = useVirtualizer({
     count: listItems.length,

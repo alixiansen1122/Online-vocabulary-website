@@ -1,11 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createReaderStore } from "../stores/readerStore.ts";
+import { useStore } from "zustand";
+import { useCallback, useMemo, useEffect, useRef, useState } from "react";
 import { STORAGE_KEY, CLOUD_DIRTY_KEY, loadState, normalizeBackupState, mergeStoredStates } from "./backup.js";
 
 const CLOUD_SYNC_DELAY = 900;
 
 export function useReaderState(initialCurrentUser) {
 
-  const [stored, setStored] = useState(loadState);
+  const [reader] = useState(() => createReaderStore(loadState()));
+  const slices = useStore(reader.store);
+  const setStored = reader.update;
+  const stored = useMemo(() => ({ ...slices.settings, ...slices.learning }), [slices]);
   const [accountUser, setAccountUser] = useState(initialCurrentUser);
   const [cloudReady, setCloudReady] = useState(false);
   const [syncStatus, setSyncStatus] = useState("loading");
@@ -87,7 +92,7 @@ export function useReaderState(initialCurrentUser) {
           cloudBooksSnapshotRef.current = JSON.stringify(cloudState.customBooks);
           const nextState = hasUnsyncedLocalChanges ? mergeStoredStates(cloudState, localState) : cloudState;
           storedRef.current = nextState;
-          setStored(nextState);
+          reader.hydrate(nextState);
           syncDirtyRef.current = hasUnsyncedLocalChanges;
         } else {
           syncDirtyRef.current = true;
@@ -116,7 +121,7 @@ export function useReaderState(initialCurrentUser) {
     return () => {
       cancelled = true;
     };
-  }, [flushCloudState, initialCurrentUser]);
+  }, [flushCloudState, initialCurrentUser, reader]);
 
   useEffect(() => {
     if (!cloudReady) return undefined;

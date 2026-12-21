@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useReaderUI } from "../stores/uiStore.ts";
+import { useCallback, useEffect } from "react";
 import { speakNavigationWord, speakWord } from "../offlineTts.js";
 import { useAppInstall } from "../appInstall.js";
 import { normalizeFamilyWords, termKey } from "../wordFamilies.js";
@@ -22,34 +23,31 @@ export function useReader(initialCurrentUser) {
 
   const { stored, setStored, cloudReady, accountUser, syncStatus, syncMessage, flushCloudState } = useReaderState(initialCurrentUser);
 
-  const [selectedId, setSelectedId] = useState(ALL_WORDS[0].id);
-  const [detailId, setDetailId] = useState(null);
-  const [detailTab, setDetailTab] = useState(DEFAULT_DETAIL_TAB);
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState("words");
-  const [reviewScope, setReviewScope] = useState("due");
-  const [pendingScrollId, setPendingScrollId] = useState(null);
+  const {
+    selectedId, setSelectedId, detailId, setDetailId, detailTab, setDetailTab, search, setSearch,
+    page, setPage, reviewScope, setReviewScope, pendingScrollId, setPendingScrollId,
+  } = useReaderUI(ALL_WORDS[0].id, DEFAULT_DETAIL_TAB);
 
   const { enqueueStudyEvent, flushStudyEvents, statsRevision } = useStudyEventQueue();
 
-  const { wordBooks, activeBook, allAvailableWords, wordById, wordBookById, activeWordIndexById, selectedWord, detailWord, favoriteSet, themeStyle } = useWordBooks(stored, selectedId, detailId);
+  const { wordBooks, activeBook, wordById, wordBookById, activeWordIndexById, selectedWord, detailWord, favoriteSet, themeStyle } = useWordBooks(stored, selectedId, detailId);
 
   const toggleWordPosition = useCallback(() => {
     setStored((current) => ({ ...current, showWordPosition: !current.showWordPosition }));
-  }, []);
+  }, [setStored]);
 
   useEffect(() => {
     if (!cloudReady || localStorage.getItem(STATS_LEGACY_VIEWS_KEY) === "1") return;
-    Object.entries(stored.viewed || {}).forEach(([wordId, timestamp]) => {
+    enqueueStudyEvent(Object.entries(stored.viewed || {}).map(([wordId, timestamp]) => {
       const word = wordById.get(wordId);
       const book = wordBookById.get(wordId);
-      enqueueStudyEvent({ type: "word_viewed", wordId, wordTerm: word?.term || "", bookId: book?.id || "", bookTitle: book?.title || "", occurredAt: Number(timestamp) || Date.now() });
-    });
+      return { type: "word_viewed", wordId, wordTerm: word?.term || "", bookId: book?.id || "", bookTitle: book?.title || "", occurredAt: Number(timestamp) || Date.now() };
+    }));
     localStorage.setItem(STATS_LEGACY_VIEWS_KEY, "1");
     flushStudyEvents();
   }, [cloudReady, enqueueStudyEvent, flushStudyEvents, stored.viewed, wordBookById, wordById]);
 
-  const clearPendingScroll = useCallback(() => setPendingScrollId(null), []);
+  const clearPendingScroll = useCallback(() => setPendingScrollId(null), [setPendingScrollId]);
 
   const trackWordViewed = useCallback((wordId) => {
     const word = wordById.get(wordId);
@@ -80,7 +78,7 @@ export function useReader(initialCurrentUser) {
       ...current,
       spellingRecords: recordSpellingAttempt(current.spellingRecords, wordId, result, review),
     }));
-  }, [activeBook, enqueueStudyEvent, wordBookById, wordById]);
+  }, [activeBook, enqueueStudyEvent, setStored, wordBookById, wordById]);
 
   const markViewed = useCallback((id) => {
     trackWordViewed(id);
@@ -88,7 +86,7 @@ export function useReader(initialCurrentUser) {
       if (current.viewed[id]) return current;
       return { ...current, viewed: { ...current.viewed, [id]: Date.now() } };
     });
-  }, [trackWordViewed]);
+  }, [setStored, trackWordViewed]);
 
   const selectWord = useCallback((id, speechMode = "immediate") => {
     setSelectedId(id);
@@ -107,7 +105,7 @@ export function useReader(initialCurrentUser) {
       if (speechMode === "navigation") speakNavigationWord(word.term, stored.accent);
       else speakWord(word.term, stored.accent);
     }
-  }, [stored.accent, trackWordViewed, wordById]);
+  }, [setSelectedId, setStored, stored.accent, trackWordViewed, wordById]);
 
   const moveWordSelection = useCallback((direction) => {
     if (page !== "words" || activeBook.words.length === 0) return;
@@ -121,7 +119,7 @@ export function useReader(initialCurrentUser) {
     selectWord(nextWord.id, "navigation");
     if (detailId) setDetailId(nextWord.id);
     setPendingScrollId(nextWord.id);
-  }, [activeBook.words, activeWordIndexById, detailId, page, selectWord, selectedId]);
+  }, [activeBook.words, activeWordIndexById, detailId, page, selectWord, selectedId, setDetailId, setPendingScrollId]);
 
   const toggleFavorite = useCallback((id) => {
     setStored((current) => {
@@ -130,18 +128,18 @@ export function useReader(initialCurrentUser) {
       else set.add(id);
       return { ...current, favorites: Array.from(set) };
     });
-  }, []);
+  }, [setStored]);
 
   const toggleFamilyFavorite = useCallback((item) => {
     setStored((current) => {
-      const known = allAvailableWords.find((word) => word.id === item.id);
+      const known = wordById.get(item.id);
       const word = known || { id: `family-${termKey(item.term)}`, term: item.term, pos: item.pos || "", meaning: item.meaning || "", source: "拓展", roots: [] };
       const favorites = new Set(current.favorites);
       if (favorites.has(word.id)) favorites.delete(word.id);
       else favorites.add(word.id);
       return { ...current, favorites: [...favorites], familyWords: known ? current.familyWords : normalizeFamilyWords([...current.familyWords, word]) };
     });
-  }, [allAvailableWords]);
+  }, [setStored, wordById]);
 
   const { changeShortcut, resetShortcuts, toggleMeanings, playExampleAtIndex } = useReaderShortcuts({ stored, setStored, setDetailTab, selectedWord, page, moveWordSelection, toggleFavorite });
 
@@ -151,7 +149,7 @@ export function useReader(initialCurrentUser) {
     setDetailTab(noteHasContent(stored.notes?.[id]) ? NOTE_TAB : DEFAULT_DETAIL_TAB);
     setStored((current) => (current.meaningsHidden ? current : { ...current, meaningsHidden: true }));
     markViewed(id);
-  }, [markViewed, stored.notes]);
+  }, [markViewed, setDetailId, setDetailTab, setSelectedId, setStored, stored.notes]);
 
   const openWordFromDashboard = useCallback((id) => {
     setPage("words");
@@ -160,14 +158,14 @@ export function useReader(initialCurrentUser) {
     const word = wordById.get(id);
     if (word) speakWord(word.term, stored.accent);
     openDetail(id);
-  }, [openDetail, stored.accent, wordById]);
+  }, [openDetail, setPage, setPendingScrollId, setSelectedId, stored.accent, wordById]);
 
   const openWordFromSearch = useCallback((id) => {
     setPage("words");
     setDetailId(null);
     setPendingScrollId(id);
     selectWord(id);
-  }, [selectWord]);
+  }, [selectWord, setDetailId, setPage, setPendingScrollId]);
 
   const addSearchHistory = useCallback((term) => {
     const trimmed = String(term || "").trim();
@@ -176,26 +174,26 @@ export function useReader(initialCurrentUser) {
       ...current,
       searchHistory: [trimmed, ...(current.searchHistory || []).filter((h) => h !== trimmed)].slice(0, 30),
     }));
-  }, []);
+  }, [setStored]);
 
   const removeSearchHistory = useCallback((term) => {
     setStored((current) => ({
       ...current,
       searchHistory: (current.searchHistory || []).filter((h) => h !== term),
     }));
-  }, []);
+  }, [setStored]);
 
   const clearSearchHistory = useCallback(() => {
     setStored((current) => ({ ...current, searchHistory: [] }));
-  }, []);
+  }, [setStored]);
 
   const toggleAccent = useCallback(() => {
     setStored((current) => ({ ...current, accent: current.accent === "us" ? "uk" : "us" }));
-  }, []);
+  }, [setStored]);
 
   const changeSentenceRate = useCallback((value) => {
     setStored((current) => ({ ...current, sentenceRate: normalizeSentenceRate(value) }));
-  }, []);
+  }, [setStored]);
 
   const changeNote = useCallback((wordId, value) => {
     setStored((current) => {
@@ -204,7 +202,7 @@ export function useReader(initialCurrentUser) {
       else delete notes[wordId];
       return { ...current, notes };
     });
-  }, []);
+  }, [setStored]);
 
   const changeImagery = useCallback((wordId, value) => {
     setStored((current) => {
@@ -213,7 +211,7 @@ export function useReader(initialCurrentUser) {
       else delete imageries[wordId];
       return { ...current, imageries };
     });
-  }, []);
+  }, [setStored]);
 
   const changeBook = useCallback((bookId) => {
     const nextBook = wordBooks.find((book) => book.id === bookId) || wordBooks[0];
@@ -221,7 +219,7 @@ export function useReader(initialCurrentUser) {
     setSearch("");
     setSelectedId(nextBook.words[0]?.id || "");
     setDetailId(null);
-  }, [wordBooks]);
+  }, [setDetailId, setSearch, setSelectedId, setStored, wordBooks]);
 
   const importBook = useCallback(async (file) => {
     const { importWordBookFromFile } = await import("../importWordBook");
@@ -236,7 +234,7 @@ export function useReader(initialCurrentUser) {
     setSelectedId(book.chapters[0]?.words[0]?.id || "");
     setDetailId(null);
     return book;
-  }, []);
+  }, [setDetailId, setSearch, setSelectedId, setStored]);
 
   const exportData = useCallback(() => {
     downloadBackup(stored);
@@ -244,7 +242,7 @@ export function useReader(initialCurrentUser) {
 
   const importData = useCallback(async (file) => {
     const backupState = await readBackupFile(file);
-    const restoredBooks = buildWordBooks(backupState.favorites, backupState.customBooks);
+    const restoredBooks = buildWordBooks(backupState.favorites, backupState.customBooks, backupState.familyWords);
     const restoredBook = restoredBooks.find((book) => book.id === backupState.activeBookId) || restoredBooks[0];
     const restoredState = { ...backupState, activeBookId: restoredBook.id };
 
@@ -253,7 +251,7 @@ export function useReader(initialCurrentUser) {
     setDetailId(null);
     setSearch("");
     setPage("dashboard");
-  }, []);
+  }, [setDetailId, setPage, setSearch, setSelectedId, setStored]);
 
   return {
     page, setPage, setDetailId, setReviewScope, reviewScope, search, setSearch, pendingScrollId, clearPendingScroll,

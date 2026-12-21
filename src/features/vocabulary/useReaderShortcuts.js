@@ -17,19 +17,19 @@ export function useReaderShortcuts({ stored, setStored, setDetailTab, selectedWo
       if (Object.entries(currentKeys).some(([id, value]) => id !== actionId && value === normalizedKey)) return current;
       return { ...current, shortcutKeys: { ...currentKeys, [actionId]: normalizedKey } };
     });
-  }, []);
+  }, [setStored]);
 
   const resetShortcuts = useCallback(() => {
     setStored((current) => ({ ...current, shortcutKeys: { ...DEFAULT_SHORTCUT_KEYS } }));
-  }, []);
+  }, [setStored]);
 
   const toggleMeanings = useCallback(() => {
     setStored((current) => ({ ...current, meaningsHidden: !current.meaningsHidden }));
-  }, []);
+  }, [setStored]);
 
   const toggleSpellingMode = useCallback(() => {
     setStored((current) => ({ ...current, spellingSeparated: !current.spellingSeparated }));
-  }, []);
+  }, [setStored]);
 
   const moveDetailTab = useCallback((direction) => {
     setDetailTab((current) => {
@@ -37,7 +37,7 @@ export function useReaderShortcuts({ stored, setStored, setDetailTab, selectedWo
       const nextIndex = (currentIndex + direction + DETAIL_TABS.length) % DETAIL_TABS.length;
       return DETAIL_TABS[nextIndex];
     });
-  }, []);
+  }, [setDetailTab]);
 
   useEffect(() => {
     exampleRequestRef.current += 1;
@@ -70,7 +70,7 @@ export function useReaderShortcuts({ stored, setStored, setDetailTab, selectedWo
 
     setDetailTab(EXAMPLE_TAB);
     playExampleAtIndex(selectedWord, examples, nextIndex);
-  }, [playExampleAtIndex, selectedWord]);
+  }, [playExampleAtIndex, selectedWord, setDetailTab]);
 
   useEffect(() => {
     const handleKeyboardShortcut = (event) => {
