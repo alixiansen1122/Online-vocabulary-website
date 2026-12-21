@@ -1,0 +1,49 @@
+import type { ReviewRecord } from "./reviewScheduler.ts";
+import type { createRichNote } from "../notes.js";
+
+export type Word = {
+  id: string;
+  term: string;
+  meaning?: string;
+  rawMeaning?: string;
+  phonetic?: string;
+  phoneticUk?: string;
+  phoneticUs?: string;
+  [key: string]: unknown;
+};
+export type Chapter = { id: string; title: string; declaredCount?: number; words: Word[] };
+export type Book = { id: string; title: string; declaredTotal?: number; chapters: Chapter[] };
+export type Note = ReturnType<typeof createRichNote>;
+export type Imagery = { core: string; detail: string; updatedAt: number };
+export interface Settings {
+  showWordPosition: boolean;
+  meaningsHidden: boolean;
+  spellingSeparated: boolean;
+  backgroundColor: string;
+  accent: "uk" | "us";
+  sentenceRate: number;
+  activeBookId: string;
+  searchHistory: string[];
+  shortcutKeys: Record<string, string>;
+}
+export interface ReaderState extends Settings {
+  favorites: string[];
+  viewed: Record<string, number>;
+  spellingRecords: Record<string, ReviewRecord>;
+  notes: Record<string, Note>;
+  imageries: Record<string, Imagery>;
+  customBooks: Book[];
+  familyWords: Word[];
+}
+export type StudyEvent = {
+  id: string;
+  type: "word_viewed" | "spelling_attempt";
+  occurredAt: number;
+  wordId: string;
+  wordTerm: string;
+  bookId: string;
+  bookTitle: string;
+  correct: boolean;
+  firstTry: boolean;
+  review: boolean;
+};

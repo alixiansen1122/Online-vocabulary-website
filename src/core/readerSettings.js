@@ -1,0 +1,157 @@
+export const DEFAULT_SENTENCE_RATE = 1;
+export const DEFAULT_BACKGROUND_COLOR = "#FFFFFF";
+export const BACKGROUND_PRESETS = [
+  { label: "纯白", value: "#FFFFFF" },
+  { label: "黑灰", value: "#24272B" },
+  { label: "纸质黄", value: "#F3E8C8" },
+];
+export const MIN_SENTENCE_RATE = 0.6;
+export const MAX_SENTENCE_RATE = 1.6;
+export const DEFAULT_SHORTCUT_KEYS = Object.freeze({
+  previous: "ArrowUp",
+  next: "ArrowDown",
+  tabPrevious: "ArrowLeft",
+  tabNext: "ArrowRight",
+  spellingMode: "_",
+  favorite: "/",
+  meaning: " ",
+  examplePrevious: "<",
+  exampleNext: ">",
+  exampleRepeat: "?",
+});
+export const SHORTCUT_ACTIONS = [
+  { id: "previous", label: "上一个单词", description: "向上切换" },
+  { id: "next", label: "下一个单词", description: "向下切换" },
+  { id: "tabPrevious", label: "上一个扩展页", description: "向左切换例句、派生等页面" },
+  { id: "tabNext", label: "下一个扩展页", description: "向右切换例句、派生等页面" },
+  { id: "spellingMode", label: "切换拼写分隔", description: "切换分隔与连续字母显示" },
+  { id: "favorite", label: "收藏 / 取消收藏", description: "切换当前单词收藏状态" },
+  { id: "meaning", label: "显示 / 隐藏释义", description: "切换当前单词中文意思" },
+  { id: "examplePrevious", label: "朗读上一个例句", description: "首条例句向前循环到最后一条" },
+  { id: "exampleNext", label: "朗读下一个例句", description: "首次按键从第一条例句开始" },
+  { id: "exampleRepeat", label: "重复当前例句", description: "尚未播放时从第一条例句开始" },
+];
+export const BLOCKED_SHORTCUT_KEYS = new Set(["Control", "Shift", "Alt", "Meta", "OS", "CapsLock", "Tab", "Escape"]);
+
+export function canonicalShortcutKey(value) {
+  const key = String(value || "");
+  if (key === "Spacebar") return " ";
+  if (key === "-") return "_";
+  if (key === "《") return "<";
+  if (key === "》") return ">";
+  if (key === "？") return "?";
+  if (key === "、") return "/";
+  return key.length === 1 ? key.toLowerCase() : key;
+}
+
+export function normalizeSentenceRate(value) {
+  const rate = Number(value);
+  if (!Number.isFinite(rate)) return DEFAULT_SENTENCE_RATE;
+  return Math.round(Math.min(MAX_SENTENCE_RATE, Math.max(MIN_SENTENCE_RATE, rate)) * 10) / 10;
+}
+
+export function normalizeBackgroundColor(value) {
+  const color = String(value || "").trim().toUpperCase();
+  return /^#[0-9A-F]{6}$/.test(color) ? color : DEFAULT_BACKGROUND_COLOR;
+}
+
+export function readerThemeStyle(backgroundColor) {
+  const color = normalizeBackgroundColor(backgroundColor);
+  const red = Number.parseInt(color.slice(1, 3), 16);
+  const green = Number.parseInt(color.slice(3, 5), 16);
+  const blue = Number.parseInt(color.slice(5, 7), 16);
+  const luminance = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
+  const dark = luminance < 0.48;
+  return {
+    "--reader-bg": color,
+    "--reader-text": dark ? "#F8FAFC" : "#0F172A",
+    "--reader-muted": dark ? "#CBD5E1" : "#64748B",
+    "--reader-faint": dark ? "#94A3B8" : "#94A3B8",
+    "--reader-border": dark ? "#475569" : "#E2E8F0",
+    "--reader-raised": dark ? "#30343A" : color === "#FFFFFF" ? "#F8FAFC" : "#E9DDBD",
+  };
+}
+
+export function normalizeShortcutKey(value, fallback) {
+  const key = canonicalShortcutKey(value);
+  if (!key || BLOCKED_SHORTCUT_KEYS.has(key)) return fallback;
+  return key;
+}
+
+export function isLegacyDefaultFavoriteShortcut(source) {
+  return (
+    canonicalShortcutKey(source.favorite) === "f" &&
+    (!source.previous || canonicalShortcutKey(source.previous) === "ArrowUp") &&
+    (!source.next || canonicalShortcutKey(source.next) === "ArrowDown") &&
+    (!source.tabPrevious || canonicalShortcutKey(source.tabPrevious) === "ArrowLeft") &&
+    (!source.tabNext || canonicalShortcutKey(source.tabNext) === "ArrowRight") &&
+    (!source.spellingMode || canonicalShortcutKey(source.spellingMode) === "_") &&
+    (!source.meaning || canonicalShortcutKey(source.meaning) === " ")
+  );
+}
+
+export function normalizeShortcutKeys(value) {
+  const rawSource = isRecord(value) ? value : {};
+  const source = isLegacyDefaultFavoriteShortcut(rawSource)
+    ? { ...rawSource, favorite: DEFAULT_SHORTCUT_KEYS.favorite }
+    : rawSource;
+  const normalized = {
+    previous: normalizeShortcutKey(source.previous, DEFAULT_SHORTCUT_KEYS.previous),
+    next: normalizeShortcutKey(source.next, DEFAULT_SHORTCUT_KEYS.next),
+    tabPrevious: normalizeShortcutKey(source.tabPrevious, DEFAULT_SHORTCUT_KEYS.tabPrevious),
+    tabNext: normalizeShortcutKey(source.tabNext, DEFAULT_SHORTCUT_KEYS.tabNext),
+    spellingMode: normalizeShortcutKey(source.spellingMode, DEFAULT_SHORTCUT_KEYS.spellingMode),
+    favorite: normalizeShortcutKey(source.favorite, DEFAULT_SHORTCUT_KEYS.favorite),
+    meaning: normalizeShortcutKey(source.meaning, DEFAULT_SHORTCUT_KEYS.meaning),
+    examplePrevious: normalizeShortcutKey(source.examplePrevious, DEFAULT_SHORTCUT_KEYS.examplePrevious),
+    exampleNext: normalizeShortcutKey(source.exampleNext, DEFAULT_SHORTCUT_KEYS.exampleNext),
+    exampleRepeat: normalizeShortcutKey(source.exampleRepeat, DEFAULT_SHORTCUT_KEYS.exampleRepeat),
+  };
+  const fallbackKeys = {
+    meaning: [DEFAULT_SHORTCUT_KEYS.meaning, "="],
+    tabPrevious: [DEFAULT_SHORTCUT_KEYS.tabPrevious, "["],
+    tabNext: [DEFAULT_SHORTCUT_KEYS.tabNext, "]"],
+    spellingMode: [DEFAULT_SHORTCUT_KEYS.spellingMode, "Enter"],
+    previous: [DEFAULT_SHORTCUT_KEYS.previous, "PageUp"],
+    next: [DEFAULT_SHORTCUT_KEYS.next, "PageDown"],
+    favorite: [DEFAULT_SHORTCUT_KEYS.favorite, "'"],
+    examplePrevious: [DEFAULT_SHORTCUT_KEYS.examplePrevious, "{"],
+    exampleNext: [DEFAULT_SHORTCUT_KEYS.exampleNext, "}"],
+    exampleRepeat: [DEFAULT_SHORTCUT_KEYS.exampleRepeat, ";"],
+  };
+  const usedKeys = new Set();
+  for (const actionId of ["meaning", "tabPrevious", "tabNext", "spellingMode", "previous", "next", "favorite", "examplePrevious", "exampleNext", "exampleRepeat"]) {
+    if (usedKeys.has(normalized[actionId])) {
+      normalized[actionId] = fallbackKeys[actionId].find((key) => !usedKeys.has(key)) || fallbackKeys[actionId][0];
+    }
+    usedKeys.add(normalized[actionId]);
+  }
+  return normalized;
+}
+
+export function shortcutKeyLabel(value) {
+  const labels = {
+    ArrowUp: "↑",
+    ArrowDown: "↓",
+    ArrowLeft: "←",
+    ArrowRight: "→",
+    " ": "空格",
+    Enter: "回车",
+    Backspace: "退格",
+    Delete: "删除",
+    "<": "《",
+    ">": "》",
+    "?": "?",
+  };
+  const key = canonicalShortcutKey(value);
+  return labels[key] || (key.length === 1 ? key.toUpperCase() : key);
+}
+
+export const VOICE_OPTIONS = {
+  us: { label: "\u7f8e", lang: "en-US" },
+  uk: { label: "\u82f1", lang: "en-GB" },
+};
+
+export function isRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}

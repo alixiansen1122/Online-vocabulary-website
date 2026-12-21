@@ -9,7 +9,9 @@ const lookup = createSynonymLookup(words,reviewed);
 const find = term => words.find(word=>word.term === term);
 
 test("every original synonym suggestion has an explicit review decision", () => {
-  const original = words.flatMap(word=>(word.synonyms||[]).map(candidate=>`${word.term}|${candidate}`)).sort();
+  // Snapshot of the suggestions in ba91b05, before the independent book-wide audit.
+  const original = JSON.parse(fs.readFileSync(new URL("./fixtures/original-synonyms.json", import.meta.url)));
+  assert.equal(original.length, 79);
   assert.deepEqual(reviewed.audit.map(row=>`${row.word}|${row.candidate}`).sort(),original);
   assert.ok(reviewed.audit.every(row=>row.reason && ["keep","remove"].includes(row.decision)));
 });

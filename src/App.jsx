@@ -1,3 +1,5 @@
+import { BACKGROUND_PRESETS, MIN_SENTENCE_RATE, MAX_SENTENCE_RATE, DEFAULT_SHORTCUT_KEYS, SHORTCUT_ACTIONS, BLOCKED_SHORTCUT_KEYS, canonicalShortcutKey, normalizeSentenceRate, normalizeBackgroundColor, readerThemeStyle, normalizeShortcutKey, normalizeShortcutKeys, shortcutKeyLabel, VOICE_OPTIONS } from "./core/readerSettings.js";
+import { STORAGE_KEY, CLOUD_DIRTY_KEY, loadState, normalizeBackupState, mergeStoredStates, downloadBackup, readBackupFile } from "./services/backup.js";
 import { MAX_EXAMPLES, MIN_EXAMPLES, mergeBilingualExamples } from "./examples.js";
 import { lazy, memo, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -46,172 +48,21 @@ import { createSynonymLookup } from "./synonyms";
 import reviewedSynonyms from "./data/reviewed-synonyms.json";
 import wordFamilies from "./data/word-families.json";
 import { createFamilyLookup, normalizeFamilyWords, termKey } from "./wordFamilies";
-import { hasScheduledSpellingReview, mergeSpellingRecords, needsSpellingReview, normalizeSpellingRecords, recordSpellingAttempt } from "./spellingRecords";
+import { hasScheduledSpellingReview, needsSpellingReview, recordSpellingAttempt } from "./spellingRecords";
 import StudyStatsPage from "./StudyStatsPage";
 import { useStudyEventQueue } from "./studyEvents";
-import { mergeNotes, normalizeNotes, noteHasContent } from "./notes.js";
+import { noteHasContent } from "./notes.js";
 import wordImageryPresets from "./data/word-imagery.json";
-import { imageryHasContent, mergeImageries, normalizeImageries, resolveWordImagery } from "./imagery.js";
+import { imageryHasContent, resolveWordImagery } from "./imagery.js";
 import WordImageryCard from "./WordImageryCard.jsx";
 import MemoryImageCard from "./MemoryImageCard.jsx";
 import memoryImages from "./data/memory-images.json";
 
 const RichNoteEditor = lazy(() => import("./RichNoteEditor.jsx"));
 
-const STORAGE_KEY = "offline_vocab_reader_v1";
-const CLOUD_DIRTY_KEY = "offline_vocab_reader_cloud_dirty_v1";
+
 const CLOUD_SYNC_DELAY = 900;
 const STATS_LEGACY_VIEWS_KEY = "word-memory-stats-legacy-views-v1";
-const BACKUP_FORMAT = "word-memory-web-backup";
-const BACKUP_VERSION = 1;
-const DEFAULT_SENTENCE_RATE = 1;
-const DEFAULT_BACKGROUND_COLOR = "#FFFFFF";
-const BACKGROUND_PRESETS = [
-  { label: "纯白", value: "#FFFFFF" },
-  { label: "黑灰", value: "#24272B" },
-  { label: "纸质黄", value: "#F3E8C8" },
-];
-const MIN_SENTENCE_RATE = 0.6;
-const MAX_SENTENCE_RATE = 1.6;
-const DEFAULT_SHORTCUT_KEYS = Object.freeze({
-  previous: "ArrowUp",
-  next: "ArrowDown",
-  tabPrevious: "ArrowLeft",
-  tabNext: "ArrowRight",
-  spellingMode: "_",
-  favorite: "/",
-  meaning: " ",
-  examplePrevious: "<",
-  exampleNext: ">",
-  exampleRepeat: "?",
-});
-const SHORTCUT_ACTIONS = [
-  { id: "previous", label: "上一个单词", description: "向上切换" },
-  { id: "next", label: "下一个单词", description: "向下切换" },
-  { id: "tabPrevious", label: "上一个扩展页", description: "向左切换例句、派生等页面" },
-  { id: "tabNext", label: "下一个扩展页", description: "向右切换例句、派生等页面" },
-  { id: "spellingMode", label: "切换拼写分隔", description: "切换分隔与连续字母显示" },
-  { id: "favorite", label: "收藏 / 取消收藏", description: "切换当前单词收藏状态" },
-  { id: "meaning", label: "显示 / 隐藏释义", description: "切换当前单词中文意思" },
-  { id: "examplePrevious", label: "朗读上一个例句", description: "首条例句向前循环到最后一条" },
-  { id: "exampleNext", label: "朗读下一个例句", description: "首次按键从第一条例句开始" },
-  { id: "exampleRepeat", label: "重复当前例句", description: "尚未播放时从第一条例句开始" },
-];
-const BLOCKED_SHORTCUT_KEYS = new Set(["Control", "Shift", "Alt", "Meta", "OS", "CapsLock", "Tab", "Escape"]);
-
-function canonicalShortcutKey(value) {
-  const key = String(value || "");
-  if (key === "Spacebar") return " ";
-  if (key === "-") return "_";
-  if (key === "《") return "<";
-  if (key === "》") return ">";
-  if (key === "？") return "?";
-  if (key === "、") return "/";
-  return key.length === 1 ? key.toLowerCase() : key;
-}
-
-function normalizeSentenceRate(value) {
-  const rate = Number(value);
-  if (!Number.isFinite(rate)) return DEFAULT_SENTENCE_RATE;
-  return Math.round(Math.min(MAX_SENTENCE_RATE, Math.max(MIN_SENTENCE_RATE, rate)) * 10) / 10;
-}
-
-function normalizeBackgroundColor(value) {
-  const color = String(value || "").trim().toUpperCase();
-  return /^#[0-9A-F]{6}$/.test(color) ? color : DEFAULT_BACKGROUND_COLOR;
-}
-
-function readerThemeStyle(backgroundColor) {
-  const color = normalizeBackgroundColor(backgroundColor);
-  const red = Number.parseInt(color.slice(1, 3), 16);
-  const green = Number.parseInt(color.slice(3, 5), 16);
-  const blue = Number.parseInt(color.slice(5, 7), 16);
-  const luminance = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
-  const dark = luminance < 0.48;
-  return {
-    "--reader-bg": color,
-    "--reader-text": dark ? "#F8FAFC" : "#0F172A",
-    "--reader-muted": dark ? "#CBD5E1" : "#64748B",
-    "--reader-faint": dark ? "#94A3B8" : "#94A3B8",
-    "--reader-border": dark ? "#475569" : "#E2E8F0",
-    "--reader-raised": dark ? "#30343A" : color === "#FFFFFF" ? "#F8FAFC" : "#E9DDBD",
-  };
-}
-
-function normalizeShortcutKey(value, fallback) {
-  const key = canonicalShortcutKey(value);
-  if (!key || BLOCKED_SHORTCUT_KEYS.has(key)) return fallback;
-  return key;
-}
-
-function isLegacyDefaultFavoriteShortcut(source) {
-  return (
-    canonicalShortcutKey(source.favorite) === "f" &&
-    (!source.previous || canonicalShortcutKey(source.previous) === "ArrowUp") &&
-    (!source.next || canonicalShortcutKey(source.next) === "ArrowDown") &&
-    (!source.tabPrevious || canonicalShortcutKey(source.tabPrevious) === "ArrowLeft") &&
-    (!source.tabNext || canonicalShortcutKey(source.tabNext) === "ArrowRight") &&
-    (!source.spellingMode || canonicalShortcutKey(source.spellingMode) === "_") &&
-    (!source.meaning || canonicalShortcutKey(source.meaning) === " ")
-  );
-}
-
-function normalizeShortcutKeys(value) {
-  const rawSource = isRecord(value) ? value : {};
-  const source = isLegacyDefaultFavoriteShortcut(rawSource)
-    ? { ...rawSource, favorite: DEFAULT_SHORTCUT_KEYS.favorite }
-    : rawSource;
-  const normalized = {
-    previous: normalizeShortcutKey(source.previous, DEFAULT_SHORTCUT_KEYS.previous),
-    next: normalizeShortcutKey(source.next, DEFAULT_SHORTCUT_KEYS.next),
-    tabPrevious: normalizeShortcutKey(source.tabPrevious, DEFAULT_SHORTCUT_KEYS.tabPrevious),
-    tabNext: normalizeShortcutKey(source.tabNext, DEFAULT_SHORTCUT_KEYS.tabNext),
-    spellingMode: normalizeShortcutKey(source.spellingMode, DEFAULT_SHORTCUT_KEYS.spellingMode),
-    favorite: normalizeShortcutKey(source.favorite, DEFAULT_SHORTCUT_KEYS.favorite),
-    meaning: normalizeShortcutKey(source.meaning, DEFAULT_SHORTCUT_KEYS.meaning),
-    examplePrevious: normalizeShortcutKey(source.examplePrevious, DEFAULT_SHORTCUT_KEYS.examplePrevious),
-    exampleNext: normalizeShortcutKey(source.exampleNext, DEFAULT_SHORTCUT_KEYS.exampleNext),
-    exampleRepeat: normalizeShortcutKey(source.exampleRepeat, DEFAULT_SHORTCUT_KEYS.exampleRepeat),
-  };
-  const fallbackKeys = {
-    meaning: [DEFAULT_SHORTCUT_KEYS.meaning, "="],
-    tabPrevious: [DEFAULT_SHORTCUT_KEYS.tabPrevious, "["],
-    tabNext: [DEFAULT_SHORTCUT_KEYS.tabNext, "]"],
-    spellingMode: [DEFAULT_SHORTCUT_KEYS.spellingMode, "Enter"],
-    previous: [DEFAULT_SHORTCUT_KEYS.previous, "PageUp"],
-    next: [DEFAULT_SHORTCUT_KEYS.next, "PageDown"],
-    favorite: [DEFAULT_SHORTCUT_KEYS.favorite, "'"],
-    examplePrevious: [DEFAULT_SHORTCUT_KEYS.examplePrevious, "{"],
-    exampleNext: [DEFAULT_SHORTCUT_KEYS.exampleNext, "}"],
-    exampleRepeat: [DEFAULT_SHORTCUT_KEYS.exampleRepeat, ";"],
-  };
-  const usedKeys = new Set();
-  for (const actionId of ["meaning", "tabPrevious", "tabNext", "spellingMode", "previous", "next", "favorite", "examplePrevious", "exampleNext", "exampleRepeat"]) {
-    if (usedKeys.has(normalized[actionId])) {
-      normalized[actionId] = fallbackKeys[actionId].find((key) => !usedKeys.has(key)) || fallbackKeys[actionId][0];
-    }
-    usedKeys.add(normalized[actionId]);
-  }
-  return normalized;
-}
-
-function shortcutKeyLabel(value) {
-  const labels = {
-    ArrowUp: "↑",
-    ArrowDown: "↓",
-    ArrowLeft: "←",
-    ArrowRight: "→",
-    " ": "空格",
-    Enter: "回车",
-    Backspace: "退格",
-    Delete: "删除",
-    "<": "《",
-    ">": "》",
-    "?": "?",
-  };
-  const key = canonicalShortcutKey(value);
-  return labels[key] || (key.length === 1 ? key.toUpperCase() : key);
-}
 
 const SAMPLE_CHAPTERS = [];
 
@@ -278,10 +129,7 @@ const EXAMPLE_TAB = "\u4f8b\u53e5";
 const AFFIX_TAB = "词根";
 const DEFAULT_DETAIL_TAB = EXAMPLE_TAB;
 const DETAIL_TABS = [EXAMPLE_TAB, "\u6d3e\u751f", AFFIX_TAB, "\u8fd1\u4e49", NOTE_TAB];
-const VOICE_OPTIONS = {
-  us: { label: "\u7f8e", lang: "en-US" },
-  uk: { label: "\u82f1", lang: "en-GB" },
-};
+
 const VOWELS = new Set(["a", "e", "i", "o", "u"]);
 const hyphenator = new Hypher(hyphenationPatterns);
 const termSegmentCache = new Map();
@@ -408,138 +256,6 @@ function buildWordBooks(favorites, customBooks = [], familyWords = []) {
   ];
 }
 
-function defaultState() {
-  return {
-    favorites: [],
-    viewed: {},
-    spellingRecords: {},
-    notes: {},
-    imageries: {},
-    customBooks: [],
-    familyWords: [],
-    showWordPosition: true,
-    meaningsHidden: true,
-    spellingSeparated: true,
-    backgroundColor: DEFAULT_BACKGROUND_COLOR,
-    accent: "us",
-    sentenceRate: DEFAULT_SENTENCE_RATE,
-    activeBookId: MAIN_BOOK_ID,
-    searchHistory: [],
-    shortcutKeys: { ...DEFAULT_SHORTCUT_KEYS },
-  };
-}
-
-function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultState();
-    const parsed = JSON.parse(raw);
-    return {
-      ...defaultState(),
-      ...parsed,
-      spellingRecords: normalizeSpellingRecords(parsed.spellingRecords),
-      familyWords: normalizeFamilyWords(parsed.familyWords),
-      notes: normalizeNotes(parsed.notes),
-      imageries: normalizeImageries(parsed.imageries),
-      meaningsHidden: true,
-      showWordPosition: parsed.showWordPosition !== false,
-      spellingSeparated: parsed.spellingSeparated !== false,
-      backgroundColor: normalizeBackgroundColor(parsed.backgroundColor),
-      accent: VOICE_OPTIONS[parsed.accent] ? parsed.accent : "us",
-      sentenceRate: normalizeSentenceRate(parsed.sentenceRate),
-      shortcutKeys: normalizeShortcutKeys(parsed.shortcutKeys),
-    };
-  } catch {
-    return defaultState();
-  }
-}
-
-function isRecord(value) {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-function normalizeBackupState(value) {
-  if (!isRecord(value)) throw new Error("备份数据格式不正确");
-
-  const defaults = defaultState();
-  return {
-    ...defaults,
-    ...value,
-    favorites: Array.isArray(value.favorites) ? value.favorites.filter((item) => typeof item === "string") : [],
-    viewed: isRecord(value.viewed) ? value.viewed : {},
-    spellingRecords: normalizeSpellingRecords(value.spellingRecords),
-    familyWords: normalizeFamilyWords(value.familyWords),
-    notes: normalizeNotes(value.notes),
-    imageries: normalizeImageries(value.imageries),
-    customBooks: Array.isArray(value.customBooks) ? value.customBooks.filter((book) => isRecord(book)) : [],
-    searchHistory: Array.isArray(value.searchHistory) ? value.searchHistory.filter((item) => typeof item === "string") : [],
-    meaningsHidden: true,
-    showWordPosition: value.showWordPosition !== false,
-    spellingSeparated: value.spellingSeparated !== false,
-    backgroundColor: normalizeBackgroundColor(value.backgroundColor),
-    accent: VOICE_OPTIONS[value.accent] ? value.accent : defaults.accent,
-    sentenceRate: normalizeSentenceRate(value.sentenceRate),
-    activeBookId: typeof value.activeBookId === "string" ? value.activeBookId : defaults.activeBookId,
-    shortcutKeys: normalizeShortcutKeys(value.shortcutKeys),
-  };
-}
-
-function mergeStoredStates(cloudValue, localValue) {
-  const cloud = normalizeBackupState(cloudValue);
-  const local = normalizeBackupState(localValue);
-  const viewed = { ...cloud.viewed };
-  Object.entries(local.viewed).forEach(([wordId, timestamp]) => {
-    if (!viewed[wordId] || Number(timestamp) > Number(viewed[wordId])) viewed[wordId] = timestamp;
-  });
-  const customBooks = new Map(cloud.customBooks.map((book) => [book.id, book]));
-  local.customBooks.forEach((book) => customBooks.set(book.id, book));
-
-  return {
-    ...cloud,
-    ...local,
-    favorites: Array.from(new Set([...cloud.favorites, ...local.favorites])),
-    viewed,
-    notes: mergeNotes(cloud.notes, local.notes),
-    imageries: mergeImageries(cloud.imageries, local.imageries),
-    spellingRecords: mergeSpellingRecords(cloud.spellingRecords, local.spellingRecords),
-    customBooks: Array.from(customBooks.values()),
-    familyWords: normalizeFamilyWords([...cloud.familyWords, ...local.familyWords]),
-    searchHistory: Array.from(new Set([...local.searchHistory, ...cloud.searchHistory])).slice(0, 30),
-    meaningsHidden: true,
-  };
-}
-
-function downloadBackup(state) {
-  const payload = {
-    format: BACKUP_FORMAT,
-    version: BACKUP_VERSION,
-    exportedAt: new Date().toISOString(),
-    data: state,
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `word-memory-backup-${new Date().toISOString().slice(0, 10)}.json`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
-
-async function readBackupFile(file) {
-  let parsed;
-  try {
-    parsed = JSON.parse(await file.text());
-  } catch {
-    throw new Error("无法读取备份文件，请选择导出的 JSON 文件");
-  }
-
-  if (parsed?.format !== BACKUP_FORMAT || parsed?.version !== BACKUP_VERSION) {
-    throw new Error("备份文件版本或格式不受支持");
-  }
-  return normalizeBackupState(parsed.data);
-}
 
 function IconButton({ children, label, className = "", ...props }) {
   return (
@@ -2830,6 +2546,3 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
     </div>
   );
 }
-
-
-
