@@ -6,11 +6,6 @@ export default function MemoryImageCard({ word, entry }) {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    setZoomed(false);
-    setFailed(false);
-  }, [entry?.src, word?.id]);
-
-  useEffect(() => {
     if (!zoomed) return;
     const onKeyDown = (event) => {
       if (event.key === "Escape") {

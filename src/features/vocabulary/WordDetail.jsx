@@ -103,12 +103,12 @@ export function DetailPane({
           <div className="mt-4 text-lg leading-8 text-slate-950 sm:mt-6 sm:text-xl">
             <span className="font-semibold">{word.pos}</span> {word.meaning}
           </div>
-          <WordImageryCard
+          <WordImageryCard key={word.id}
             word={word}
             {...resolveWordImagery(word, imageries, wordImageryPresets)}
             onSave={(value) => onChangeImagery?.(word.id, value)}
           />
-          <MemoryImageCard
+          <MemoryImageCard key={word.id + "-memory"}
             word={word}
             entry={memoryImages[termKey(word.term)] || memoryImages[word.id]}
           />

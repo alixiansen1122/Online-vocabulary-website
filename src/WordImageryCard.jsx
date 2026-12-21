@@ -9,10 +9,6 @@ export default function WordImageryCard({ word, entry, preset, isCustom, onSave 
   const coreInputRef = useRef(null);
 
   useEffect(() => {
-    setEditing(false);
-  }, [word?.id]);
-
-  useEffect(() => {
     if (editing) {
       coreInputRef.current?.focus();
     }

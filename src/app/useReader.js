@@ -4,7 +4,6 @@ import { speakNavigationWord, speakWord } from "../offlineTts.js";
 import { useAppInstall } from "../appInstall.js";
 import { normalizeFamilyWords, termKey } from "../wordFamilies.js";
 import { recordSpellingAttempt } from "../spellingRecords.js";
-import { useStudyEventQueue } from "../studyEvents.js";
 import { noteHasContent } from "../notes.js";
 import { imageryHasContent } from "../imagery.js";
 import { normalizeSentenceRate } from "../core/readerSettings.js";
@@ -15,20 +14,15 @@ import { useReaderState } from "../services/useReaderState.js";
 import { useWordBooks } from "../features/vocabulary/useWordBooks.js";
 import { useReaderShortcuts } from "../features/vocabulary/useReaderShortcuts.js";
 
-const STATS_LEGACY_VIEWS_KEY = "word-memory-stats-legacy-views-v1";
-
 export function useReader(initialCurrentUser) {
-
   const installation = useAppInstall();
 
-  const { stored, setStored, cloudReady, accountUser, syncStatus, syncMessage, flushCloudState } = useReaderState(initialCurrentUser);
+  const { stored, setStored, cloudReady, accountUser, syncStatus, syncMessage, flushCloudState, flushStudyEvents, statsRevision, migrateViews } = useReaderState(initialCurrentUser);
 
   const {
     selectedId, setSelectedId, detailId, setDetailId, detailTab, setDetailTab, search, setSearch,
     page, setPage, reviewScope, setReviewScope, pendingScrollId, setPendingScrollId,
   } = useReaderUI(ALL_WORDS[0].id, DEFAULT_DETAIL_TAB);
-
-  const { enqueueStudyEvent, flushStudyEvents, statsRevision } = useStudyEventQueue();
 
   const { wordBooks, activeBook, wordById, wordBookById, activeWordIndexById, selectedWord, detailWord, favoriteSet, themeStyle } = useWordBooks(stored, selectedId, detailId);
 
@@ -37,35 +31,34 @@ export function useReader(initialCurrentUser) {
   }, [setStored]);
 
   useEffect(() => {
-    if (!cloudReady || localStorage.getItem(STATS_LEGACY_VIEWS_KEY) === "1") return;
-    enqueueStudyEvent(Object.entries(stored.viewed || {}).map(([wordId, timestamp]) => {
+    if (!cloudReady) return;
+    migrateViews(() => Object.entries(stored.viewed || {}).map(([wordId, timestamp]) => {
       const word = wordById.get(wordId);
       const book = wordBookById.get(wordId);
       return { type: "word_viewed", wordId, wordTerm: word?.term || "", bookId: book?.id || "", bookTitle: book?.title || "", occurredAt: Number(timestamp) || Date.now() };
     }));
-    localStorage.setItem(STATS_LEGACY_VIEWS_KEY, "1");
-    flushStudyEvents();
-  }, [cloudReady, enqueueStudyEvent, flushStudyEvents, stored.viewed, wordBookById, wordById]);
+  }, [cloudReady, migrateViews, stored.viewed, wordBookById, wordById]);
 
   const clearPendingScroll = useCallback(() => setPendingScrollId(null), [setPendingScrollId]);
 
-  const trackWordViewed = useCallback((wordId) => {
+  const viewEvent = useCallback((wordId) => {
     const word = wordById.get(wordId);
     const book = wordBookById.get(wordId) || activeBook;
-    enqueueStudyEvent({
+    return {
       type: "word_viewed",
       wordId,
       wordTerm: word?.term || "",
       bookId: book.id,
       bookTitle: book.title,
-    });
-  }, [activeBook, enqueueStudyEvent, wordBookById, wordById]);
+    };
+  }, [activeBook, wordBookById, wordById]);
 
   const recordAttempt = useCallback((wordId, result, review = false) => {
     const word = wordById.get(wordId);
     const book = wordBookById.get(wordId) || activeBook;
-    enqueueStudyEvent({
-      type: "spelling_attempt",
+    const at = Date.now();
+    const event = {
+      type: "spelling_attempt", occurredAt: at,
       wordId,
       wordTerm: word?.term || "",
       bookId: book.id,
@@ -73,24 +66,22 @@ export function useReader(initialCurrentUser) {
       correct: result.correct,
       firstTry: result.firstTry,
       review,
-    });
+    };
     setStored((current) => ({
       ...current,
-      spellingRecords: recordSpellingAttempt(current.spellingRecords, wordId, result, review),
-    }));
-  }, [activeBook, enqueueStudyEvent, setStored, wordBookById, wordById]);
+      spellingRecords: recordSpellingAttempt(current.spellingRecords, wordId, result, review, at),
+    }), { at, events: [event], attempt: { correct: result.correct, firstTry: result.firstTry, input: result.input.slice(0, 200), review } });
+  }, [activeBook, setStored, wordBookById, wordById]);
 
   const markViewed = useCallback((id) => {
-    trackWordViewed(id);
     setStored((current) => {
       if (current.viewed[id]) return current;
       return { ...current, viewed: { ...current.viewed, [id]: Date.now() } };
-    });
-  }, [setStored, trackWordViewed]);
+    }, { events: [viewEvent(id)] });
+  }, [setStored, viewEvent]);
 
   const selectWord = useCallback((id, speechMode = "immediate") => {
     setSelectedId(id);
-    trackWordViewed(id);
     setStored((current) => {
       const alreadyViewed = Boolean(current.viewed[id]);
       if (current.meaningsHidden && alreadyViewed) return current;
@@ -99,13 +90,13 @@ export function useReader(initialCurrentUser) {
         meaningsHidden: true,
         viewed: alreadyViewed ? current.viewed : { ...current.viewed, [id]: Date.now() },
       };
-    });
+    }, { events: [viewEvent(id)] });
     const word = wordById.get(id);
     if (word) {
       if (speechMode === "navigation") speakNavigationWord(word.term, stored.accent);
       else speakWord(word.term, stored.accent);
     }
-  }, [setSelectedId, setStored, stored.accent, trackWordViewed, wordById]);
+  }, [setSelectedId, setStored, stored.accent, viewEvent, wordById]);
 
   const moveWordSelection = useCallback((direction) => {
     if (page !== "words" || activeBook.words.length === 0) return;
@@ -224,7 +215,7 @@ export function useReader(initialCurrentUser) {
   const importBook = useCallback(async (file) => {
     const { importWordBookFromFile } = await import("../importWordBook");
     const book = await importWordBookFromFile(file);
-    setStored((current) => ({
+    await setStored((current) => ({
       ...current,
       customBooks: [...(current.customBooks || []).filter((item) => item.id !== book.id), book],
       activeBookId: book.id,
@@ -241,17 +232,17 @@ export function useReader(initialCurrentUser) {
   }, [stored]);
 
   const importData = useCallback(async (file) => {
-    const backupState = await readBackupFile(file);
+    const backupState = await readBackupFile(file, stored);
     const restoredBooks = buildWordBooks(backupState.favorites, backupState.customBooks, backupState.familyWords);
     const restoredBook = restoredBooks.find((book) => book.id === backupState.activeBookId) || restoredBooks[0];
     const restoredState = { ...backupState, activeBookId: restoredBook.id };
 
-    setStored(restoredState);
+    await setStored(restoredState, { restore: true });
     setSelectedId(restoredBook.words[0]?.id || "");
     setDetailId(null);
     setSearch("");
     setPage("dashboard");
-  }, [setDetailId, setPage, setSearch, setSelectedId, setStored]);
+  }, [setDetailId, setPage, setSearch, setSelectedId, setStored, stored]);
 
   return {
     page, setPage, setDetailId, setReviewScope, reviewScope, search, setSearch, pendingScrollId, clearPendingScroll,

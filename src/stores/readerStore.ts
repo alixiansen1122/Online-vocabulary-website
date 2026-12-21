@@ -3,7 +3,13 @@ import type { ReaderState, Settings } from "../core/model.ts";
 
 export type Learning = Omit<ReaderState, keyof Settings>;
 type Edit = ReaderState | ((previous: ReaderState) => ReaderState);
-type Subscriber = (next: ReaderState, previous: ReaderState) => void;
+type Options = {
+  at?: number;
+  restore?: boolean;
+  events?: import("../services/studyEvents.ts").EventInput[];
+  attempt?: import("../core/changes.ts").Change["attempt"];
+};
+type Subscriber = (next: ReaderState, previous: ReaderState, options: Options) => void | Promise<void>;
 
 export function splitState(state: ReaderState) {
   const { favorites, viewed, spellingRecords, notes, noteConflicts, imageries, customBooks, familyWords, ...settings } = state;
@@ -26,12 +32,13 @@ export function createReaderStore(initial: ReaderState) {
     });
   }
   const subscribers = new Set<Subscriber>();
-  function update(edit: Edit) {
+  function update(edit: Edit, options: Options = {}) {
     const previous = snapshot();
     const next = typeof edit === "function" ? edit(previous) : edit;
-    if (next === previous) return;
-    hydrate(next);
-    for (const listener of subscribers) listener(next, previous);
+    if (next === previous && !options.events?.length) return;
+    if (next !== previous) hydrate(next);
+    const writes = [...subscribers].map(listener => listener(next, previous, options));
+    if (options.restore || previous.customBooks !== next.customBooks) return Promise.all(writes);
   }
   function subscribeEdits(listener: Subscriber) {
     subscribers.add(listener);

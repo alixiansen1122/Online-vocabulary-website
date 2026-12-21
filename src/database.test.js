@@ -117,3 +117,26 @@ test("unreadable books and empty restore payloads are rejected before touching u
     await assert.rejects(readBackupFile(file));
   }
 });
+
+test("legacy progress survives an empty cloud snapshot even without a dirty flag", async t => {
+  const { db, storage } = fixture(t, { [STORAGE_KEY]: raw });
+  const local = await db.initialize(storage);
+  const cloud = { ...blankState(), favorites: ["other"], viewed: { other: 40 } };
+  const result = await db.rebase({ state: cloud, meta: emptyMeta(), version: 2 });
+  assert.deepEqual(result.favorites, ["other", "z", "a"]);
+  assert.deepEqual(result.viewed, { other: 40, z: 90 });
+  assert.deepEqual(result.notes, local.notes);
+  assert.deepEqual(result.spellingRecords, local.spellingRecords);
+  assert.deepEqual(result.customBooks, local.customBooks);
+  assert.equal(result.accent, "us");
+  assert.deepEqual(await db.recovery.get("legacy"), local);
+});
+
+test("legacy snapshots never resurrect favorites removed by a newer device", async t => {
+  const { db, storage } = fixture(t, { [STORAGE_KEY]: raw });
+  await db.initialize(storage);
+  const cloud = { ...blankState(), favorites: ["a"] };
+  const state = await db.rebase({ state: cloud, version: 3, meta: { writers: { other: 2 }, favorites: { z: 100 } } });
+  assert.deepEqual(state.favorites, ["a"]);
+  assert.deepEqual((await db.recovery.get("legacy")).favorites, ["z", "a"]);
+});

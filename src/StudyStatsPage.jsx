@@ -88,14 +88,14 @@ export default function StudyStatsPage({ viewed, spellingRecords, wordById, onOp
   const currentYear = Number(chinaDateKey().slice(0, 4));
   const [year, setYear] = useState(currentYear);
   const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [completedRequest, setCompletedRequest] = useState(null);
+  const requestKey = year + "/" + statsRevision;
+  const loading = completedRequest !== requestKey;
   const [error, setError] = useState("");
   const [selectedDate, setSelectedDate] = useState(chinaDateKey());
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError("");
     fetch(`/api/stats?year=${year}`, { cache: "no-store" })
       .then(async (response) => {
         const result = await response.json().catch(() => ({}));
@@ -104,6 +104,7 @@ export default function StudyStatsPage({ viewed, spellingRecords, wordById, onOp
       })
       .then((result) => {
         if (cancelled) return;
+        setError("");
         setData(result);
         const today = chinaDateKey();
         const fallback = result.days?.at(-1)?.date || `${year}-01-01`;
@@ -112,9 +113,9 @@ export default function StudyStatsPage({ viewed, spellingRecords, wordById, onOp
       .catch((reason) => {
         if (!cancelled) setError(reason instanceof Error ? reason.message : "学习统计读取失败");
       })
-      .finally(() => { if (!cancelled) setLoading(false); });
+      .finally(() => { if (!cancelled) setCompletedRequest(requestKey); });
     return () => { cancelled = true; };
-  }, [statsRevision, year]);
+  }, [requestKey, year]);
 
   const dayByDate = useMemo(() => new Map((data?.days || []).map((day) => [day.date, day])), [data?.days]);
   const selectedDay = dayByDate.get(selectedDate) || { date: selectedDate, ...EMPTY_TOTALS };

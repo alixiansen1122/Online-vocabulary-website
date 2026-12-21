@@ -35,3 +35,18 @@ test("old keyboard mappings migrate while custom shortcuts survive", () => {
   assert.equal(normalizeShortcutKeys({ favorite: "f", next: "j" }).favorite, "f");
   assert.equal(normalizeShortcutKeys({ favorite: "、" }).favorite, defaultState().shortcutKeys.favorite);
 });
+
+test("oversized notes cannot be silently truncated during import", async () => {
+  const data = { notes: { cat: "x".repeat(50001) } };
+  const file = new Blob([JSON.stringify({ format: "word-memory-web-backup", version: 1, data })]);
+  await assert.rejects(readBackupFile(file), /笔记/);
+});
+
+test("partial v1 backups retain collections missing from the file", async () => {
+  const before = normalizeBackupState({ notes: { cat: "old" }, spellingRecords: { x: { attempts: 6 } } });
+  const file = new Blob([JSON.stringify({ format: "word-memory-web-backup", version: 1, data: { favorites: ["cat"] } })]);
+  const result = await readBackupFile(file, before);
+  assert.deepEqual(result.notes, before.notes);
+  assert.deepEqual(result.spellingRecords, before.spellingRecords);
+  assert.deepEqual(result.favorites, ["cat"]);
+});

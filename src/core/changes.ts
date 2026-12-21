@@ -28,7 +28,7 @@ export const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) ===
 
 export function rowEntries(state: ReaderState, section: Row): [string, unknown][] {
   if (section === "favorites") return state.favorites.map(id => [id, true]);
-  if (section === "customBooks" || section === "familyWords") return state[section].map(item => [item.id, item]);
+  if (section === "customBooks" || section === "familyWords") return state[section].map((item): [string, unknown] => [item.id, item]);
   return Object.entries(state[section]);
 }
 
@@ -56,6 +56,20 @@ function preserveCopy(state: ReaderState, key: string, copy?: Note) {
   if (!copy) return;
   const copies = state.noteConflicts[key] || [];
   if (!copies.some(item => same(item, copy))) state.noteConflicts[key] = [...copies, copy];
+}
+
+// Consecutive keystrokes from one editing session have one common ancestor. Only
+// the final draft belongs in a conflict archive. Preserve its sequence for acknowledgements.
+export function compactNotes<T extends Change>(changes: T[]): T[] {
+  const result: T[] = [];
+  for (const change of changes) {
+    const last = result[result.length - 1];
+    if (change.section === "notes" && last?.section === "notes" &&
+        change.key === last.key && same(last.value, change.before)) {
+      result[result.length - 1] = { ...change, before: last.before };
+    } else result.push(change);
+  }
+  return result;
 }
 
 // Mutate an isolated snapshot only. Run the same conflict rules in the API and on offline replay.

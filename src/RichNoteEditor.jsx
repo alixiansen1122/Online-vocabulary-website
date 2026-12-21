@@ -67,27 +67,21 @@ export default function RichNoteEditor({ value, onChange, word }) {
   const [templateOpen, setTemplateOpen] = useState(false);
   const onChangeRef = useRef(onChange);
   const saveTimerRef = useRef(null);
-  const latestDocumentRef = useRef(null);
-  const dirtyRef = useRef(false);
+  const lastSent = useRef(null);
 
   useEffect(() => {
     onChangeRef.current = onChange;
   }, [onChange]);
 
-  const persist = useCallback(() => {
-    if (!dirtyRef.current || !latestDocumentRef.current) return;
-    onChangeRef.current(createRichNote(latestDocumentRef.current));
-    dirtyRef.current = false;
-    setSaveState("saved");
-  }, []);
-
   const scheduleSave = useCallback((document) => {
-    latestDocumentRef.current = document;
-    dirtyRef.current = true;
+    // Journal the change synchronously. Only the network and the status indicator are debounced.
+    const next = createRichNote(document);
+    lastSent.current = next;
+    onChangeRef.current(next);
     setSaveState("saving");
     window.clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = window.setTimeout(persist, SAVE_DELAY);
-  }, [persist]);
+    saveTimerRef.current = window.setTimeout(() => setSaveState("saved"), SAVE_DELAY);
+  }, []);
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -117,13 +111,15 @@ export default function RichNoteEditor({ value, onChange, word }) {
     onSelectionUpdate: () => setRevision((current) => current + 1),
   });
 
-  useEffect(() => () => {
-    window.clearTimeout(saveTimerRef.current);
-    if (dirtyRef.current && latestDocumentRef.current) {
-      onChangeRef.current(createRichNote(latestDocumentRef.current));
-      dirtyRef.current = false;
+  useEffect(() => () => window.clearTimeout(saveTimerRef.current), []);
+
+  useEffect(() => {
+    if (!editor || editor.isDestroyed || value === lastSent.current) return;
+    const incoming = noteDocument(value);
+    if (JSON.stringify(noteDocument(editor.getJSON())) !== JSON.stringify(incoming)) {
+      editor.commands.setContent(incoming, { emitUpdate: false });
     }
-  }, []);
+  }, [editor, value]);
 
   useEffect(() => {
     if (!fullscreen) return undefined;

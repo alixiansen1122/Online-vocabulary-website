@@ -58,5 +58,9 @@ export function selectExamples(candidates, term) {
     if (!ranked.length) break;
     selected.push(remaining.splice(ranked[0].index, 1)[0]);
   }
-  return selected.map(({ isDirect, ...example }) => example);
+  return selected.map(item => {
+    const example = { ...item };
+    delete example.isDirect;
+    return example;
+  });
 }

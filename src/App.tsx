@@ -1,3 +1,5 @@
+"use client";
+
 import SpellingReviewPage from "./SpellingReviewPage.jsx";
 import SpeechFeedback from "./SpeechFeedback.jsx";
 import StudyStatsPage from "./StudyStatsPage.jsx";
@@ -8,7 +10,7 @@ import { DashboardPage } from "./features/dashboard/DashboardPage.jsx";
 import { SearchPage } from "./features/search/SearchPage.jsx";
 import { useReader } from "./app/useReader.js";
 
-type Props = { currentUser?: { email: string; displayName: string } | null; signOutPath?: string };
+type Props = { currentUser?: { userId: string; email: string; displayName: string } | null; signOutPath?: string };
 
 export default function App({ currentUser: initialCurrentUser = null, signOutPath = "/signout-with-chatgpt?return_to=%2F" }: Props) {
   const {

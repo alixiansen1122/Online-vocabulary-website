@@ -1,8 +1,10 @@
 # 背单词网页
 
-基于 Vite + React 的纯网页词汇学习工具，支持词书浏览、搜索、发音、收藏、学习进度、笔记以及 PDF/Word 词书导入。
+基于 React、Vinext 和 Cloudflare 的网页词汇学习工具，支持词书浏览、搜索、发音、收藏、学习进度、笔记以及 PDF/Word 词书导入。
 
 ## 本地开发
+
+建议使用 Node.js 24。运行 `npm.cmd test` 执行测试，`npm.cmd run typecheck` 检查 TypeScript 模块。
 
 ```powershell
 npm.cmd install
@@ -34,6 +36,8 @@ release/word-memory-web-portable.zip
 
 ## 迁移学习数据
 
+升级后，原浏览器中的学习数据会自动迁移至按账号区分的 IndexedDB。旧版缓存保留。备份、冲突副本和误恢复处理见[学习数据的迁移、同步和恢复](docs/learning-data.md)。
+
 项目文件不包含浏览器中的学习进度。迁移前请进入网页的“仪表盘 > 数据迁移”：
 
 1. 在旧电脑点击“导出备份”，保存 JSON 文件。
@@ -44,10 +48,13 @@ release/word-memory-web-portable.zip
 
 ## 主要目录
 
-- `src/App.jsx`：主界面和学习逻辑
+- `src/App.tsx` 组合页面，`src/features/` 包含词表、详情、搜索和仪表盘
+- `src/core/` 包含词库、复习调度和变更合并规则
+- `src/stores/` 管理界面、设置和学习状态
+- `src/services/` 负责本地存储、备份、迁移与同步
+- `app/api/` 处理状态、学习统计和例句请求
 - `src/importWordBook.js`：浏览器端 PDF/Word 词书导入
-- `src/offlineTts.js`：本地音频和浏览器语音兜底
+- `src/offlineTts.js` 使用浏览器语音朗读
 - `src/data/`：内置词书及辅助数据
-- `public/audio/`：英美发音音频
 - `scripts/build-portable.ps1`：便携包构建脚本
 - `scripts/portable-server.ps1`：Windows 本地静态服务器

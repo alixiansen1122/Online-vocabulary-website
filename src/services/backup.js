@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { normalizeSpellingRecords, mergeSpellingRecords } from "../spellingRecords.js";
+import { normalizeSpellingRecords } from "../spellingRecords.js";
 import { normalizeFamilyWords } from "../wordFamilies.js";
-import { normalizeNotes, mergeNotes } from "../notes.js";
-import { normalizeImageries, mergeImageries } from "../imagery.js";
+import { normalizeNotes } from "../notes.js";
+import { normalizeImageries } from "../imagery.js";
 import { DEFAULT_BACKGROUND_COLOR, DEFAULT_SENTENCE_RATE, DEFAULT_SHORTCUT_KEYS, VOICE_OPTIONS, isRecord, normalizeShortcutKeys, normalizeBackgroundColor, normalizeSentenceRate } from "../core/readerSettings.js";
 const MAIN_BOOK_ID = "main";
 
@@ -34,38 +34,12 @@ export function defaultState() {
   };
 }
 
-export function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultState();
-    const parsed = JSON.parse(raw);
-    return {
-      ...defaultState(),
-      ...parsed,
-      spellingRecords: normalizeSpellingRecords(parsed.spellingRecords),
-      familyWords: normalizeFamilyWords(parsed.familyWords),
-      notes: normalizeNotes(parsed.notes),
-      imageries: normalizeImageries(parsed.imageries),
-      meaningsHidden: true,
-      showWordPosition: parsed.showWordPosition !== false,
-      spellingSeparated: parsed.spellingSeparated !== false,
-      backgroundColor: normalizeBackgroundColor(parsed.backgroundColor),
-      accent: VOICE_OPTIONS[parsed.accent] ? parsed.accent : "us",
-      sentenceRate: normalizeSentenceRate(parsed.sentenceRate),
-      shortcutKeys: normalizeShortcutKeys(parsed.shortcutKeys),
-    };
-  } catch {
-    return defaultState();
-  }
-}
-
 export function normalizeBackupState(value) {
   if (!isRecord(value)) throw new Error("备份数据格式不正确");
 
   const defaults = defaultState();
   return {
     ...defaults,
-    ...Object.fromEntries(Object.keys(defaults).filter(key => Object.hasOwn(value, key)).map(key => [key, value[key]])),
     favorites: Array.isArray(value.favorites) ? value.favorites.filter((item) => typeof item === "string") : [],
     viewed: isRecord(value.viewed) ? value.viewed : {},
     spellingRecords: normalizeSpellingRecords(value.spellingRecords),
@@ -83,31 +57,6 @@ export function normalizeBackupState(value) {
     sentenceRate: normalizeSentenceRate(value.sentenceRate),
     activeBookId: typeof value.activeBookId === "string" ? value.activeBookId : defaults.activeBookId,
     shortcutKeys: normalizeShortcutKeys(value.shortcutKeys),
-  };
-}
-
-export function mergeStoredStates(cloudValue, localValue) {
-  const cloud = normalizeBackupState(cloudValue);
-  const local = normalizeBackupState(localValue);
-  const viewed = { ...cloud.viewed };
-  Object.entries(local.viewed).forEach(([wordId, timestamp]) => {
-    if (!viewed[wordId] || Number(timestamp) > Number(viewed[wordId])) viewed[wordId] = timestamp;
-  });
-  const customBooks = new Map(cloud.customBooks.map((book) => [book.id, book]));
-  local.customBooks.forEach((book) => customBooks.set(book.id, book));
-
-  return {
-    ...cloud,
-    ...local,
-    favorites: Array.from(new Set([...cloud.favorites, ...local.favorites])),
-    viewed,
-    notes: mergeNotes(cloud.notes, local.notes),
-    imageries: mergeImageries(cloud.imageries, local.imageries),
-    spellingRecords: mergeSpellingRecords(cloud.spellingRecords, local.spellingRecords),
-    customBooks: Array.from(customBooks.values()),
-    familyWords: normalizeFamilyWords([...cloud.familyWords, ...local.familyWords]),
-    searchHistory: Array.from(new Set([...local.searchHistory, ...cloud.searchHistory])).slice(0, 30),
-    meaningsHidden: true,
   };
 }
 
@@ -129,7 +78,7 @@ export function downloadBackup(state) {
   URL.revokeObjectURL(url);
 }
 
-export async function readBackupFile(file) {
+export async function readBackupFile(file, fallback = {}) {
   let parsed;
   try {
     parsed = JSON.parse(await file.text());
@@ -141,7 +90,7 @@ export async function readBackupFile(file) {
     throw new Error("备份文件版本或格式不受支持");
   }
   if (!isRecord(parsed.data) || !Object.keys(defaultState()).some(key => Object.hasOwn(parsed.data, key))) throw new Error("备份数据不完整");
-  return checkedState(parsed.data);
+  return checkedState({ ...fallback, ...parsed.data });
 }
 
 const validId = z.string().min(1).refine(id => !["__proto__", "constructor", "prototype"].includes(id));
@@ -163,6 +112,12 @@ const schema = z.looseObject({
 export function checkedState(value, { resume = false } = {}) {
   if (!schema.safeParse(value).success) throw new Error("学习数据格式有误，原数据已保留");
   const state = normalizeBackupState(value);
+  for (const [id, note] of Object.entries(value.notes || {})) {
+    const text = typeof note === "string" ? note : note?.plainText;
+    if (typeof text === "string" && state.notes[id]?.plainText !== text.replace(/\r\n?/g, "\n")) {
+      throw new Error("笔记未能完整读取，原数据已保留");
+    }
+  }
   for (const key of ["notes", "spellingRecords", "imageries", "viewed"]) {
     if (Object.keys(value[key] || {}).some(id => !Object.hasOwn(state[key], id))) {
       throw new Error("学习记录不完整或超出上限，原数据已保留");

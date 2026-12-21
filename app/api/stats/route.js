@@ -132,6 +132,7 @@ export async function POST(request) {
   } catch {
     return json({ error: "统计数据格式不正确" }, 400);
   }
+  if (payload?.owner && payload.owner !== user.userId) return json({ error: "登录账号已切换" }, 403);
   if (!Array.isArray(payload?.events) || payload.events.length > MAX_EVENTS) {
     return json({ error: `每次最多提交 ${MAX_EVENTS} 条学习记录` }, 400);
   }

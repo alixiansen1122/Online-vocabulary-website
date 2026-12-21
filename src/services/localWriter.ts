@@ -27,6 +27,10 @@ export class LocalWriter {
       if (!raw) continue;
       await this.commit(JSON.parse(raw));
     }
+    // Bound the receipt table without expiring unprocessed journals.
+    const cutoff = Date.now() - 7 * 86400000;
+    const expired = await this.db.receipts.filter(date => date < cutoff).primaryKeys();
+    await this.db.receipts.bulkDelete(expired.filter(token => !this.storage.getItem(this.prefix + token)));
     this.started = true;
     await this.drain();
     return this.db.snapshot();
