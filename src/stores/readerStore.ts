@@ -6,8 +6,8 @@ type Edit = ReaderState | ((previous: ReaderState) => ReaderState);
 type Subscriber = (next: ReaderState, previous: ReaderState) => void;
 
 export function splitState(state: ReaderState) {
-  const { favorites, viewed, spellingRecords, notes, imageries, customBooks, familyWords, ...settings } = state;
-  return { learning: { favorites, viewed, spellingRecords, notes, imageries, customBooks, familyWords }, settings };
+  const { favorites, viewed, spellingRecords, notes, noteConflicts, imageries, customBooks, familyWords, ...settings } = state;
+  return { learning: { favorites, viewed, spellingRecords, notes, noteConflicts, imageries, customBooks, familyWords }, settings };
 }
 
 // Each mounted reader gets its own store. Server rendering never shares user data.

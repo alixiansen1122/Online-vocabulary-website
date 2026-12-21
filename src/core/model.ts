@@ -31,6 +31,7 @@ export interface ReaderState extends Settings {
   viewed: Record<string, number>;
   spellingRecords: Record<string, ReviewRecord>;
   notes: Record<string, Note>;
+  noteConflicts: Record<string, Note[]>;
   imageries: Record<string, Imagery>;
   customBooks: Book[];
   familyWords: Word[];

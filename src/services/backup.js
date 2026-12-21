@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { normalizeSpellingRecords, mergeSpellingRecords } from "../spellingRecords.js";
 import { normalizeFamilyWords } from "../wordFamilies.js";
 import { normalizeNotes, mergeNotes } from "../notes.js";
@@ -17,6 +18,7 @@ export function defaultState() {
     viewed: {},
     spellingRecords: {},
     notes: {},
+    noteConflicts: {},
     imageries: {},
     customBooks: [],
     familyWords: [],
@@ -63,12 +65,13 @@ export function normalizeBackupState(value) {
   const defaults = defaultState();
   return {
     ...defaults,
-    ...value,
+    ...Object.fromEntries(Object.keys(defaults).filter(key => Object.hasOwn(value, key)).map(key => [key, value[key]])),
     favorites: Array.isArray(value.favorites) ? value.favorites.filter((item) => typeof item === "string") : [],
     viewed: isRecord(value.viewed) ? value.viewed : {},
     spellingRecords: normalizeSpellingRecords(value.spellingRecords),
     familyWords: normalizeFamilyWords(value.familyWords),
     notes: normalizeNotes(value.notes),
+    noteConflicts: isRecord(value.noteConflicts) ? value.noteConflicts : {},
     imageries: normalizeImageries(value.imageries),
     customBooks: Array.isArray(value.customBooks) ? value.customBooks.filter((book) => isRecord(book)) : [],
     searchHistory: Array.isArray(value.searchHistory) ? value.searchHistory.filter((item) => typeof item === "string") : [],
@@ -137,5 +140,40 @@ export async function readBackupFile(file) {
   if (parsed?.format !== BACKUP_FORMAT || parsed?.version !== BACKUP_VERSION) {
     throw new Error("备份文件版本或格式不受支持");
   }
-  return normalizeBackupState(parsed.data);
+  if (!isRecord(parsed.data) || !Object.keys(defaultState()).some(key => Object.hasOwn(parsed.data, key))) throw new Error("备份数据不完整");
+  return checkedState(parsed.data);
+}
+
+const validId = z.string().min(1).refine(id => !["__proto__", "constructor", "prototype"].includes(id));
+const keyed = z.record(validId, z.unknown());
+const word = z.looseObject({ id: validId, term: z.string() });
+const book = z.looseObject({
+  id: validId, title: z.string().optional(),
+  chapters: z.array(z.looseObject({ id: validId, words: z.array(word) })),
+});
+const schema = z.looseObject({
+  favorites: z.array(validId).optional(), viewed: keyed.optional(),
+  notes: keyed.optional(), spellingRecords: keyed.optional(), imageries: keyed.optional(),
+  noteConflicts: z.record(validId, z.array(z.object({ format: z.literal("rich-text"), content: z.object({ type: z.literal("doc") }) }))).optional(),
+  customBooks: z.array(book).optional(), familyWords: z.array(word).optional(),
+  searchHistory: z.array(z.string()).optional(),
+});
+
+// A migration must fail closed if the old normalizers would silently drop a row.
+export function checkedState(value, { resume = false } = {}) {
+  if (!schema.safeParse(value).success) throw new Error("学习数据格式有误，原数据已保留");
+  const state = normalizeBackupState(value);
+  for (const key of ["notes", "spellingRecords", "imageries", "viewed"]) {
+    if (Object.keys(value[key] || {}).some(id => !Object.hasOwn(state[key], id))) {
+      throw new Error("学习记录不完整或超出上限，原数据已保留");
+    }
+  }
+  for (const key of ["customBooks", "familyWords"]) {
+    if (new Set(state[key].map(item => item.id)).size !== (value[key]?.length || 0)) {
+      throw new Error("存在重复或不完整的词书、词条，原数据已保留");
+    }
+  }
+  state.favorites = [...new Set(state.favorites)];
+  if (resume) state.meaningsHidden = value.meaningsHidden !== false;
+  return state;
 }
