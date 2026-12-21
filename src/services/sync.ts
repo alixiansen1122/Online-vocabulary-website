@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { eventSchema } from "./backup.js";
+import type { StudyEvent } from "../core/model.ts";
 import { compactNotes } from "../core/changes.ts";
 import { checked, type LearningDB, type Remote } from "./database.ts";
 import type { ReaderState } from "../core/model.ts";
@@ -71,6 +73,26 @@ export async function syncState(
   }
 }
 
+// A page and its cursor commit together. A failed pull can safely resume on the next device visit.
+export async function pullHistory(db: LearningDB, request: Requester = fetch) {
+  let cursor = (await db.header()).historyThrough ?? 0;
+  let count = 0;
+  for (;;) {
+    const result = await responseData(await request("/api/stats?after=" + cursor, { cache: "no-store" }));
+    const page = z.object({
+      owner: z.literal(db.owner), cursor: z.number().int().nonnegative(),
+      events: z.array(eventSchema).max(500), more: z.boolean(),
+    }).parse(result);
+    if (page.events.length ? page.cursor <= cursor : page.cursor !== cursor || page.more) {
+      throw new Error("学习记录分页不完整");
+    }
+    if (page.events.length) await db.cacheEvents(page.events as StudyEvent[], page.cursor);
+    count += page.events.length;
+    if (!page.more) return count;
+    cursor = page.cursor;
+  }
+}
+
 export async function syncEvents(db: LearningDB, request: Requester = fetch) {
   let total = 0;
   for (;;) {
@@ -81,7 +103,10 @@ export async function syncEvents(db: LearningDB, request: Requester = fetch) {
     });
     const result = await responseData(response);
     if (!result.saved || result.accepted !== events.length) throw new Error("学习记录未完全确认");
-    await db.studyEvents.bulkDelete(events.map(event => event.id));
+    await db.transaction("rw", db.history, db.studyEvents, async () => {
+      await db.history.bulkPut(events);
+      await db.studyEvents.bulkDelete(events.map(event => event.id));
+    });
     total += events.length;
   }
 }

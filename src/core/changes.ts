@@ -47,7 +47,8 @@ export function diffState(previous: ReaderState, next: ReaderState, at = Date.no
     }
   }
   for (const key of preferences) {
-    if (!same(previous[key], next[key])) changes.push({ section: "settings", key, value: next[key], at });
+    if (!same(previous[key], next[key])) changes.push({ section: "settings", key, value: next[key], at,
+      ...(key === "bookNavigation" ? { before: previous.bookNavigation } : {}) });
   }
   return changes;
 }
@@ -81,7 +82,20 @@ export function replay(state: ReaderState, changes: Change[], meta: SyncMeta = e
     const { section, key, value, before, at } = change;
     if (section === "settings") {
       if (!preferences.some(name => name === key)) throw new Error("未知学习设置");
-      Object.assign(state, { [key]: value });
+      if (key === "bookNavigation" && before) {
+        const old = before as Settings["bookNavigation"];
+        const next = value as Settings["bookNavigation"];
+        const nav = state.bookNavigation;
+        const positions = { ...nav.positions };
+        for (const [id, word] of Object.entries(next.positions)) {
+          if (word !== old.positions[id]) positions[id] = word;
+        }
+        state.bookNavigation = {
+          targetId: next.targetId === old.targetId ? nav.targetId : next.targetId,
+          returnId: next.returnId === old.returnId ? nav.returnId : next.returnId,
+          positions,
+        };
+      } else Object.assign(state, { [key]: value });
     } else if (section === "favorites") {
       if ((meta.favorites[key] ?? -1) > at) continue;
       meta.favorites[key] = at;

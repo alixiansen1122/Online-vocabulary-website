@@ -1,3 +1,19 @@
+# ChatGPT 账号版 · codex/chatgpt
+
+此分支的入口是 `app/page.jsx`。在原 ChatGPT Sites 项目中构建 `npm run build`，保留仓库内 `.openai/hosting.json` 的项目 ID、D1 绑定 DB、R2 绑定 BOOKS 和 drizzle 迁移历史。打包 dist 下的 Worker、静态资源及迁移。在发布前确认目标环境提供受信任的 ChatGPT 登录网关，接管 /signin-with-chatgpt、/signout-with-chatgpt、/callback，清除客户端提供的身份头并由网关注入已验证身份。没有此网关的普通公网服务器不适用，切勿直接暴露源站。单独上传静态文件不能实现 ChatGPT 登录。
+
+- 生产环境未登录时跳转登录，API 拒绝匿名读写。开发服务器的本地预览用户仅用于开发。
+- 学习状态和统计存入 D1，自定义词书对象存入 R2。按平台用户 ID 隔离，沿用原项目可继续使用原有账号数据。切换项目不会复制旧数据库。
+- 如此前使用独立站，请按下方迁移说明操作。邮箱账号和 ChatGPT 账号独立，两者不会自动关联。跨平台迁移使用 JSON 备份。
+- 本地验证使用 Node 24、Chrome 和独立的 Wrangler 本机数据库。先运行 npm ci、npm test、npm run typecheck、npm run build。首次在空测试库按文件名顺序对 drizzle/*.sql 逐个执行 `npx wrangler d1 execute DB --local --config dist/server/wrangler.json --persist-to .cache/accounts/db --file <文件路径>`。运行 `npx wrangler dev --local --config dist/server/wrangler.json --persist-to .cache/accounts/db --ip 127.0.0.1 --port 58741`，另开终端运行 `node scripts/verify-chatgpt.mjs`。测试只使用回环地址和模拟身份，不使用真实账号。
+
+## 保护原有数据
+
+1. 在保存进度的旧网址、原浏览器中打开仪表盘 → 数据迁移与备份 → 导出备份。每台有独立记录的设备分别保存 JSON，勿提交到 Git。
+2. 新地址无法自动读取原域名的本机数据库。登录目标账号，等仪表盘提示同步完成，已有云端记录时先另存一份备份。
+3. 选择「合并备份」，核对弹窗中的邮箱。合并会保留已有收藏、按事件 ID 去重、保留冲突笔记，非空账号沿用原设置与已有位置。相同编号的词书内容不一致时停止合并。导入原件和合并前快照保存在该浏览器的本机恢复点中。
+4. 等待同步完成，在另一台设备登录同一账号，核对词书、进度、笔记和统计后再考虑停用旧站。失败时请保留浏览器数据，联网后在原账号重试。不要删除旧备份。尚未上传的记录仅在原浏览器中。
+
 # 背单词网页
 
 基于 React、Vinext 和 Cloudflare 的网页词汇学习工具，支持词书浏览、搜索、发音、收藏、学习进度、笔记以及 PDF/Word 词书导入。

@@ -15,27 +15,30 @@ export function useReaderState(accountUser) {
   const session = useRef(null);
   const owner = accountUser?.userId || "portable";
 
+  const transport = accountUser?.transport;
+  const email = accountUser?.email;
   useEffect(() => {
     session.current = readerSession({
-      owner, reader, localOnly,
+      owner, reader, localOnly, transport, email,
       status: (syncStatus, syncMessage) => setSync({ syncStatus, syncMessage }),
       onStats: () => setRevision(value => value + 1),
       onReady: () => setReady(true),
     });
     return () => session.current.close();
-  }, [reader, owner, localOnly]);
+  }, [reader, owner, localOnly, transport, email]);
 
   const invoke = useCallback(async (name, ...args) => {
     const api = session.current?.local;
     if (!api) throw new Error("本机数据尚未就绪");
     return api[name](...args);
   }, []);
-  const local = useMemo(() => localOnly ? {
+  const local = useMemo(() => ({
+    cloud: !localOnly,
     stats: year => invoke("stats", year),
     points: () => invoke("points"),
     restore: source => invoke("restore", source),
     exportBackup: () => invoke("exportBackup"),
-  } : null, [invoke, localOnly]);
+  }), [invoke, localOnly]);
   const flushCloudState = useCallback(() => session.current?.retry(), []);
   const flushStudyEvents = useCallback(() => session.current?.flush(), []);
   const migrateViews = useCallback(createEvents => session.current?.migrateViews(createEvents), []);

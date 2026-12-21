@@ -10,7 +10,7 @@ export const LEGACY_VIEWS = "word-memory-stats-legacy-views-v1";
 const OWNER = "offline_vocab_reader_owner_v2";
 const HEADER = "header";
 type Snapshot = { format: string; data: ReaderState; studyEvents: StudyEvent[]; version: number; exportedAt: string };
-type Header = { revision?: number; writer: string; version: number; order: number; seedThrough: number; viewsImported: boolean };
+type Header = { historyThrough?: number; revision?: number; writer: string; version: number; order: number; seedThrough: number; viewsImported: boolean };
 type Entry = { id: string; value: unknown; order: number };
 export type Edit = { changes: Change[]; events: StudyEvent[]; restore?: boolean; token: string };
 export type Remote = { version: number; state: ReaderState | null; meta: SyncMeta };
@@ -21,19 +21,24 @@ export class LearningDB extends Dexie {
   declare meta: Table<Header, string>;
   declare syncQueue: Table<Pending, number>;
   declare studyEvents: Table<StudyEvent, string>;
+  declare history: Table<StudyEvent, string>;
   declare recovery: Table<ReaderState | Snapshot, string>;
   declare receipts: Table<number, string>;
   declare owner: string;
   private readonly localOnly: boolean;
+  private readonly acceptUnowned: boolean;
 
-  constructor(owner: string, name = "vocabulary-v2:" + encodeURIComponent(owner), { localOnly = false } = {}) {
+  constructor(owner: string, name = "vocabulary-v2:" + encodeURIComponent(owner), { localOnly = false, acceptUnowned = true } = {}) {
     super(name);
     this.owner = owner;
     this.localOnly = localOnly;
+    this.acceptUnowned = acceptUnowned;
     this.version(1).stores({
       ...Object.fromEntries([...rows, "settings"].map(name => [name, "id,order"])),
       meta: "", syncQueue: "++seq", studyEvents: "id", recovery: "", receipts: "",
     });
+    // Preserve the standalone schema. Account sessions retain acknowledged events for offline stats.
+    if (!localOnly) this.version(2).stores({ history: "id" });
   }
 
   private entries(section: Row | "settings"): Table<Entry, string> { return this.table(section); }
@@ -95,7 +100,7 @@ export class LearningDB extends Dexie {
     return this.transaction("rw", this.tables, async () => {
       if (await this.meta.get(HEADER)) return this.readRows();
       const owner = storage.getItem(OWNER);
-      const canImport = !owner || owner === this.owner;
+      const canImport = (!owner && this.acceptUnowned) || owner === this.owner;
       const raw = canImport && storage.getItem(STORAGE_KEY);
       const queue = canImport && storage.getItem(LEGACY_EVENTS);
       const state = raw ? checked(JSON.parse(raw)) : blankState();
@@ -130,10 +135,16 @@ export class LearningDB extends Dexie {
 
   // Keep the v1 schema readable by the previous release. Recovery records are either
   // legacy ReaderState values or complete snapshots including the local event log.
+  async allEvents() {
+    const pending = await this.studyEvents.toArray();
+    const studyEvents = this.localOnly ? pending : [...new Map([
+      ...await this.history.toArray(), ...pending,
+    ].map(event => [event.id, event])).values()];
+    return studyEvents;
+  }
+
   private async capture() {
-    const data = await this.readRows();
-    const studyEvents = await this.studyEvents.toArray();
-    return backupPayload(data, studyEvents) as Snapshot;
+    return backupPayload(await this.readRows(), await this.allEvents()) as Snapshot;
   }
 
   completeSnapshot() {
@@ -141,7 +152,6 @@ export class LearningDB extends Dexie {
   }
 
   async dailySnapshot(day = chinaDateKey()) {
-    if (!this.localOnly) return;
     const key = "daily:" + day;
     return this.transaction("rw", this.tables, async () => {
       if (await this.recovery.where(":id").equals(key).count()) return true;
@@ -163,6 +173,44 @@ export class LearningDB extends Dexie {
     const value = await this.recovery.get(key);
     if (!value) throw new Error("找不到此恢复点");
     return "data" in value ? value : backupPayload(value);
+  }
+
+  // Account imports are additive. Preserve the original backup, make a recovery point,
+  // and enqueue edits and events in the same transaction as their local materialization.
+  async mergeBackup(bundle: { data: ReaderState; studyEvents?: StudyEvent[] }, revision: number) {
+    if (this.localOnly) throw new Error("请使用本机恢复");
+    const { data, studyEvents } = validateBackup(backupPayload(bundle.data, bundle.studyEvents));
+    return this.transaction("rw", this.tables, async () => {
+      const header = await this.header();
+      if ((header.revision ?? 0) !== revision) throw new Error("数据已更新，请重新确认合并");
+      const before = await this.capture();
+      const key = Date.now() + "-" + crypto.randomUUID();
+      await this.recovery.put(before, "before-restore:" + key);
+      await this.recovery.put((studyEvents ? backupPayload(data, studyEvents) : data) as Snapshot | ReaderState, "import:" + key);
+      const existing = before.data;
+      const books = new Map(existing.customBooks.map(book => [book.id, book]));
+      for (const book of data.customBooks) {
+        if (books.has(book.id) && !same(book, books.get(book.id))) {
+          throw new Error("同一编号的词书内容不同，已停止合并，原数据未改动");
+        }
+      }
+      const additions = diffState(blankState(), data).filter(change => change.section !== "settings");
+      const merged = replay(structuredClone(existing), additions);
+      if (!header.version && !rows.some(row => Object.keys(existing[row]).length)) {
+        for (const name of preferences) Object.assign(merged, { [name]: data[name] });
+      }
+      merged.bookNavigation.positions = { ...data.bookNavigation.positions, ...existing.bookNavigation.positions };
+      merged.searchHistory = [...new Set([...existing.searchHistory, ...data.searchHistory])];
+      const changes = diffState(existing, merged);
+      const seen = new Set(before.studyEvents.map(event => event.id));
+      const events = (studyEvents ?? []).filter((event: StudyEvent) => !seen.has(event.id));
+      if (events.length) await this.studyEvents.bulkPut(events);
+      if (changes.length) await this.syncQueue.bulkAdd(changes as Pending[]);
+      header.revision = revision + 1;
+      await this.writeRows(changes, header);
+      await this.alignOrder(merged);
+      return this.readRows();
+    });
   }
 
   // A restore never passes through optimistic UI writes. On validation failure or
@@ -293,11 +341,21 @@ export class LearningDB extends Dexie {
       const state = replay(remote.state ? structuredClone(remote.state) : blankState(), compactNotes(pending), structuredClone(remote.meta));
       // The reader always starts with definitions hidden, independently of other devices.
       state.meaningsHidden = local.meaningsHidden;
+      if (header.version !== remote.version) header.revision = (header.revision ?? 0) + 1;
       header.version = remote.version;
       header.seedThrough = 0;
       await this.writeRows(diffState(local, state), header);
       await this.alignOrder(state);
       return state;
+    });
+  }
+
+  async cacheEvents(events: StudyEvent[], cursor: number) {
+    await this.transaction("rw", this.meta, this.history, async () => {
+      const header = await this.header();
+      await this.history.bulkPut(events);
+      header.historyThrough = Math.max(header.historyThrough ?? 0, cursor);
+      await this.meta.put(header, HEADER);
     });
   }
 

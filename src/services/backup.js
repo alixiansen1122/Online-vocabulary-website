@@ -83,7 +83,7 @@ export function downloadBackup(state, studyEvents) {
   URL.revokeObjectURL(url);
 }
 
-const eventSchema = z.looseObject({
+export const eventSchema = z.looseObject({
   id: z.string().min(1), wordId: z.string().min(1), type: z.enum(["word_viewed", "spelling_attempt"]),
   // Legacy event journals can have no timestamp. Keep these out of the calendar.
   occurredAt: z.number().int().positive().max(8640000000000000).optional(),

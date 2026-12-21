@@ -7,8 +7,6 @@ import { recordSpellingAttempt } from "../spellingRecords.js";
 import { noteHasContent } from "../notes.js";
 import { imageryHasContent } from "../imagery.js";
 import { normalizeSentenceRate } from "../core/readerSettings.js";
-import { downloadBackup, readBackupFile } from "../services/backup.js";
-import { buildWordBooks } from "../core/vocabulary.js";
 import { NOTE_TAB, DEFAULT_DETAIL_TAB, EXAMPLE_TAB } from "../features/vocabulary/tabs.js";
 import { useReaderState } from "../services/useReaderState.js";
 import { useWordBooks } from "../features/vocabulary/useWordBooks.js";
@@ -238,25 +236,16 @@ export function useReader(initialCurrentUser) {
     return book;
   }, [activeBook.id, selectedId, setDetailId, setPendingScrollId, setSearch, setStored]);
 
-  const exportData = useCallback(() => {
-    if (local) return local.exportBackup();
-    downloadBackup(stored);
-  }, [local, stored]);
+  const exportData = local.exportBackup;
 
-  const importData = useCallback(async (file) => {
-    const backupState = local ? await local.restore(file) : await readBackupFile(file, stored);
-    if (!backupState) return false;
-    const restoredBooks = buildWordBooks(backupState.favorites, backupState.customBooks, backupState.familyWords);
-    const restoredBook = restoredBooks.find((book) => book.id === backupState.activeBookId) || restoredBooks[0];
-    const restoredState = { ...backupState, activeBookId: restoredBook.id };
-
-    if (!local) await setStored(restoredState, { restore: true });
+  const importData = useCallback(async file => {
+    if (!await local.restore(file)) return false;
     setPendingScrollId(null);
     setDetailId(null);
     setSearch("");
     setPage("dashboard");
     return true;
-  }, [local, setDetailId, setPage, setPendingScrollId, setSearch, setStored, stored]);
+  }, [local, setDetailId, setPage, setPendingScrollId, setSearch]);
 
   return {
     page, setPage, setDetailId, setReviewScope, reviewScope, search, setSearch, pendingScrollId, clearPendingScroll,

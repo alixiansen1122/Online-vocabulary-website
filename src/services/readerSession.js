@@ -5,12 +5,12 @@ import { LearningDB } from "./database.ts";
 import { LocalWriter } from "./localWriter.ts";
 import { diffState } from "../core/changes.ts";
 import { eventBatch } from "./studyEvents.ts";
-import { syncState, syncEvents } from "./sync.ts";
+import { syncState, syncEvents, pullHistory } from "./sync.ts";
 
-export function readerSession({ owner, reader, localOnly = false, status, onStats, onReady }) {
-  const db = new LearningDB(owner, undefined, { localOnly });
+export function readerSession({ owner, reader, localOnly = false, status, onStats, onReady, transport = fetch, email }) {
+  const db = new LearningDB(owner, undefined, { localOnly, acceptUnowned: localOnly });
   let channel;
-  if (localOnly && typeof BroadcastChannel !== "undefined") {
+  if (typeof BroadcastChannel !== "undefined") {
     try { channel = new BroadcastChannel(db.name + ":changes"); } catch { /* reload on visibility instead */ }
   }
   let reloadTimer, snapshotDay = "", snapshotWarning = "";
@@ -24,11 +24,11 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
     channel?.postMessage("committed");
     if (refresh) reload();
   });
-  let started = false, closed = false, busy = false, pull = true, scheduled = false;
+  let connected = false, started = false, closed = false, busy = false, pull = true, scheduled = false;
   let timer, index = 0, failures = 0;
   const sessionId = crypto.randomUUID();
   const requests = new AbortController();
-  const request = (url, init) => fetch(url, { ...init, signal: requests.signal });
+  const request = (url, init) => transport(url, { ...init, signal: requests.signal });
 
   function report(error) {
     if (closed) return;
@@ -60,21 +60,21 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
       }
       await writer.drain();
       if (closed) return;
+      const today = chinaDateKey();
+      if (snapshotDay !== today) {
+        try {
+          if (await db.dailySnapshot(today)) snapshotDay = today;
+          snapshotWarning = "";
+        } catch {
+          snapshotWarning = "自动快照失败，请导出备份";
+        }
+      }
       if (localOnly) {
         if (pull) {
           pull = false;
           const state = await db.snapshot();
           hydrate({ ...state, meaningsHidden: reader.snapshot().meaningsHidden });
           if (!closed) onStats();
-        }
-        const today = chinaDateKey();
-        if (snapshotDay !== today) {
-          try {
-            if (await db.dailySnapshot(today)) snapshotDay = today;
-            snapshotWarning = "";
-          } catch {
-            snapshotWarning = "自动快照失败，请导出备份";
-          }
         }
         const conflicts = Object.keys(reader.snapshot().noteConflicts).length;
         if (!closed) status(snapshotWarning ? "error" : "saved", snapshotWarning ||
@@ -87,11 +87,20 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
       pull = false;
       await syncState(db, shouldRead, hydrate, request);
       if (closed) return;
+      connected = true;
       const count = await syncEvents(db, request);
-      if (count && !closed) onStats();
+      if (count || !shouldRead) channel?.postMessage("synced");
+      const downloaded = shouldRead ? await pullHistory(db, request) : 0;
+      if (closed) return;
+      if (count || downloaded || shouldRead) onStats();
       failures = 0;
       const conflicts = Object.keys(reader.snapshot().noteConflicts).length;
-      status("saved", conflicts ? "已同步，笔记冲突副本保留在导出备份中" : "所有学习数据已保存到云端");
+      if (await db.syncQueue.count() || await db.studyEvents.count()) {
+        schedule(0);
+        return;
+      }
+      if (closed) return;
+      status(snapshotWarning ? "error" : "saved", snapshotWarning || (conflicts ? "已同步，笔记冲突副本保留在导出备份中" : "所有学习数据已保存到云端"));
     } catch (error) {
       pull = true;
       report(error);
@@ -119,6 +128,7 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
     const token = Date.now() + "-" + sessionId + "-" + String(index++).padStart(9, "0");
     const saved = writer.enqueue({ token, changes, events, restore: options.restore });
     saved.catch(report);
+    if (!localOnly && started) status(navigator.onLine ? "syncing" : "offline", navigator.onLine ? "变更等待同步…" : "离线学习中，联网后自动同步");
     schedule();
     return saved;
   }
@@ -140,10 +150,14 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
   const local = {
     async stats(year) {
       await ready();
-      return localStats(await db.studyEvents.toArray(), reader.snapshot().viewed, year);
+      return localStats(await db.allEvents(), reader.snapshot().viewed, year);
     },
     async exportBackup() {
       await ready();
+      if (!localOnly) {
+        if (!connected || !navigator.onLine) throw new Error("请等待账号连接后再导出完整备份");
+        await pullHistory(db, request);
+      }
       const snapshot = await db.completeSnapshot();
       downloadBackup(snapshot.data, snapshot.studyEvents);
     },
@@ -158,6 +172,18 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
       const bundle = typeof source === "string"
         ? validateBackup(await db.loadPoint(source), current)
         : await readBackupBundle(source, current);
+      if (!localOnly) {
+        if (!connected) throw new Error("请等待账号首次同步成功后再合并");
+        if (!window.confirm("将备份合并到 " + (email || owner) + "？已有记录和导入原件会保留在本机恢复点。")) return null;
+        await ready();
+        const merged = await db.mergeBackup(bundle, revision);
+        hydrate(merged);
+        onStats();
+        status("syncing", "正在同步合并的记录…");
+        pull = true;
+        schedule(0);
+        return merged;
+      }
       const logMessage = bundle.studyEvents ? "含 " + bundle.studyEvents.length + " 条学习事件。" : "旧版备份将保留本机学习事件。";
       if (!window.confirm("恢复后将替换当前进度、笔记和词书。" + logMessage + "恢复前会保留本机快照。是否继续？")) return null;
       await ready();
@@ -179,7 +205,7 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
   document.addEventListener("visibilitychange", visible);
   flush();
   return {
-    local: localOnly ? local : null, retry: online, flush: () => flush(), migrateViews,
+    local, retry: online, flush: () => flush(), migrateViews,
     close() {
       closed = true;
       clearTimeout(timer);

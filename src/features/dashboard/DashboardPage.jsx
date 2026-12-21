@@ -252,7 +252,7 @@ export function DashboardPage({
                   ? "bg-amber-50 text-amber-600"
                   : "bg-emerald-50 text-emerald-600"
               }`}>
-                {local ? <HardDrive className="h-5 w-5" /> : syncStatus === "loading" || syncStatus === "syncing" ? (
+                {!local.cloud ? <HardDrive className="h-5 w-5" /> : syncStatus === "loading" || syncStatus === "syncing" ? (
                   <LoaderCircle className="h-5 w-5 animate-spin" />
                 ) : syncStatus === "offline" || syncStatus === "error" ? (
                   <CloudOff className="h-5 w-5" />
@@ -261,8 +261,8 @@ export function DashboardPage({
                 )}
               </span>
               <div className="min-w-0">
-                <h2 className="truncate text-base font-bold sm:text-lg">{local ? "本机学习" : currentUser?.displayName || "ChatGPT 用户"}</h2>
-                <p className="truncate text-xs font-semibold text-slate-400 sm:text-sm">{!local && currentUser?.email}</p>
+                <h2 className="truncate text-base font-bold sm:text-lg">{!local.cloud ? "本机学习" : currentUser?.displayName || "ChatGPT 用户"}</h2>
+                <p className="truncate text-xs font-semibold text-slate-400 sm:text-sm">{local.cloud && currentUser?.email}</p>
                 <p className={`mt-1 text-xs font-bold ${
                   syncStatus === "offline" || syncStatus === "error" ? "text-amber-600" : "text-emerald-600"
                 }`} aria-live="polite">
@@ -281,8 +281,18 @@ export function DashboardPage({
                   重试
                 </button>
               )}
-              {!local && <a
+              {local.cloud && <a
                 href={signOutPath}
+                onClick={event => {
+                  if (syncStatus !== "saved" && !window.confirm("还有记录可能未同步。请在同一浏览器重新登录此账号完成同步。确认退出？")) {
+                    event.preventDefault();
+                    return;
+                  }
+                  if (currentUser?.signOut) {
+                    event.preventDefault();
+                    currentUser.signOut();
+                  }
+                }}
                 className="inline-flex items-center gap-1.5 rounded-md bg-slate-950 px-3 py-2 text-xs font-bold text-white transition hover:bg-slate-800 sm:text-sm"
               >
                 <LogOut className="h-4 w-4" />
@@ -434,7 +444,7 @@ export function DashboardPage({
         </details>
         <details className="mb-4 rounded-lg border border-slate-100 bg-white shadow-sm">
           <summary className="cursor-pointer px-4 py-3.5 text-base font-bold sm:px-5">安装 App</summary>
-          <AppInstallCard installation={installation} localOnly={Boolean(local)} />
+          <AppInstallCard installation={installation} localOnly={!local.cloud} />
         </details>
         <div className="mt-3 rounded-lg bg-white p-4 shadow-sm sm:mt-4 sm:p-5">
           <h2 className="text-lg font-bold">{activeBook.id === FAVORITES_BOOK_ID ? "生词本" : "词条预览"}</h2>

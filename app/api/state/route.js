@@ -1,5 +1,5 @@
 import { getAppUser } from "../../app-auth.js";
-import { ensureDatabase, getBooksBucket, getD1 } from "../../../db/runtime.js";
+import { getBooksBucket, getD1 } from "../../../db/runtime.js";
 import { readState, writeState } from "./service.js";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +8,6 @@ async function withUser(action) {
   const user = await getAppUser();
   if (!user) return Response.json({ error: "请先使用 ChatGPT 登录" }, { status: 401 });
   try {
-    await ensureDatabase();
     return await action({ user, db: getD1(), bucket: getBooksBucket() });
   } catch {
     return Response.json({ error: "云端暂时不可用，本机数据已保留" }, { status: 503 });

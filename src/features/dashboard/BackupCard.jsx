@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Download, Upload } from "lucide-react";
 
 function pointLabel(key) {
+  if (key.startsWith("import:")) return "导入原件 · " + new Date(Number(key.split(":")[1].split("-")[0])).toLocaleString("zh-CN");
   if (key === "legacy") return "首次迁移前";
   if (key.startsWith("daily:")) return "自动快照 · " + key.slice(6);
   const timestamp = Number(key.split(":")[1]?.split("-")[0]);
@@ -43,7 +44,7 @@ export default function BackupCard({ local, onExportData, onImportData }) {
     run(async () => {
       if (!(await onImportData(source))) return "已取消恢复";
       if (local) await listPoints();
-      return "备份已恢复";
+      return local.cloud ? "已合并到本机，请等待云端同步完成" : "备份已恢复";
     });
   }
 
@@ -51,7 +52,7 @@ export default function BackupCard({ local, onExportData, onImportData }) {
     <section className="my-4 rounded-lg bg-white p-4 shadow-sm sm:p-5">
       <h2 className="text-lg font-bold">数据迁移与备份</h2>
       <p className="mt-1 text-sm leading-6 text-slate-500">
-        {local ? "进度、笔记、词书和学习记录保存在本机。换设备或清理网站数据前，请导出备份。" : "包含进度、拼写、收藏、笔记、设置和自定义词书。"}
+        {!local.cloud ? "进度、笔记、词书和学习记录保存在本机。换设备或清理网站数据前，请导出备份。" : "从旧站导出的 JSON 可合并到当前账号。保留已有记录，合并前自动创建本机恢复点。"}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" disabled={busy} onClick={() => run(async () => { await onExportData(); return "备份已导出"; })}
@@ -59,7 +60,7 @@ export default function BackupCard({ local, onExportData, onImportData }) {
           <Download className="h-4 w-4" />导出备份
         </button>
         <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md bg-orange-50 px-3 text-sm font-bold text-orange-700 focus-within:ring-2">
-          <Upload className="h-4 w-4" />导入备份
+          <Upload className="h-4 w-4" />{local.cloud ? "合并备份" : "导入备份"}
           <input type="file" accept=".json,application/json" className="sr-only" disabled={busy}
             onChange={event => {
               const file = event.target.files?.[0];
@@ -78,7 +79,7 @@ export default function BackupCard({ local, onExportData, onImportData }) {
             {points.map(key => <option key={key} value={key}>{pointLabel(key)}</option>)}
           </select>
           <button type="button" disabled={busy || !selected} onClick={() => restore(selected)}
-            className="min-h-11 rounded-md bg-orange-50 px-3 text-sm font-bold text-orange-700">恢复此快照</button>
+            className="min-h-11 rounded-md bg-orange-50 px-3 text-sm font-bold text-orange-700">{local.cloud ? "合并此快照" : "恢复此快照"}</button>
         </div> : <p className="mt-2 text-sm text-slate-500">暂无恢复点</p>}
         {persisted ? <p className="mt-3 text-sm text-slate-600">浏览器已启用持久存储</p> :
           <button type="button" disabled={busy} className="min-h-11 text-sm font-bold text-orange-700" onClick={() => run(async () => {
