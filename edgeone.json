@@ -1,5 +1,5 @@
 {
   "installCommand": "npm ci",
-  "buildCommand": "npm run build",
+  "buildCommand": "node scripts/build-edgeone.mjs",
   "outputDirectory": "./dist-tencent"
 }
