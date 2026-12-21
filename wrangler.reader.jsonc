@@ -16,7 +16,7 @@
     "database_id": "bbd28ae6-e380-4255-b52d-d32552356d09",
     "migrations_dir": "cloudflare/migrations"
   }],
-  "r2_buckets": [{ "binding": "BOOKS", "bucket_name": "ielts-vocab-sync-private" }],
+  "r2_buckets": [{ "binding": "BOOKS", "bucket_name": "ielts-vocab-sync" }],
   "ratelimits": [
     { "name": "AUTH_LIMIT", "namespace_id": "80231", "simple": { "limit": 10, "period": 60 } },
     { "name": "WRITE_LIMIT", "namespace_id": "80232", "simple": { "limit": 90, "period": 60 } }

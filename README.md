@@ -17,7 +17,7 @@
 
 ## 配置与发布
 
-- 在同一 Cloudflare 账号开通 [R2](https://developers.cloudflare.com/r2/get-started/)，创建私有标准存储桶 `ielts-vocab-sync-private`，不要开启公共访问。确保 D1 绑定指向新站专用库。复制部署到其他账号时要先更换配置中的库 ID、Worker 和桶名。
+- 在同一 Cloudflare 账号开通 [R2](https://developers.cloudflare.com/r2/get-started/)，创建私有标准存储桶 `ielts-vocab-sync`，不要开启公共访问。确保 D1 绑定指向新站专用库。复制部署到其他账号时要先更换配置中的库 ID、Worker 和桶名。
 - 在 [Turnstile](https://developers.cloudflare.com/turnstile/get-started/widget-management/dashboard/) 创建 Managed 组件，仅允许新站主机名，预先放行关闭。将 Sitekey 和 Secret key 分别保存到未跟踪的 `.dev.vars` 内的 `TURNSTILE_SITE_KEY` 和 `TURNSTILE_SECRET_KEY`。
 - 首次上线还需要一个独立随机的 `AUTH_SECRET`，用安全密码生成器生成至少 32 随机字节并妥善备份。三个值都通过 Worker secrets 注入。丢失或替换 AUTH_SECRET 会导致原有密码失效。不要把密钥放进仓库、前端构建变量或日志。
 - 生产构建使用 `npm run build`，输出 `dist-cloudflare`。在确认绑定和密钥后执行以下命令。首次发布时，`.dev.vars` 必须只包含上述三项完整配置。后续无密钥变更时省略 `--secrets-file .dev.vars`。
