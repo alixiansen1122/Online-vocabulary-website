@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import { chromium } from "playwright-core";
+import { BACKGROUND_PRESETS, DEFAULT_BACKGROUND_COLOR } from "../src/core/readerSettings.js";
 import { ALL_WORDS } from "../src/core/vocabulary.js";
 import { termKey } from "../src/wordFamilies.js";
 import memoryImages from "../src/data/memory-images.json" with { type: "json" };
@@ -13,6 +14,53 @@ const unillustrated = ALL_WORDS.find(word => /^[a-z]{12,}$/i.test(word.term) &&
 const dist = resolve("dist-spa");
 const origin = "http://127.0.0.1:58112";
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
+
+async function checkTheme(page, button, mobile) {
+  const click = name => button(name).click();
+  const background = selector => page.locator(selector).first().evaluate(el => getComputedStyle(el).backgroundColor);
+  const expectPaper = async (color, ...selectors) => {
+    await page.waitForFunction(value => document.querySelector('meta[name="theme-color"]').content === value, color);
+    const rgb = "rgb(" + color.slice(1).match(/../g).map(pair => parseInt(pair, 16)).join(", ") + ")";
+    for (const selector of selectors) assert.equal(await background(selector), rgb, selector + " " + color);
+  };
+  const surfaces = [".reader-word-list", ".reader-bottom-nav", "aside", ".reader-detail-tabs"];
+  await click("更改背景颜色");
+  const raised = new Set();
+  for (const { label, value } of BACKGROUND_PRESETS) {
+    await click(label);
+    await expectPaper(value, ...surfaces, ".theme-color-popover input[type=text]");
+    raised.add(await background(".theme-color-popover"));
+  }
+  assert.equal(raised.size, BACKGROUND_PRESETS.length);
+  const custom = "#2F213B";
+  await page.locator(".theme-color-popover input[type=text]").fill(custom);
+  await expectPaper(custom, ...surfaces);
+  await button("关闭背景颜色设置").click({ position: { x: 8, y: 8 } });
+  await page.reload();
+  await expectPaper(custom, "html", ...surfaces);
+  if (mobile) await click("单词详情");
+  const pane = mobile ? ".reader-detail-sheet" : "aside";
+  await expectPaper(custom, pane);
+  await click("切换日间模式");
+  await expectPaper(DEFAULT_BACKGROUND_COLOR, pane, ...surfaces);
+  await click("切换夜间模式");
+  await expectPaper(custom, pane, ...surfaces);
+  if (mobile) await click("关闭详情面板");
+  await click("跳转章节");
+  await expectPaper(custom, "#chapter-jump-menu");
+  await button("关闭章节菜单").click({ position: { x: 8, y: 8 } });
+  await click("搜索");
+  await expectPaper(custom, "main", "main header");
+  await click("返回词汇");
+  await click("统计");
+  await expectPaper(custom, ".field-stats", ".field-stats header");
+  await click("返回仪表盘");
+  await expectPaper(custom, ".field-dashboard", ".field-dashboard header");
+  await click("查看复习计划");
+  await expectPaper(custom, ".field-review", ".field-review header");
+  await click("返回仪表盘");
+  await click("返回词汇");
+}
 
 async function checkBookSwitch(page, button) {
   const click = name => button(name).click();
@@ -174,6 +222,7 @@ async function check(width, height) {
   assert.ok(await page.locator(".reader-word-row.bg-orange-50").evaluate(el => el.scrollWidth <= el.clientWidth));
   if (checkBooks) {
     if (mobile && await pane.isVisible()) await detail("关闭详情面板").click();
+    await checkTheme(page, button, mobile);
     await checkBookSwitch(page, button);
   }
   assert.deepEqual(errors, []);

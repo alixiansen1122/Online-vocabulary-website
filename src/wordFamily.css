@@ -22,7 +22,7 @@
 .family-term-button strong { font-family: var(--serif); font-size: 1.45rem; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
 .family-node { position: absolute; left: -1.8rem; top: .6rem; display: flex; width: 1.2rem; height: 1.2rem; align-items: center; justify-content: center; color: var(--muted); }
 .family-node svg { width: 1.25rem; height: 1.25rem; stroke-width: 2.5; }
-.family-node i { width: .4rem; height: .4rem; border-radius: 50%; background: #a0a0a0; }
+.family-node i { width: .4rem; height: .4rem; border-radius: 50%; background: var(--reader-faint); }
 .family-highlight { color: var(--family-orange); }
 .family-badge { border-radius: 3px; padding: .1rem .35rem; background: var(--tint); color: var(--muted); font-size: .8rem; white-space: nowrap; font-weight: 400; }
 .family-star { display: flex; flex: none; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; padding: .5rem; color: var(--muted); background: transparent; border: 0; border-radius: .5rem; }
@@ -40,7 +40,7 @@
 .family-phrase p { margin: 0; }
 .family-source { display: inline-block; margin-top: .45rem; font-size: .8rem; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 .family-root-group + .family-root-group { border-top: 1px solid var(--line); margin-top: .6rem; padding-top: 1.5rem; }
-.family-empty { color: #94a3b8; font-size: 1rem; line-height: 1.8; }
+.family-empty { color: var(--reader-faint); font-size: 1rem; line-height: 1.8; }
 @media (min-width: 640px) {
   .family-row { padding-left: 2.1rem; padding-bottom: 1.8rem; }
   .family-node { left: -2.1rem; }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { DEFAULT_BACKGROUND_COLOR, NIGHT_BACKGROUND_COLOR, readerThemeStyle } from "./core/readerSettings.js";
 import SpellingReviewPage from "./SpellingReviewPage.jsx";
@@ -33,6 +33,21 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
   const backgroundColor = temporaryColor ?? stored.backgroundColor;
   const themeStyle = readerThemeStyle(backgroundColor);
   const dark = themeStyle.colorScheme === "dark";
+  const paper = themeStyle["--reader-bg"];
+  useEffect(() => {
+    // Keep mobile browser chrome and overscroll in sync with temporary themes too.
+    const root = document.documentElement;
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const previousColor = meta?.content;
+    const previousBackground = root.style.backgroundColor;
+    root.style.backgroundColor = paper;
+    if (meta) meta.content = paper;
+    return () => {
+      root.style.backgroundColor = previousBackground;
+      if (meta && previousColor !== undefined) meta.content = previousColor;
+    };
+  }, [paper]);
+
   const readerTools = {
     dark,
     onToggleNight: () => setTemporaryColor(temporaryColor ? null : dark ? DEFAULT_BACKGROUND_COLOR : NIGHT_BACKGROUND_COLOR),

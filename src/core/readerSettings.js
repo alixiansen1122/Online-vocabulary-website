@@ -63,21 +63,36 @@ export function normalizeBackgroundColor(value) {
   return /^#[0-9A-F]{6}$/.test(color) ? color : DEFAULT_BACKGROUND_COLOR;
 }
 
+// Use linear sRGB so saturated custom colors get a legible foreground too.
+function relativeLuminance(hex) {
+  const [r, g, b] = [1, 3, 5].map(start => {
+    const c = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 export function readerThemeStyle(backgroundColor) {
   const color = normalizeBackgroundColor(backgroundColor);
-  const red = Number.parseInt(color.slice(1, 3), 16);
-  const green = Number.parseInt(color.slice(3, 5), 16);
-  const blue = Number.parseInt(color.slice(5, 7), 16);
-  const luminance = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
-  const dark = luminance < 0.48;
+  const lightness = relativeLuminance(color) + 0.05;
+  const dark = 1.05 / lightness > lightness / 0.05;
+  const readable = (foreground, fallback) => {
+    const ink = relativeLuminance(foreground) + 0.05;
+    return Math.max(lightness / ink, ink / lightness) >= 4.5 ? foreground : fallback;
+  };
+  const text = dark ? readable("#F4F2DE", "#FFFFFF") : readable("#1D3833", "#000000");
+  const muted = readable(dark ? "#AFC2B7" : "#596C63", text);
+  // On mid-tones, shade controls away from the text instead of reducing contrast.
+  const surfaceShade = muted === text ? (dark ? "#000000" : "#FFFFFF") : text;
   return {
     colorScheme: dark ? "dark" : "light",
     "--reader-bg": color,
-    "--reader-text": dark ? "#F4F2DE" : "#1D3833",
-    "--reader-muted": dark ? "#AFC2B7" : "#596C63",
-    "--reader-faint": dark ? "#ACC0B4" : "#627369",
-    "--reader-border": dark ? "#354941" : "#DEE3D8",
-    "--reader-raised": dark ? "#223834" : "#F2F3E9",
+    "--surface-shade": surfaceShade,
+    "--reader-text": text,
+    "--reader-muted": muted,
+    "--reader-faint": readable(dark ? "#ACC0B4" : "#627369", muted),
+    "--pine": readable(dark ? "#ACDBC4" : "#235C4E", text),
+    "--amber": readable(dark ? "#FFAD76" : "#A74721", text),
   };
 }
 

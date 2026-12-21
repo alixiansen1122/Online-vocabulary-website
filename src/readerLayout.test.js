@@ -31,6 +31,19 @@ test("the day and night palettes keep all previous presets and custom HEX colors
   assert.equal(readerThemeStyle("#abcde0")["--reader-bg"], "#ABCDE0");
 });
 
+test("custom colors use readable foregrounds across the light/dark boundary", () => {
+  assert.equal(readerThemeStyle("#FF0000").colorScheme, "light");
+  assert.equal(readerThemeStyle("#0000FF").colorScheme, "dark");
+  for (const [background, ink] of [["#757575", "#FFFFFF"], ["#777777", "#000000"]]) {
+    const style = readerThemeStyle(background);
+    for (const key of ["--reader-text", "--reader-muted", "--reader-faint", "--pine", "--amber"]) {
+      assert.equal(style[key], ink);
+    }
+    assert.notEqual(style["--surface-shade"], ink);
+  }
+  assert.deepEqual(readerThemeStyle("invalid"), readerThemeStyle(DEFAULT_BACKGROUND_COLOR));
+});
+
 test("each memory image entry points to an existing original", () => {
   const images = JSON.parse(readFileSync(new URL("./data/memory-images.json", import.meta.url), "utf8"));
   assert.ok(Object.keys(images).length >= 88);
