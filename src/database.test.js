@@ -6,8 +6,8 @@ import { LocalWriter } from "./services/localWriter.ts";
 import { STORAGE_KEY, CLOUD_DIRTY_KEY, readBackupFile } from "./services/backup.js";
 import { diffState, emptyMeta } from "./core/changes.ts";
 
-function fixture(t, data = {}) {
-  const db = new LearningDB("test", crypto.randomUUID());
+function fixture(t, data = {}, options = {}) {
+  const db = new LearningDB("test", crypto.randomUUID(), options);
   t.after(() => db.delete());
   const kv = new Map(Object.entries(data));
   const storage = {
@@ -139,4 +139,21 @@ test("legacy snapshots never resurrect favorites removed by a newer device", asy
   const state = await db.rebase({ state: cloud, version: 3, meta: { writers: { other: 2 }, favorites: { z: 100 } } });
   assert.deepEqual(state.favorites, ["a"]);
   assert.deepEqual((await db.recovery.get("legacy")).favorites, ["z", "a"]);
+});
+
+test("standalone mode retains legacy data and new edits without accumulating cloud uploads", async t => {
+  const { db, storage } = fixture(t, {
+    [STORAGE_KEY]: raw, [LEGACY_EVENTS]: JSON.stringify([event]),
+  }, { localOnly: true });
+  const writer = new LocalWriter(db, storage);
+  const before = await writer.start();
+  const after = { ...before, favorites: [...before.favorites, "new"] };
+  await writer.enqueue({ token: "local-edit", changes: diffState(before, after), events: [{ ...event, id: "spell-2" }] });
+  db.close();
+  await db.open();
+  assert.deepEqual(await db.initialize(storage), after);
+  assert.equal(await db.syncQueue.count(), 0);
+  assert.equal(await db.studyEvents.count(), 2);
+  assert.deepEqual(await db.recovery.get("legacy"), before);
+  assert.equal(storage.getItem(STORAGE_KEY), raw);
 });

@@ -22,10 +22,12 @@ export class LearningDB extends Dexie {
   declare recovery: Table<ReaderState, string>;
   declare receipts: Table<number, string>;
   declare owner: string;
+  private readonly localOnly: boolean;
 
-  constructor(owner: string, name = "vocabulary-v2:" + encodeURIComponent(owner)) {
+  constructor(owner: string, name = "vocabulary-v2:" + encodeURIComponent(owner), { localOnly = false } = {}) {
     super(name);
     this.owner = owner;
+    this.localOnly = localOnly;
     this.version(1).stores({
       ...Object.fromEntries([...rows, "settings"].map(name => [name, "id,order"])),
       meta: "", syncQueue: "++seq", studyEvents: "id", recovery: "", receipts: "",
@@ -107,7 +109,7 @@ export class LearningDB extends Dexie {
       const changes = diffState(blankState(), state, 0);
       if (raw) await this.recovery.put(state, "legacy");
       if (events.length) await this.studyEvents.bulkPut(events);
-      if (changes.length) {
+      if (!this.localOnly && changes.length) {
         const last = await this.syncQueue.bulkAdd(changes as Pending[]);
         if (storage.getItem(CLOUD_DIRTY_KEY) !== "1") header.seedThrough = last;
       }
@@ -131,7 +133,7 @@ export class LearningDB extends Dexie {
       if (edit.restore) await this.recovery.put(await this.readRows(), "before-restore:" + edit.token);
       await this.writeRows(edit.changes, header);
       if (edit.events.length) await this.studyEvents.bulkPut(edit.events);
-      if (edit.changes.length) await this.syncQueue.bulkAdd(edit.changes as Pending[]);
+      if (!this.localOnly && edit.changes.length) await this.syncQueue.bulkAdd(edit.changes as Pending[]);
       await this.receipts.put(Date.now(), edit.token);
     });
   }

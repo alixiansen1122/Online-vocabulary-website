@@ -27,7 +27,9 @@ async function currentUser() {
   }
 }
 
-const user = await currentUser();
+const user = import.meta.env.VITE_STANDALONE === true
+  ? { userId: "portable", displayName: "本机用户", email: "", localOnly: true }
+  : await currentUser();
 if (user !== false) {
   createRoot(document.getElementById('root')).render(
     <StrictMode>

@@ -20,6 +20,17 @@ npm.cmd run preview
 
 构建产物位于 `dist/`。
 
+## Cloudflare 独立站
+
+[ielts-vocab-reader](https://ielts-vocab-reader.alixiansen1122.workers.dev/) 使用 `wrangler.standalone.jsonc` 和 `dist-spa/`。在仓库根目录运行以下命令来构建和检查，预检不会切换线上流量。
+
+```powershell
+npm.cmd run build:standalone
+npx.cmd wrangler versions upload --config wrangler.standalone.jsonc --keep-vars --dry-run
+```
+
+这个 Worker 只绑定 ASSETS，提供网页和例句。学习数据保存在使用该网址的浏览器中，首次升级会校验旧版 localStorage 记录并写入 IndexedDB，保留旧数据。独立站不提供跨设备云同步。换设备、换浏览器或清理网站数据前，请在仪表盘导出 JSON 备份。下文关于账号和云端的说明适用于绑定 D1 与 R2 的版本。
+
 ## 性能测试
 
 [第六阶段性能对比](docs/phase6-performance.md)包含冷启动、搜索、辅助资料和导入的测量方法与结果。使用已安装的 Chrome 运行 `npm.cmd run benchmark` 测试受限环境，运行 `npm.cmd run benchmark -- --native` 测试本机原速。测试使用独立的模拟账号。

@@ -4,8 +4,8 @@ import { diffState } from "../core/changes.ts";
 import { eventBatch } from "./studyEvents.ts";
 import { syncState, syncEvents } from "./sync.ts";
 
-export function readerSession({ owner, reader, status, onStats, onReady }) {
-  const db = new LearningDB(owner);
+export function readerSession({ owner, reader, localOnly = false, status, onStats, onReady }) {
+  const db = new LearningDB(owner, undefined, { localOnly });
   const writer = new LocalWriter(db, window.localStorage);
   let started = false, closed = false, busy = false, pull = true, scheduled = false;
   let timer, index = 0, failures = 0;
@@ -15,8 +15,8 @@ export function readerSession({ owner, reader, status, onStats, onReady }) {
 
   function report(error) {
     if (closed) return;
-    if (!navigator.onLine) status("offline", "当前离线，恢复网络后会自动同步");
-    else status("error", error.message || "同步失败，请重试");
+    if (!localOnly && !navigator.onLine) status("offline", "当前离线，恢复网络后会自动同步");
+    else status("error", error.message || (localOnly ? "本机保存失败，请重试" : "同步失败，请重试"));
   }
 
   function schedule(delay = 900) {
@@ -41,6 +41,11 @@ export function readerSession({ owner, reader, status, onStats, onReady }) {
         started = true;
       }
       await writer.drain();
+      if (closed) return;
+      if (localOnly) {
+        status("saved", "学习数据已保存在本机浏览器");
+        return;
+      }
       if (!navigator.onLine) throw new Error("当前离线");
       status("syncing", "正在同步到云端…");
       const shouldRead = pull;
@@ -55,7 +60,7 @@ export function readerSession({ owner, reader, status, onStats, onReady }) {
     } catch (error) {
       pull = true;
       report(error);
-      if (!closed && navigator.onLine) schedule(Math.min(60_000, 2000 * 2 ** failures++));
+      if (!closed && !localOnly && navigator.onLine) schedule(Math.min(60_000, 2000 * 2 ** failures++));
     } finally {
       if (started && !closed) onReady();
       busy = false;
@@ -91,7 +96,7 @@ export function readerSession({ owner, reader, status, onStats, onReady }) {
   const offline = () => report(new Error("当前离线"));
   const visible = () => { if (document.visibilityState === "visible") online(); };
   window.addEventListener("online", online);
-  window.addEventListener("offline", offline);
+  if (!localOnly) window.addEventListener("offline", offline);
   document.addEventListener("visibilitychange", visible);
   flush();
   return {

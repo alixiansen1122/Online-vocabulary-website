@@ -10,19 +10,20 @@ export function useReaderState(accountUser) {
   const stored = useMemo(() => ({ ...slices.settings, ...slices.learning }), [slices]);
   const [cloudReady, setReady] = useState(false);
   const [statsRevision, setRevision] = useState(0);
-  const [sync, setSync] = useState({ syncStatus: "loading", syncMessage: "正在读取云端数据…" });
+  const localOnly = accountUser?.localOnly === true;
+  const [sync, setSync] = useState({ syncStatus: "loading", syncMessage: localOnly ? "正在读取本机数据…" : "正在读取云端数据…" });
   const session = useRef(null);
   const owner = accountUser?.userId || "portable";
 
   useEffect(() => {
     session.current = readerSession({
-      owner, reader,
+      owner, reader, localOnly,
       status: (syncStatus, syncMessage) => setSync({ syncStatus, syncMessage }),
       onStats: () => setRevision(value => value + 1),
       onReady: () => setReady(true),
     });
     return () => session.current.close();
-  }, [reader, owner]);
+  }, [reader, owner, localOnly]);
 
   const flushCloudState = useCallback(() => session.current?.retry(), []);
   const flushStudyEvents = useCallback(() => session.current?.flush(), []);
