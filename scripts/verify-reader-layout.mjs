@@ -14,6 +14,59 @@ const dist = resolve("dist-spa");
 const origin = "http://127.0.0.1:58112";
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
 
+async function checkBookSwitch(page, button) {
+  const click = name => button(name).click();
+  const selected = page.locator(".reader-word-row.bg-orange-50 .reader-term");
+  async function expectWord(book, word) {
+    await page.getByRole("heading", { name: book, exact: true }).waitFor();
+    await selected.filter({ hasText: word }).waitFor();
+    assert.equal(await selected.textContent(), word);
+    await page.waitForFunction(() => {
+      const row = document.querySelector(".reader-word-row.bg-orange-50 .reader-term")?.getBoundingClientRect();
+      const list = document.querySelector(".reader-word-scroll").getBoundingClientRect();
+      return row && row.y >= list.y && row.bottom <= list.bottom;
+    });
+  }
+  async function search(term) {
+    await click("搜索");
+    const input = page.locator("main input");
+    await input.fill(term);
+    await page.getByRole("option").getByText(term, { exact: true }).first().click();
+  }
+
+  const main = await page.locator("main h1").textContent();
+  await search("photosynthesis");
+  await expectWord(main, "photosynthesis");
+  await page.keyboard.press("]");
+  await page.getByRole("heading", { name: "生词本", exact: true }).waitFor();
+  await page.keyboard.press("]");
+  await expectWord(main, "photosynthesis");
+
+  await click("仪表盘");
+  await page.getByText("学习设置", { exact: true }).click();
+  await page.getByLabel("快捷切换的目标词书").selectOption("practice");
+  const shortcut = page.getByRole("button", { name: /快速切换词书/ });
+  await shortcut.click();
+  await shortcut.press("8");
+  await click("返回词汇");
+  await page.keyboard.press("]");
+  await expectWord(main, "photosynthesis");
+  await page.keyboard.press("8");
+  await expectWord("测试词书", "sample0");
+  await search("sample91");
+  await expectWord("测试词书", "sample91");
+  await page.keyboard.press("8");
+  await expectWord(main, "photosynthesis");
+  await page.reload();
+  await expectWord(main, "photosynthesis");
+  await page.keyboard.press("8");
+  await expectWord("测试词书", "sample91");
+  await page.reload();
+  await expectWord("测试词书", "sample91");
+  await click("切换到" + main);
+  await expectWord(main, "photosynthesis");
+}
+
 async function check(width, height) {
   const mobile = width < 1024;
   const page = await browser.newPage({
@@ -40,6 +93,14 @@ async function check(width, height) {
   const button = (name, scope = page) => scope.getByRole("button", { name, exact: true }).first();
   // Headless Chrome may lack a system speech engine.
   await page.addLocatorHandler(button("关闭提示"), locator => locator.click(), { noWaitAfter: true });
+  const checkBooks = width === 1365 || width === 390;
+  if (checkBooks) {
+    await page.addInitScript(() => {
+      const words = Array.from({ length: 100 }, (_, i) => ({ id: "custom-" + i, term: "sample" + i }));
+      const customBooks = [{ id: "practice", title: "测试词书", chapters: [{ id: "chapter", words }] }];
+      localStorage.setItem("offline_vocab_reader_v1", JSON.stringify({ customBooks }));
+    });
+  }
   await page.goto(origin);
   await page.locator(".reader-word-row").getByText("hydrosphere", { exact: true }).click();
   const pane = mobile ? page.getByRole("dialog", { name: "单词详情" }) : page.locator("aside");
@@ -111,6 +172,10 @@ async function check(width, height) {
   }
   assert.ok(await pane.locator(".reader-detail-scroll").evaluate(el => el.scrollWidth <= el.clientWidth));
   assert.ok(await page.locator(".reader-word-row.bg-orange-50").evaluate(el => el.scrollWidth <= el.clientWidth));
+  if (checkBooks) {
+    if (mobile && await pane.isVisible()) await detail("关闭详情面板").click();
+    await checkBookSwitch(page, button);
+  }
   assert.deepEqual(errors, []);
   await page.context().close();
   console.log("Reader checks passed", width, height);

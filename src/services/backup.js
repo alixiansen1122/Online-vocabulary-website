@@ -29,6 +29,7 @@ export function defaultState() {
     accent: "us",
     sentenceRate: DEFAULT_SENTENCE_RATE,
     activeBookId: MAIN_BOOK_ID,
+    bookNavigation: { targetId: "favorites", returnId: MAIN_BOOK_ID, positions: {} },
     searchHistory: [],
     shortcutKeys: { ...DEFAULT_SHORTCUT_KEYS },
   };
@@ -56,6 +57,7 @@ export function normalizeBackupState(value) {
     accent: VOICE_OPTIONS[value.accent] ? value.accent : defaults.accent,
     sentenceRate: normalizeSentenceRate(value.sentenceRate),
     activeBookId: typeof value.activeBookId === "string" ? value.activeBookId : defaults.activeBookId,
+    bookNavigation: navigationSchema.safeParse(value.bookNavigation).data ?? defaults.bookNavigation,
     shortcutKeys: normalizeShortcutKeys(value.shortcutKeys),
   };
 }
@@ -96,7 +98,8 @@ export function validateBackup(parsed, fallback = {}) {
   const fields = Object.keys(defaultState());
   if (!isRecord(parsed.data) || !fields.some(key => Object.hasOwn(parsed.data, key))) throw new Error("备份数据不完整");
   if (parsed.version === 2) {
-    if (fields.some(key => !Object.hasOwn(parsed.data, key))) throw new Error("备份缺少学习数据");
+    // Existing v2 backups predate the optional per-book reading positions.
+    if (fields.some(key => key !== "bookNavigation" && !Object.hasOwn(parsed.data, key))) throw new Error("备份缺少学习数据");
     const events = parsed.studyEvents;
     if (!Array.isArray(events) || events.some(e => !eventSchema.safeParse(e).success) ||
         new Set(events.map(e => e.id)).size !== events.length) throw new Error("学习事件不完整或重复");
@@ -138,6 +141,9 @@ export async function readBackupFile(file, fallback = {}) {
 }
 
 const validId = z.string().min(1).refine(id => !["__proto__", "constructor", "prototype"].includes(id));
+const navigationSchema = z.object({
+  targetId: validId, returnId: validId, positions: z.record(validId, validId),
+});
 const keyed = z.record(validId, z.unknown());
 const word = z.looseObject({ id: validId, term: z.string() });
 const book = z.looseObject({
@@ -150,6 +156,7 @@ const schema = z.looseObject({
   noteConflicts: z.record(validId, z.array(z.object({ format: z.literal("rich-text"), content: z.object({ type: z.literal("doc") }) }))).optional(),
   customBooks: z.array(book).optional(), familyWords: z.array(word).optional(),
   searchHistory: z.array(z.string()).optional(),
+  bookNavigation: navigationSchema.optional(),
 });
 
 // A migration must fail closed if the old normalizers would silently drop a row.

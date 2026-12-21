@@ -4,7 +4,7 @@ import { DEFAULT_SHORTCUT_KEYS, canonicalShortcutKey, normalizeShortcutKey, norm
 import { DEFAULT_DETAIL_TAB, EXAMPLE_TAB, DETAIL_TABS } from "./tabs.js";
 import { examplesForPlayback } from "./examples.js";
 
-export function useReaderShortcuts({ stored, setStored, setDetailTab, selectedWord, page, moveWordSelection, toggleFavorite, toggleMemoryImage }) {
+export function useReaderShortcuts({ stored, setStored, setDetailTab, selectedWord, page, moveWordSelection, toggleFavorite, toggleMemoryImage, switchBook }) {
   const shortcutKeys = useMemo(() => normalizeShortcutKeys(stored.shortcutKeys), [stored.shortcutKeys]);
 
   const examplePlaybackRef = useRef({ wordId: null, index: -1, examples: [] });
@@ -88,6 +88,7 @@ export function useReaderShortcuts({ stored, setStored, setDetailTab, selectedWo
       const key = canonicalShortcutKey(event.key);
       if (/^[a-z]$/i.test(key) && (isSpellingInput || document.querySelector(".field-practice:not([hidden]) [data-spelling-active='true']"))) return;
       const actionId = Object.entries(shortcutKeys).find(([, shortcutKey]) => shortcutKey === key)?.[0];
+      if (actionId === "switchBook" && (isSpellingInput || document.querySelector(".theme-color-popover"))) return;
       if (!actionId || (actionId === "memoryImage" && (!toggleMemoryImage || isSpellingInput))) return;
 
       event.preventDefault();
@@ -96,6 +97,7 @@ export function useReaderShortcuts({ stored, setStored, setDetailTab, selectedWo
       else if (actionId === "next") moveWordSelection(1);
       else if (actionId === "tabPrevious") moveDetailTab(-1);
       else if (actionId === "tabNext") moveDetailTab(1);
+      else if (actionId === "switchBook" && !event.repeat) switchBook();
       else if (actionId === "spellingMode" && !event.repeat) toggleSpellingMode();
       else if (actionId === "favorite" && !event.repeat && selectedWord?.id) toggleFavorite(selectedWord.id);
       else if (actionId === "meaning" && !event.repeat) toggleMeanings();
@@ -107,7 +109,7 @@ export function useReaderShortcuts({ stored, setStored, setDetailTab, selectedWo
 
     window.addEventListener("keydown", handleKeyboardShortcut, true);
     return () => window.removeEventListener("keydown", handleKeyboardShortcut, true);
-  }, [moveDetailTab, moveWordSelection, page, playExampleShortcut, selectedWord?.id, shortcutKeys, toggleFavorite, toggleMeanings, toggleMemoryImage, toggleSpellingMode]);
+  }, [moveDetailTab, moveWordSelection, page, playExampleShortcut, selectedWord?.id, shortcutKeys, switchBook, toggleFavorite, toggleMeanings, toggleMemoryImage, toggleSpellingMode]);
 
   return { shortcutKeys, changeShortcut, resetShortcuts, toggleMeanings, toggleSpellingMode, playExampleAtIndex };
 }

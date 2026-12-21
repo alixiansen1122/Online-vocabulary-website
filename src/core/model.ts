@@ -23,6 +23,7 @@ export interface Settings {
   accent: "uk" | "us";
   sentenceRate: number;
   activeBookId: string;
+  bookNavigation: { targetId: string; returnId: string; positions: Record<string, string> };
   searchHistory: string[];
   shortcutKeys: Record<string, string>;
 }

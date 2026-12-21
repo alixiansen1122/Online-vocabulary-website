@@ -21,6 +21,7 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
     page, setPage, setDetailId, setReviewScope, reviewScope, search, setSearch, pendingScrollId, clearPendingScroll,
     local, stored, setStored, installation, accountUser, syncStatus, syncMessage, flushCloudState, statsRevision, flushStudyEvents,
     wordBooks, wordById, activeBook, selectedWord, detailWord, listIndexes, selectedWordIndex, favoriteSet, detailTab, setDetailTab,
+    quickBook, nextBook, setQuickBook, switchBook,
     memoryImage, shortcutKeys, changeShortcut, resetShortcuts, changeSentenceRate, changeBook, importBook, exportData, importData, recordAttempt,
     addSearchHistory, removeSearchHistory, clearSearchHistory, openWordFromDashboard, openWordFromSearch,
     moveWordSelection, detailIndex, selectWord, toggleFavorite, toggleFamilyFavorite, toggleMeanings, toggleAccent, toggleWordPosition, openDetail,
@@ -62,6 +63,9 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
               onBack={() => setPage("words")}
               onOpenWord={openWordFromDashboard}
               onChangeBook={changeBook}
+              quickBook={quickBook}
+              nextBook={nextBook}
+              onChangeQuickBook={setQuickBook}
               onImportBook={importBook}
               onExportData={exportData}
               onImportData={importData}
@@ -95,6 +99,9 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
             />
           ) : (
             <WordListPage
+              key={activeBook.id}
+              nextBook={nextBook}
+              onSwitchBook={switchBook}
               listIndexes={listIndexes}
               onOpenFavorites={() => changeBook("favorites")}
               book={activeBook}
@@ -156,7 +163,7 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
               <button type="button" disabled={!selectedWordIndex} onClick={() => moveWordSelection(-1)}>
                 <ArrowLeft size={17} />上一词
               </button>
-              <ShortcutHint keys={shortcutKeys} memoryImage={memoryImage} />
+              <ShortcutHint keys={shortcutKeys} memoryImage={memoryImage} nextBook={nextBook} onSwitchBook={switchBook} />
               <button type="button" disabled={!selectedWord || selectedWordIndex >= activeBook.words.length - 1} onClick={() => moveWordSelection(1)}>
                 下一词<ArrowRight size={17} />
               </button>

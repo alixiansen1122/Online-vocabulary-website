@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { Star, BarChart3, BookOpen, CalendarDays, Eye, EyeOff, Palette, Search } from "lucide-react";
+import { ArrowLeftRight, Star, BarChart3, BookOpen, CalendarDays, Eye, EyeOff, Palette, Search } from "lucide-react";
 import { BACKGROUND_PRESETS, normalizeBackgroundColor, readerThemeStyle, VOICE_OPTIONS } from "../../core/readerSettings.js";
 import { IconButton } from "../../shared/IconButton.jsx";
 import { chapterLabel, FAVORITES_BOOK_ID } from "../../core/vocabulary.js";
@@ -11,6 +11,8 @@ export function WordListPage({
   book,
   listIndexes,
   onOpenFavorites,
+  nextBook,
+  onSwitchBook,
   selectedId,
   favorites,
   meaningsHidden,
@@ -71,15 +73,17 @@ export function WordListPage({
     return true;
   };
 
+  // On mount, book change or initial hydration, bring an off-screen bookmark
+  // into the virtualized window. Manual clicks keep their scroll position.
   useEffect(() => {
-    if (!pendingScrollId) return undefined;
-    const index = listIndexes.byWordId.get(pendingScrollId);
+    const index = listIndexes.byWordId.get(pendingScrollId || selectedId);
+    if (index === undefined && !pendingScrollId) return;
     const frame = requestAnimationFrame(() => {
-      if (index !== undefined) rowVirtualizer.scrollToIndex(index, { align: "center" });
-      onPendingScrollHandled();
+      if (index !== undefined) rowVirtualizer.scrollToIndex(index, { align: pendingScrollId ? "center" : "auto" });
+      if (pendingScrollId) onPendingScrollHandled();
     });
     return () => cancelAnimationFrame(frame);
-  }, [listIndexes, onPendingScrollHandled, pendingScrollId, rowVirtualizer]);
+  }, [listIndexes, onPendingScrollHandled, pendingScrollId, rowVirtualizer, selectedId]);
 
   const jumpToChapter = (chapterId) => {
     setChapterPickerOpen(false);
@@ -100,6 +104,9 @@ export function WordListPage({
           </button>
           <h1 className="min-w-0 truncate" title={book.title}>{book.title}</h1>
           <span>{book.total.toLocaleString()} 词</span>
+          <button type="button" className="grid shrink-0 place-items-center lg:hidden" aria-label={`切换到${nextBook.title}`} title={`切换到「${nextBook.title}」`} onClick={onSwitchBook}>
+            <ArrowLeftRight size={18} />
+          </button>
         </div>
         <button type="button" aria-label="搜索" className="field-search" onClick={onOpenSearch}>
           <Search size={16} /> 搜索单词或释义

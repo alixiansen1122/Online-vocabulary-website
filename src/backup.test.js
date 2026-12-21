@@ -56,9 +56,11 @@ test("memory image shortcut defaults, remapping and old shortcut collisions", as
   assert.equal(defaults.memoryImage, "=");
   const oldKeys = { ...defaults, favorite: "=", next: "]" };
   delete oldKeys.memoryImage;
+  delete oldKeys.switchBook; // Neither action existed in this legacy key map.
   const legacy = normalizeShortcutKeys(oldKeys);
   for (const [action, key] of Object.entries(oldKeys)) assert.equal(legacy[action], key);
   assert.equal(new Set(Object.values(legacy)).size, Object.keys(legacy).length);
+  assert.notEqual(legacy.switchBook, oldKeys.next);
   assert.equal(normalizeShortcutKeys({ memoryImage: "Escape" }).memoryImage, "=");
   const data = { shortcutKeys: { ...legacy, memoryImage: "8" } };
   const file = new Blob([JSON.stringify({ format: "word-memory-web-backup", version: 1, data })]);

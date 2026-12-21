@@ -5,7 +5,7 @@ import { mergeSpellingRecords } from "../spellingRecords.js";
 
 export const rows = ["favorites", "viewed", "notes", "noteConflicts", "imageries", "spellingRecords", "familyWords", "customBooks"] as const;
 export const preferences = ["showWordPosition", "meaningsHidden", "spellingSeparated", "backgroundColor", "accent",
-  "sentenceRate", "activeBookId", "searchHistory", "shortcutKeys"] as const satisfies readonly (keyof Settings)[];
+  "sentenceRate", "activeBookId", "bookNavigation", "searchHistory", "shortcutKeys"] as const satisfies readonly (keyof Settings)[];
 export type Row = typeof rows[number];
 const safeKey = z.string().min(1).max(512).refine(key => !["__proto__", "constructor", "prototype"].includes(key));
 const attempt = z.object({ input: z.string().max(200), correct: z.boolean(), firstTry: z.boolean(), review: z.boolean() });

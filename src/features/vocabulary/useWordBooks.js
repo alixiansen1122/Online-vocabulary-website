@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { buildListIndexes } from "./listIndexes.js";
 import { buildStudyBooks, buildWordBooks } from "../../core/vocabulary.js";
 
-export function useWordBooks(stored, selectedId, detailId) {
+export function useWordBooks(stored, detailId) {
 
   const studyBooks = useMemo(() => buildStudyBooks(stored.customBooks), [stored.customBooks]);
   const wordBooks = useMemo(() => buildWordBooks(stored.favorites, stored.customBooks, stored.familyWords, studyBooks), [studyBooks, stored.favorites, stored.customBooks, stored.familyWords]);
@@ -30,6 +30,7 @@ export function useWordBooks(stored, selectedId, detailId) {
     () => new Map(activeBook.words.map((word, index) => [word.id, index])),
     [activeBook.words],
   );
+  const selectedId = stored.bookNavigation.positions[activeBook.id];
   const effectiveSelectedId = activeWordIndexById.has(selectedId) ? selectedId : activeBook.words[0]?.id;
   const selectedWordIndex = activeWordIndexById.get(effectiveSelectedId);
   const selectedWord = selectedWordIndex === undefined ? undefined : activeBook.words[selectedWordIndex];

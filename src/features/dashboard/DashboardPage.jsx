@@ -18,6 +18,9 @@ export function DashboardPage({
   onBack,
   onOpenWord,
   onChangeBook,
+  quickBook,
+  nextBook,
+  onChangeQuickBook,
   onImportBook,
   onExportData,
   onImportData,
@@ -291,6 +294,27 @@ export function DashboardPage({
         <BackupCard local={local} onExportData={onExportData} onImportData={onImportData} />
         <details className="mb-4 rounded-lg border border-slate-100 bg-white shadow-sm">
           <summary className="cursor-pointer px-4 py-3.5 text-base font-bold sm:px-5">学习设置</summary>
+          <div className="border-t border-slate-100 p-4 sm:p-5">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
+                <BookOpen className="h-5 w-5" />
+              </span>
+              <label htmlFor="quick-book" className="text-base font-bold sm:text-lg">快捷切换的目标词书</label>
+              <kbd className="ml-auto rounded border border-slate-200 bg-slate-50 px-2 py-1 text-sm">{shortcutKeyLabel(shortcutKeys.switchBook)}</kbd>
+            </div>
+            <select
+              id="quick-book"
+              value={quickBook.id}
+              onChange={event => onChangeQuickBook(event.target.value)}
+              className="mt-3 w-full truncate rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
+              aria-describedby="quick-book-help"
+            >
+              {wordBooks.map(book => <option key={book.id} value={book.id}>{book.title}（{book.words.length} 词）</option>)}
+            </select>
+            <p id="quick-book-help" className="mt-2 break-words text-sm leading-6 text-slate-500">
+              在词汇页按 <kbd className="rounded border border-slate-200 bg-slate-50 px-1.5">{shortcutKeyLabel(shortcutKeys.switchBook)}</kbd> 切到「{nextBook.title}」，再按一次返回。每本词书都会记住上次选中的单词。
+            </p>
+          </div>
           <button
             type="button"
             role="switch"

@@ -22,12 +22,14 @@ export const DEFAULT_SHORTCUT_KEYS = Object.freeze({
   exampleNext: ">",
   exampleRepeat: "?",
   memoryImage: "=",
+  switchBook: "]",
 });
 export const SHORTCUT_ACTIONS = [
   { id: "previous", label: "上一个单词", description: "向上切换" },
   { id: "next", label: "下一个单词", description: "向下切换" },
   { id: "tabPrevious", label: "上一个扩展页", description: "向左切换例句、派生等页面" },
   { id: "tabNext", label: "下一个扩展页", description: "向右切换例句、派生等页面" },
+  { id: "switchBook", label: "快速切换词书", description: "在当前词书与指定词书之间往返，保留各自的位置" },
   { id: "spellingMode", label: "切换拼写分隔", description: "同步切换单词标题和拼写区的音节分隔" },
   { id: "favorite", label: "收藏 / 取消收藏", description: "切换当前单词收藏状态" },
   { id: "meaning", label: "显示 / 隐藏释义", description: "切换当前单词中文意思" },
@@ -42,6 +44,7 @@ export function canonicalShortcutKey(value) {
   const key = String(value || "");
   if (key === "Spacebar") return " ";
   if (key === "-") return "_";
+  if (key === "】") return "]";
   if (key === "《") return "<";
   if (key === "》") return ">";
   if (key === "？") return "?";
@@ -113,6 +116,7 @@ export function normalizeShortcutKeys(value) {
     exampleNext: normalizeShortcutKey(source.exampleNext, DEFAULT_SHORTCUT_KEYS.exampleNext),
     exampleRepeat: normalizeShortcutKey(source.exampleRepeat, DEFAULT_SHORTCUT_KEYS.exampleRepeat),
     memoryImage: normalizeShortcutKey(source.memoryImage, DEFAULT_SHORTCUT_KEYS.memoryImage),
+    switchBook: normalizeShortcutKey(source.switchBook, DEFAULT_SHORTCUT_KEYS.switchBook),
   };
   const fallbackKeys = {
     meaning: [DEFAULT_SHORTCUT_KEYS.meaning, "="],
@@ -125,8 +129,9 @@ export function normalizeShortcutKeys(value) {
     examplePrevious: [DEFAULT_SHORTCUT_KEYS.examplePrevious, "{"],
     exampleNext: [DEFAULT_SHORTCUT_KEYS.exampleNext, "}"],
     exampleRepeat: [DEFAULT_SHORTCUT_KEYS.exampleRepeat, ";"],
-    // Resolve the new action last so existing custom shortcuts always take priority.
+    // Resolve newer actions last so existing custom shortcuts take priority.
     memoryImage: [DEFAULT_SHORTCUT_KEYS.memoryImage, "]", "[", ";", "1", "2", "3", "4", "5", "6", "7"],
+    switchBook: [DEFAULT_SHORTCUT_KEYS.switchBook, "[", ";", "1", "2", "3", "4", "5", "6", "7", "8", "9"],
   };
   const usedKeys = new Set();
   for (const actionId of Object.keys(fallbackKeys)) {

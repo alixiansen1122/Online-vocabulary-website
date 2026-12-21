@@ -8,10 +8,11 @@ import { noteHasContent } from "../notes.js";
 import { imageryHasContent } from "../imagery.js";
 import { normalizeSentenceRate } from "../core/readerSettings.js";
 import { downloadBackup, readBackupFile } from "../services/backup.js";
-import { ALL_WORDS, buildWordBooks } from "../core/vocabulary.js";
+import { buildWordBooks } from "../core/vocabulary.js";
 import { NOTE_TAB, DEFAULT_DETAIL_TAB, EXAMPLE_TAB } from "../features/vocabulary/tabs.js";
 import { useReaderState } from "../services/useReaderState.js";
 import { useWordBooks } from "../features/vocabulary/useWordBooks.js";
+import { leaveBook, rememberWord, switchDestination } from "../features/vocabulary/bookNavigation.js";
 import { useMemoryImage } from "../features/vocabulary/useMemoryImage.js";
 import { useReaderShortcuts } from "../features/vocabulary/useReaderShortcuts.js";
 
@@ -21,11 +22,28 @@ export function useReader(initialCurrentUser) {
   const { local, stored, setStored, cloudReady, accountUser, syncStatus, syncMessage, flushCloudState, flushStudyEvents, statsRevision, migrateViews } = useReaderState(initialCurrentUser);
 
   const {
-    selectedId, setSelectedId, detailId, setDetailId, detailTab, setDetailTab, search, setSearch,
+    detailId, setDetailId, detailTab, setDetailTab, search, setSearch,
     page, setPage, reviewScope, setReviewScope, pendingScrollId, setPendingScrollId,
-  } = useReaderUI(ALL_WORDS[0].id, DEFAULT_DETAIL_TAB);
+  } = useReaderUI(DEFAULT_DETAIL_TAB);
 
-  const { wordBooks, activeBook, wordById, wordBookById, activeWordIndexById, selectedWord, detailWord, favoriteSet, listIndexes, selectedWordIndex } = useWordBooks(stored, selectedId, detailId);
+  const { wordBooks, activeBook, wordById, wordBookById, activeWordIndexById, selectedWord, detailWord, favoriteSet, listIndexes, selectedWordIndex } = useWordBooks(stored, detailId);
+  const selectedId = selectedWord?.id;
+  const { target: quickBook, next: nextBook } = switchDestination(wordBooks, activeBook.id, stored.bookNavigation);
+  const setQuickBook = useCallback(targetId => {
+    setStored(current => ({ ...current, bookNavigation: { ...current.bookNavigation, targetId } }));
+  }, [setStored]);
+
+  const changeBook = useCallback((id) => {
+    if (id === activeBook.id || !wordBooks.some(book => book.id === id)) return;
+    if (document.querySelector("[data-imagery-editor]") && !window.confirm("联想内容尚未保存，确定放弃修改并切换词书？")) return;
+    setStored(current => leaveBook(current, activeBook.id, selectedId, id));
+    setSearch("");
+    setDetailId(null);
+    setDetailTab(DEFAULT_DETAIL_TAB);
+    setPendingScrollId(null);
+  }, [activeBook.id, selectedId, setDetailId, setDetailTab, setPendingScrollId, setSearch, setStored, wordBooks]);
+
+  const switchBook = useCallback(() => changeBook(nextBook.id), [changeBook, nextBook.id]);
 
   const toggleWordPosition = useCallback(() => {
     setStored((current) => ({ ...current, showWordPosition: !current.showWordPosition }));
@@ -76,30 +94,30 @@ export function useReader(initialCurrentUser) {
 
   const markViewed = useCallback((id) => {
     setStored((current) => {
-      if (current.viewed[id]) return current;
-      return { ...current, viewed: { ...current.viewed, [id]: Date.now() } };
-    }, { events: [viewEvent(id)] });
-  }, [setStored, viewEvent]);
-
-  const selectWord = useCallback((id, speechMode = "immediate") => {
-    if (id !== selectedWord?.id) setDetailTab(current => current === EXAMPLE_TAB ? DEFAULT_DETAIL_TAB : current);
-    setSelectedId(id);
-    setStored((current) => {
+      const bookNavigation = activeWordIndexById.has(id)
+        ? rememberWord(current.bookNavigation, activeBook.id, id)
+        : current.bookNavigation;
+      const meaningsHidden = id !== selectedId || current.meaningsHidden;
       const alreadyViewed = Boolean(current.viewed[id]);
-      const meaningsHidden = id !== selectedWord?.id || current.meaningsHidden;
-      if (meaningsHidden === current.meaningsHidden && alreadyViewed) return current;
+      if (bookNavigation === current.bookNavigation && meaningsHidden === current.meaningsHidden && alreadyViewed) return current;
       return {
         ...current,
+        bookNavigation,
         meaningsHidden,
         viewed: alreadyViewed ? current.viewed : { ...current.viewed, [id]: Date.now() },
       };
     }, { events: [viewEvent(id)] });
+  }, [activeBook.id, activeWordIndexById, selectedId, setStored, viewEvent]);
+
+  const selectWord = useCallback((id, speechMode = "immediate") => {
+    if (id !== selectedId) setDetailTab(current => current === EXAMPLE_TAB ? DEFAULT_DETAIL_TAB : current);
+    markViewed(id);
     const word = wordById.get(id);
     if (word) {
       if (speechMode === "navigation") speakNavigationWord(word.term, stored.accent);
       else speakWord(word.term, stored.accent);
     }
-  }, [selectedWord?.id, setDetailTab, setSelectedId, setStored, stored.accent, viewEvent, wordById]);
+  }, [markViewed, selectedId, setDetailTab, stored.accent, wordById]);
 
   const moveWordSelection = useCallback((direction) => {
     if (page !== "words" || activeBook.words.length === 0) return;
@@ -137,25 +155,22 @@ export function useReader(initialCurrentUser) {
 
   const memoryImage = useMemoryImage(detailWord || selectedWord, stored.meaningsHidden);
   const { shortcutKeys, changeShortcut, resetShortcuts, toggleMeanings, playExampleAtIndex } = useReaderShortcuts({
-    stored, setStored, setDetailTab, selectedWord, page, moveWordSelection, toggleFavorite, toggleMemoryImage: memoryImage.toggle,
+    stored, setStored, setDetailTab, selectedWord, page, moveWordSelection, toggleFavorite, toggleMemoryImage: memoryImage.toggle, switchBook,
   });
 
   const openDetail = useCallback((id) => {
-    setSelectedId(id);
     setDetailId(window.matchMedia("(min-width: 1024px)").matches ? null : id);
     setDetailTab(noteHasContent(stored.notes?.[id]) ? NOTE_TAB : DEFAULT_DETAIL_TAB);
-    if (id !== selectedWord?.id) setStored((current) => (current.meaningsHidden ? current : { ...current, meaningsHidden: true }));
     markViewed(id);
-  }, [markViewed, selectedWord?.id, setDetailId, setDetailTab, setSelectedId, setStored, stored.notes]);
+  }, [markViewed, setDetailId, setDetailTab, stored.notes]);
 
   const openWordFromDashboard = useCallback((id) => {
     setPage("words");
-    setSelectedId(id);
     setPendingScrollId(id);
     const word = wordById.get(id);
     if (word) speakWord(word.term, stored.accent);
     openDetail(id);
-  }, [openDetail, setPage, setPendingScrollId, setSelectedId, stored.accent, wordById]);
+  }, [openDetail, setPage, setPendingScrollId, stored.accent, wordById]);
 
   const openWordFromSearch = useCallback((id) => {
     setPage("words");
@@ -210,28 +225,18 @@ export function useReader(initialCurrentUser) {
     });
   }, [setStored]);
 
-  const changeBook = useCallback((bookId) => {
-    const nextBook = wordBooks.find((book) => book.id === bookId) || wordBooks[0];
-    setStored((current) => ({ ...current, activeBookId: nextBook.id, meaningsHidden: true }));
-    setSearch("");
-    setSelectedId(nextBook.words[0]?.id || "");
-    setDetailId(null);
-  }, [setDetailId, setSearch, setSelectedId, setStored, wordBooks]);
-
   const importBook = useCallback(async (file) => {
     const { importWordBookFromFile } = await import("../importWordBook");
     const book = await importWordBookFromFile(file);
     await setStored((current) => ({
-      ...current,
+      ...leaveBook(current, activeBook.id, selectedId, book.id),
       customBooks: [...(current.customBooks || []).filter((item) => item.id !== book.id), book],
-      activeBookId: book.id,
-      meaningsHidden: true,
     }));
     setSearch("");
-    setSelectedId(book.chapters[0]?.words[0]?.id || "");
+    setPendingScrollId(null);
     setDetailId(null);
     return book;
-  }, [setDetailId, setSearch, setSelectedId, setStored]);
+  }, [activeBook.id, selectedId, setDetailId, setPendingScrollId, setSearch, setStored]);
 
   const exportData = useCallback(() => {
     if (local) return local.exportBackup();
@@ -246,17 +251,18 @@ export function useReader(initialCurrentUser) {
     const restoredState = { ...backupState, activeBookId: restoredBook.id };
 
     if (!local) await setStored(restoredState, { restore: true });
-    setSelectedId(restoredBook.words[0]?.id || "");
+    setPendingScrollId(null);
     setDetailId(null);
     setSearch("");
     setPage("dashboard");
     return true;
-  }, [local, setDetailId, setPage, setSearch, setSelectedId, setStored, stored]);
+  }, [local, setDetailId, setPage, setPendingScrollId, setSearch, setStored, stored]);
 
   return {
     page, setPage, setDetailId, setReviewScope, reviewScope, search, setSearch, pendingScrollId, clearPendingScroll,
     local, stored, setStored, installation, accountUser, syncStatus, syncMessage, flushCloudState, statsRevision, flushStudyEvents,
     wordBooks, wordById, activeBook, selectedWord, detailWord, listIndexes, selectedWordIndex, favoriteSet, detailTab, setDetailTab,
+    quickBook, nextBook, setQuickBook, switchBook,
     memoryImage, shortcutKeys, changeShortcut, resetShortcuts, changeSentenceRate, changeBook, importBook, exportData, importData, recordAttempt,
     addSearchHistory, removeSearchHistory, clearSearchHistory, openWordFromDashboard, openWordFromSearch,
     moveWordSelection, detailIndex: activeWordIndexById.get(detailId) ?? -1,
