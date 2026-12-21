@@ -14,12 +14,12 @@ import { DashboardPage } from "./features/dashboard/DashboardPage.jsx";
 import { SearchPage } from "./features/search/SearchPage.jsx";
 import { useReader } from "./app/useReader.js";
 
-type Props = { currentUser?: { userId: string; email: string; displayName: string; localOnly?: boolean } | null; signOutPath?: string };
+type Props = { currentUser?: { userId: string; email: string; displayName: string; localOnly?: boolean; cloudflare?: boolean } | null; signOutPath?: string };
 
 export default function App({ currentUser: initialCurrentUser = null, signOutPath = "/signout-with-chatgpt?return_to=%2F" }: Props) {
   const {
     page, setPage, setDetailId, setReviewScope, reviewScope, search, setSearch, pendingScrollId, clearPendingScroll,
-    local, stored, setStored, installation, accountUser, syncStatus, syncMessage, flushCloudState, statsRevision, flushStudyEvents,
+    cloudReady, hintPreference, local, stored, setStored, installation, accountUser, syncStatus, syncMessage, flushCloudState, statsRevision, flushStudyEvents,
     wordBooks, wordById, activeBook, selectedWord, detailWord, listIndexes, selectedWordIndex, favoriteSet, detailTab, setDetailTab,
     quickBook, nextBook, setQuickBook, switchBook,
     memoryImage, shortcutKeys, changeShortcut, resetShortcuts, changeSentenceRate, changeBook, importBook, exportData, importData, recordAttempt,
@@ -30,7 +30,9 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
 
   // Quick day/night switching leaves the saved preset or custom HEX untouched.
   const [temporaryColor, setTemporaryColor] = useState<string | null>(null);
-  const backgroundColor = temporaryColor ?? stored.backgroundColor;
+  const cloud = initialCurrentUser?.cloudflare;
+  const opposite = readerThemeStyle(stored.backgroundColor).colorScheme === "dark" ? DEFAULT_BACKGROUND_COLOR : NIGHT_BACKGROUND_COLOR;
+  const backgroundColor = (cloud ? stored.quickTheme && opposite : temporaryColor) || stored.backgroundColor;
   const themeStyle = readerThemeStyle(backgroundColor);
   const dark = themeStyle.colorScheme === "dark";
   const paper = themeStyle["--reader-bg"];
@@ -50,9 +52,11 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
 
   const readerTools = {
     dark,
-    onToggleNight: () => setTemporaryColor(temporaryColor ? null : dark ? DEFAULT_BACKGROUND_COLOR : NIGHT_BACKGROUND_COLOR),
+    onToggleNight: () => cloud ? setStored((current: import("./core/model.ts").ReaderState) => ({ ...current, quickTheme: !current.quickTheme })) : setTemporaryColor(temporaryColor ? null : dark ? DEFAULT_BACKGROUND_COLOR : NIGHT_BACKGROUND_COLOR),
     position: stored.showWordPosition ? listIndexes.items[listIndexes.byWordId.get(selectedWord?.id)]?.position : null,
   };
+
+  if (cloud && !cloudReady) return <div className="account-loading">{syncMessage}</div>;
 
   if (page === "stats") {
     return <div className="reader-theme" data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}><StudyStatsPage localStats={local?.stats} viewed={stored.viewed} spellingRecords={stored.spellingRecords} wordById={wordById} onOpenWord={openWordFromDashboard} onBack={() => setPage("dashboard")} statsRevision={statsRevision} /></div>;
@@ -134,7 +138,7 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
               backgroundColor={backgroundColor}
               onBackgroundColorChange={(backgroundColor: string) => {
                 setTemporaryColor(null);
-                setStored((current: import("./core/model.ts").ReaderState) => ({ ...current, backgroundColor }));
+                setStored((current: import("./core/model.ts").ReaderState) => ({ ...current, backgroundColor, quickTheme: false }));
               }}
               onOpenSearch={() => setPage("search")}
               onOpenStats={() => { setDetailId(null); setPage("stats"); flushStudyEvents(); }}
@@ -178,7 +182,7 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
               <button type="button" disabled={!selectedWordIndex} onClick={() => moveWordSelection(-1)}>
                 <ArrowLeft size={17} />上一词
               </button>
-              <ShortcutHint keys={shortcutKeys} memoryImage={memoryImage} nextBook={nextBook} onSwitchBook={switchBook} />
+              <ShortcutHint preference={hintPreference} keys={shortcutKeys} memoryImage={memoryImage} nextBook={nextBook} onSwitchBook={switchBook} />
               <button type="button" disabled={!selectedWord || selectedWordIndex >= activeBook.words.length - 1} onClick={() => moveWordSelection(1)}>
                 下一词<ArrowRight size={17} />
               </button>

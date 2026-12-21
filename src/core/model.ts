@@ -20,6 +20,9 @@ export interface Settings {
   meaningsHidden: boolean;
   spellingSeparated: boolean;
   backgroundColor: string;
+  quickTheme: boolean;
+  expandMemoryImages: boolean;
+  hideShortcutHints: boolean;
   accent: "uk" | "us";
   sentenceRate: number;
   activeBookId: string;

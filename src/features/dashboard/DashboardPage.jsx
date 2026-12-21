@@ -1,3 +1,4 @@
+import { Usage } from "../../cloudflare/Usage.jsx";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, BookOpen, CalendarDays, HardDrive, Cloud, CloudOff, FileUp, Image as ImageIcon, Keyboard, LoaderCircle, LogOut, RefreshCw, RotateCcw, Star, Volume2 } from "lucide-react";
@@ -261,7 +262,7 @@ export function DashboardPage({
                 )}
               </span>
               <div className="min-w-0">
-                <h2 className="truncate text-base font-bold sm:text-lg">{!local.cloud ? "本机学习" : currentUser?.displayName || "ChatGPT 用户"}</h2>
+                <h2 className="truncate text-base font-bold sm:text-lg">{!local.cloud ? "本机学习" : currentUser?.displayName || "学习账号"}</h2>
                 <p className="truncate text-xs font-semibold text-slate-400 sm:text-sm">{local.cloud && currentUser?.email}</p>
                 <p className={`mt-1 text-xs font-bold ${
                   syncStatus === "offline" || syncStatus === "error" ? "text-amber-600" : "text-emerald-600"
@@ -281,17 +282,16 @@ export function DashboardPage({
                   重试
                 </button>
               )}
+              {currentUser?.showLogin && <button type="button" onClick={currentUser.showLogin} className="rounded-md bg-slate-950 px-3 py-2 text-sm font-bold text-white">账号登录</button>}
               {local.cloud && <a
                 href={signOutPath}
-                onClick={event => {
-                  if (syncStatus !== "saved" && !window.confirm("还有记录可能未同步。请在同一浏览器重新登录此账号完成同步。确认退出？")) {
-                    event.preventDefault();
-                    return;
-                  }
-                  if (currentUser?.signOut) {
-                    event.preventDefault();
-                    currentUser.signOut();
-                  }
+                onClick={async event => {
+                  if (!currentUser?.signOut) return;
+                  event.preventDefault();
+                  try {
+                    if (!await local.finish() && !window.confirm("还有记录未同步。请在同一浏览器重新登录此账号继续同步。确认退出？")) return;
+                    await currentUser.signOut();
+                  } catch (error) { window.alert("退出未完成，请重试。" + error.message); }
                 }}
                 className="inline-flex items-center gap-1.5 rounded-md bg-slate-950 px-3 py-2 text-xs font-bold text-white transition hover:bg-slate-800 sm:text-sm"
               >
@@ -301,6 +301,7 @@ export function DashboardPage({
             </div>
           </div>
         </div>
+        {currentUser?.admin && <Usage />}
         <BackupCard local={local} onExportData={onExportData} onImportData={onImportData} />
         <details className="mb-4 rounded-lg border border-slate-100 bg-white shadow-sm">
           <summary className="cursor-pointer px-4 py-3.5 text-base font-bold sm:px-5">学习设置</summary>

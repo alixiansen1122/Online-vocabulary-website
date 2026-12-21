@@ -16,7 +16,7 @@ export function useReaderState(accountUser) {
   const owner = accountUser?.userId || "portable";
 
   const transport = accountUser?.transport;
-  const email = accountUser?.email;
+  const email = accountUser?.email || accountUser?.displayName;
   useEffect(() => {
     session.current = readerSession({
       owner, reader, localOnly, transport, email,
@@ -34,6 +34,7 @@ export function useReaderState(accountUser) {
   }, []);
   const local = useMemo(() => ({
     cloud: !localOnly,
+    finish: () => invoke("finish"),
     stats: year => invoke("stats", year),
     points: () => invoke("points"),
     restore: source => invoke("restore", source),

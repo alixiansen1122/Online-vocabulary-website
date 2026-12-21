@@ -2,8 +2,9 @@ import { Keyboard, X } from "lucide-react";
 import { shortcutKeyLabel } from "../../core/readerSettings.js";
 import { useDisplayFlag } from "../../shared/useDisplayFlag.js";
 
-export function ShortcutHint({ keys, memoryImage, nextBook, onSwitchBook }) {
-  const [hidden, toggle] = useDisplayFlag("hide-shortcuts");
+export function ShortcutHint({ keys, memoryImage, nextBook, onSwitchBook, preference }) {
+  const localFlag = useDisplayFlag("hide-shortcuts");
+  const [hidden, toggle] = preference ?? localFlag;
   const imageLabel = memoryImage.expanded ? "收起记忆图" : "展开记忆图";
   const imageHint = !memoryImage.entry ? "当前单词没有记忆图" : !memoryImage.toggle ? "显示释义后可切换记忆图" : imageLabel;
   const key = action => <kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-sans font-bold">{shortcutKeyLabel(keys[action])}</kbd>;

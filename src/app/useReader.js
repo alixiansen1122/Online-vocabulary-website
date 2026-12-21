@@ -1,5 +1,5 @@
 import { useReaderUI } from "../stores/uiStore.ts";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { speakNavigationWord, speakWord } from "../offlineTts.js";
 import { useAppInstall } from "../appInstall.js";
 import { normalizeFamilyWords, termKey } from "../wordFamilies.js";
@@ -26,6 +26,15 @@ export function useReader(initialCurrentUser) {
 
   const { wordBooks, activeBook, wordById, wordBookById, activeWordIndexById, selectedWord, detailWord, favoriteSet, listIndexes, selectedWordIndex } = useWordBooks(stored, detailId);
   const selectedId = selectedWord?.id;
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (!cloudReady || !accountUser?.cloudflare || resumed.current) return;
+    resumed.current = true;
+    if (!selectedId || stored.bookNavigation.positions[activeBook.id] !== selectedId) return;
+    setPendingScrollId(selectedId);
+    if (!window.matchMedia("(min-width: 1024px)").matches) setDetailId(selectedId);
+  }, [cloudReady, accountUser, activeBook.id, selectedId, stored.bookNavigation, setDetailId, setPendingScrollId]);
+
   const { target: quickBook, next: nextBook } = switchDestination(wordBooks, activeBook.id, stored.bookNavigation);
   const setQuickBook = useCallback(targetId => {
     setStored(current => ({ ...current, bookNavigation: { ...current.bookNavigation, targetId } }));
@@ -92,20 +101,19 @@ export function useReader(initialCurrentUser) {
 
   const markViewed = useCallback((id) => {
     setStored((current) => {
-      const bookNavigation = activeWordIndexById.has(id)
-        ? rememberWord(current.bookNavigation, activeBook.id, id)
-        : current.bookNavigation;
+      const activeBookId = activeWordIndexById.has(id) ? activeBook.id : wordBookById.get(id)?.id ?? current.activeBookId;
+      const bookNavigation = rememberWord(current.bookNavigation, activeBookId, id);
       const meaningsHidden = id !== selectedId || current.meaningsHidden;
       const alreadyViewed = Boolean(current.viewed[id]);
-      if (bookNavigation === current.bookNavigation && meaningsHidden === current.meaningsHidden && alreadyViewed) return current;
+      if (activeBookId === current.activeBookId && bookNavigation === current.bookNavigation && meaningsHidden === current.meaningsHidden && alreadyViewed) return current;
       return {
         ...current,
-        bookNavigation,
+        activeBookId, bookNavigation,
         meaningsHidden,
         viewed: alreadyViewed ? current.viewed : { ...current.viewed, [id]: Date.now() },
       };
     }, { events: [viewEvent(id)] });
-  }, [activeBook.id, activeWordIndexById, selectedId, setStored, viewEvent]);
+  }, [activeBook.id, activeWordIndexById, selectedId, setStored, viewEvent, wordBookById]);
 
   const selectWord = useCallback((id, speechMode = "immediate") => {
     if (id !== selectedId) setDetailTab(current => current === EXAMPLE_TAB ? DEFAULT_DETAIL_TAB : current);
@@ -151,7 +159,10 @@ export function useReader(initialCurrentUser) {
     });
   }, [setStored, wordById]);
 
-  const memoryImage = useMemoryImage(detailWord || selectedWord, stored.meaningsHidden);
+  const flag = key => accountUser?.cloudflare
+    ? [stored[key], () => setStored(current => ({ ...current, [key]: !current[key] }))]
+    : null;
+  const memoryImage = useMemoryImage(detailWord || selectedWord, stored.meaningsHidden, flag("expandMemoryImages"));
   const { shortcutKeys, changeShortcut, resetShortcuts, toggleMeanings, playExampleAtIndex } = useReaderShortcuts({
     stored, setStored, setDetailTab, selectedWord, page, moveWordSelection, toggleFavorite, toggleMemoryImage: memoryImage.toggle, switchBook,
   });
@@ -249,7 +260,7 @@ export function useReader(initialCurrentUser) {
 
   return {
     page, setPage, setDetailId, setReviewScope, reviewScope, search, setSearch, pendingScrollId, clearPendingScroll,
-    local, stored, setStored, installation, accountUser, syncStatus, syncMessage, flushCloudState, statsRevision, flushStudyEvents,
+    cloudReady, hintPreference: flag("hideShortcutHints"), local, stored, setStored, installation, accountUser, syncStatus, syncMessage, flushCloudState, statsRevision, flushStudyEvents,
     wordBooks, wordById, activeBook, selectedWord, detailWord, listIndexes, selectedWordIndex, favoriteSet, detailTab, setDetailTab,
     quickBook, nextBook, setQuickBook, switchBook,
     memoryImage, shortcutKeys, changeShortcut, resetShortcuts, changeSentenceRate, changeBook, importBook, exportData, importData, recordAttempt,

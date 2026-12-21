@@ -1,0 +1,22 @@
+.account-entry,.account-loading {
+  --paper:#fffdf7; --pine:#205445;
+  min-height:100dvh; display:grid; place-items:center; color:#183932;
+  background:radial-gradient(ellipse at 82% 10%,#f6e8ce,transparent 52%),#f1f3e8;
+  padding:clamp(12px,4vw,48px);
+}
+.account-entry section {width:min(100%,438px); min-width:0; padding:clamp(18px,5vw,40px); border:1px solid #dde2d4; border-radius:24px; background:var(--paper); box-shadow:0 22px 60px #31544110}
+.account-entry .account-mark,.account-entry button {display:flex; align-items:center; gap:10px; font-weight:700; color:var(--pine)}
+.account-entry .account-mark {font-size:17px}
+.account-entry h1 {margin:24px 0 8px; font:700 32px/1.25 Georgia,"Songti SC",serif}
+.account-entry p {font-size:14px; color:#526c62; line-height:1.7}
+.account-entry form {display:grid; gap:15px; margin-top:22px}
+.account-entry label {font-size:14px; font-weight:600}
+.account-entry input {display:block; width:100%; font:400 16px/1.6 system-ui; padding:10px 14px; margin-top:6px; background:#f6f6ed; border:1px solid #dbe1d7; border-radius:10px}
+.account-entry :focus-visible {outline:2px solid #be602c; outline-offset:2px}
+.account-entry button {cursor:pointer; min-height:42px}
+.account-entry button:disabled {opacity:.55; cursor:wait}
+.account-entry .account-submit {justify-content:center; background:var(--pine); color:white; border-radius:12px; min-height:48px}
+.account-entry .account-options {margin-top:12px; display:flex; justify-content:space-between; font-size:14px}
+.account-entry [role=alert] {color:#a73b16}
+.account-entry form,.account-entry {grid-template-columns:minmax(0,1fr)}
+.account-entry form>div {min-height:45px}

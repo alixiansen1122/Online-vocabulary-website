@@ -2,7 +2,7 @@ import { z } from "zod";
 import { checkedState } from "../../../src/services/backup.js";
 import { changeSchema, emptyMeta, replay } from "../../../src/core/changes.ts";
 
-const MAX_STATE = 4 * 1024 * 1024;
+const MAX_STATE = 1_900_000;
 const MAX_BOOK = 12 * 1024 * 1024;
 const bytes = text => new TextEncoder().encode(text).byteLength;
 const batch = z.object({
@@ -16,13 +16,6 @@ function parseRow(row) {
   // Never turn a corrupt snapshot into an empty state that could overwrite the original.
   const { _sync, ...raw } = row ? JSON.parse(row.state_json) : {};
   return { state: checkedState(raw, { resume: true }), meta: _sync ?? emptyMeta() };
-}
-
-function profile(db, user) {
-  return db.prepare(`INSERT INTO profiles (user_id, email, display_name) VALUES (?, ?, ?)
-    ON CONFLICT(user_id) DO UPDATE SET email = excluded.email,
-    display_name = excluded.display_name, updated_at = CURRENT_TIMESTAMP`)
-    .bind(user.userId, user.email.toLowerCase(), user.displayName);
 }
 
 async function snapshot(db, user) {
@@ -46,7 +39,6 @@ export async function readState({ db, bucket, user }) {
       return book;
     }));
     if (books.length && !row) throw new Error("缺少云端版本");
-    await profile(db, user).run();
     return json({
       protocol: 2, owner: user.userId, hasState: Boolean(row), state: row ? state : null,
       version: row?.version ?? 0, updatedAt: row?.updated_at ?? null, meta,
@@ -133,7 +125,6 @@ export async function writeState({ db, bucket, user }, payload) {
       ON CONFLICT(user_id) DO UPDATE SET state_json = excluded.state_json, version = excluded.version,
       updated_at = CURRENT_TIMESTAMP WHERE user_states.version = ?`)
       .bind(user.userId, body, nextVersion, payload.version),
-    profile(db, user),
   ];
   const won = "EXISTS (SELECT 1 FROM user_states WHERE user_id = ? AND json_extract(state_json, '$._sync.token') = ?)";
   for (const [id, book] of updates) {

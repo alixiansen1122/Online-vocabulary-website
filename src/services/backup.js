@@ -26,6 +26,7 @@ export function defaultState() {
     meaningsHidden: true,
     spellingSeparated: true,
     backgroundColor: DEFAULT_BACKGROUND_COLOR,
+    quickTheme: false, expandMemoryImages: true, hideShortcutHints: false,
     accent: "us",
     sentenceRate: DEFAULT_SENTENCE_RATE,
     activeBookId: MAIN_BOOK_ID,
@@ -54,6 +55,9 @@ export function normalizeBackupState(value) {
     showWordPosition: value.showWordPosition !== false,
     spellingSeparated: value.spellingSeparated !== false,
     backgroundColor: normalizeBackgroundColor(value.backgroundColor),
+    quickTheme: value.quickTheme === true,
+    expandMemoryImages: value.expandMemoryImages !== false,
+    hideShortcutHints: value.hideShortcutHints === true,
     accent: VOICE_OPTIONS[value.accent] ? value.accent : defaults.accent,
     sentenceRate: normalizeSentenceRate(value.sentenceRate),
     activeBookId: typeof value.activeBookId === "string" ? value.activeBookId : defaults.activeBookId,
@@ -99,7 +103,7 @@ export function validateBackup(parsed, fallback = {}) {
   if (!isRecord(parsed.data) || !fields.some(key => Object.hasOwn(parsed.data, key))) throw new Error("备份数据不完整");
   if (parsed.version === 2) {
     // Existing v2 backups predate the optional per-book reading positions.
-    if (fields.some(key => key !== "bookNavigation" && !Object.hasOwn(parsed.data, key))) throw new Error("备份缺少学习数据");
+    if (fields.some(key => !["bookNavigation", "quickTheme", "expandMemoryImages", "hideShortcutHints"].includes(key) && !Object.hasOwn(parsed.data, key))) throw new Error("备份缺少学习数据");
     const events = parsed.studyEvents;
     if (!Array.isArray(events) || events.some(e => !eventSchema.safeParse(e).success) ||
         new Set(events.map(e => e.id)).size !== events.length) throw new Error("学习事件不完整或重复");
