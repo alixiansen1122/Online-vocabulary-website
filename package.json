@@ -4,10 +4,11 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vinext dev",
-    "build": "vinext build",
+    "dev": "vite --config vite.tencent.config.js",
+    "build": "vite build --config vite.tencent.config.js",
+    "build:chatgpt": "vinext build",
     "build:standalone": "vite build --config vite.standalone.config.js",
-    "start": "vinext start",
+    "start": "vite preview --config vite.tencent.config.js",
     "audio:bbdc": "py scripts/generate-bbdc-audio.py",
     "enrich:bbdc": "node scripts/enrich-bbdc-details.mjs",
     "imagery:generate": "node scripts/generate-word-imagery.mjs",
@@ -18,9 +19,10 @@
     "benchmark": "node scripts/benchmark-reader.mjs",
     "db:generate": "drizzle-kit generate",
     "portable": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-portable.ps1",
-    "preview": "vite preview"
+    "preview": "vite preview --config vite.tencent.config.js"
   },
   "dependencies": {
+    "@cloudbase/js-sdk": "3.11.4",
     "@tanstack/react-virtual": "^3.14.9",
     "@tiptap/extension-highlight": "^3.31.4",
     "@tiptap/extension-placeholder": "^3.31.4",
@@ -46,6 +48,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.37.1",
+    "@electric-sql/pglite": "0.6.3",
     "@eslint/js": "^10.0.1",
     "@tailwindcss/postcss": "4.2.1",
     "@types/node": "22.19.19",

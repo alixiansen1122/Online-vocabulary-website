@@ -1,0 +1,142 @@
+// Build first with the test env and publishable key documented in README.
+// Intercept every request. Real SDK, fake OTP service, real PostgreSQL engine.
+import { chromium } from "playwright-core";
+import { readFileSync, existsSync } from "node:fs";
+import { resolve, sep } from "node:path";
+import assert from "node:assert/strict";
+import { fixtureDB } from "./cloudbase-fixture.mjs";
+const { db, client } = await fixtureDB();
+const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
+const root = resolve("dist-tencent");
+const errors = [];
+const registered = new Set();
+const button = (page, name) => page.getByRole("button", { name, exact: true }).first();
+const click = (page, name) => button(page, name).click();
+const ready = page => page.getByText("所有学习数据已保存到云端").waitFor();
+async function device(width) {
+  const p = await browser.newPage({ viewport: { width, height: 890 }, serviceWorkers: "block" });
+  p.setDefaultTimeout(6500);
+  p.on("pageerror", error => errors.push(error.message));
+  let email, uid;
+  await p.route("**/*", async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.origin === "http://127.0.0.1:53812") {
+      if (url.pathname === "/api/examples") return route.fulfill({ json: { examples: [] } });
+      const file = resolve(root, url.pathname === "/" ? "index.html" : "." + url.pathname);
+      if (file.startsWith(root + sep) && existsSync(file)) return route.fulfill({ path: file });
+      return route.abort();
+    }
+    if (url.hostname !== "local-test-123456.api.tcloudbasegateway.com") {
+      errors.push("Unexpected host " + url.hostname);
+      return route.abort();
+    }
+    const input = request.postData() ? request.postDataJSON() : {};
+    const respond = (json, status = 200) => route.fulfill({ json, status, headers: { "access-control-allow-origin": "*" } });
+    if (url.pathname === "/auth/v1/verification") {
+      email = input.email;
+      return respond({ verification_id: "fixture", expires_in: 300 });
+    }
+    if (url.pathname === "/auth/v1/verification/verify") {
+      if (input.verification_code !== "123456") return respond({ error: "invalid_code" }, 400);
+      return respond({ verification_token: "test", is_user: registered.has(email) });
+    }
+    if (url.pathname === "/auth/v1/signin" || url.pathname === "/auth/v1/signup") {
+      registered.add(email);
+      uid = email.split("@")[0];
+      return respond({ access_token: "fixture-" + uid, token_type: "Bearer", refresh_token: "fixture", expires_in: 3600 });
+    }
+    if (url.pathname === "/auth/v1/user/me") return respond({ uid, sub: uid, email, id: uid, user_id: uid });
+    if (url.pathname === "/auth/v1/revoke") { uid = null; return respond({}); }
+    if (url.pathname.endsWith("/rpc/reader_sync")) {
+      try {
+        const result = await client(uid).rpc("reader_sync", input);
+        return respond(result.data);
+      } catch (error) {
+        errors.push(error.message);
+        return respond({ message: error.message }, 400);
+      }
+    }
+    errors.push("Unexpected path " + url.pathname);
+    return route.abort();
+  });
+  await p.addLocatorHandler(button(p, "关闭提示"), locator => locator.click(), { noWaitAfter: true });
+  await p.goto("http://127.0.0.1:53812/");
+  return p;
+}
+async function login(p, name, wrong = false) {
+  await p.getByLabel("电子邮箱").fill(name + "@example.test");
+  await click(p, "获取验证码");
+  const input = p.getByLabel("邮箱验证码");
+  if (wrong) {
+    await input.fill("222222");
+    await click(p, "验证并登录");
+    await p.getByRole("alert").waitFor();
+    assert.equal(await p.locator(".reader-word-list").count(), 0);
+  }
+  await input.fill("123456");
+  await click(p, "验证并登录");
+  await click(p, "仪表盘");
+  await ready(p);
+}
+async function snapshot(p) {
+  const dl = p.waitForEvent("download");
+  await click(p, "导出备份");
+  return JSON.parse(readFileSync(await (await dl).path(), "utf8"));
+}
+try {
+  const p = await device(1365);
+  await p.getByLabel("电子邮箱").waitFor();
+  await click(p, "仅在本机学习");
+  await p.locator(".reader-word-row").getByText("hydrosphere", { exact: true }).click();
+  await p.locator("aside").getByRole("button", { name: "收藏到生词本" }).click();
+  await click(p, "仪表盘");
+  const guest = await snapshot(p);
+  assert.equal(guest.data.favorites.length, 1);
+  await click(p, "邮箱登录");
+  await login(p, "alice", true);
+  assert.deepEqual((await snapshot(p)).data.favorites, []);
+  p.once("dialog", d => d.dismiss());
+  await click(p, "合并本机记录");
+  await p.getByText("已取消恢复").waitFor();
+  assert.deepEqual((await snapshot(p)).data.favorites, []);
+  p.once("dialog", d => d.accept());
+  await click(p, "合并本机记录");
+  await p.getByText(/已合并到本机/).waitFor();
+  await ready(p);
+  const phone = await device(390);
+  await login(phone, "alice");
+  const onPhone = await snapshot(phone);
+  assert.deepEqual(onPhone.data.favorites, guest.data.favorites);
+  assert.deepEqual(onPhone.data.bookNavigation, guest.data.bookNavigation);
+  assert.equal(onPhone.studyEvents.length, guest.studyEvents.length);
+  await click(p, "返回词汇");
+  await p.context().setOffline(true);
+  await p.locator(".reader-word-row").getByText("lithosphere", { exact: true }).click();
+  await p.locator("aside").getByRole("button", { name: "收藏到生词本" }).click();
+  await click(p, "仪表盘");
+  await p.getByText(/离线/).first().waitFor();
+  await p.context().setOffline(false);
+  await ready(p);
+  await phone.reload();
+  await click(phone, "仪表盘");
+  await ready(phone);
+  const resumed = await snapshot(phone);
+  assert.equal(resumed.data.favorites.length, 2);
+  assert.ok(resumed.studyEvents.length > onPhone.studyEvents.length);
+  await phone.getByRole("link", { name: "退出" }).click();
+  await login(phone, "bob");
+  assert.deepEqual((await snapshot(phone)).data.favorites, []);
+  await p.getByRole("link", { name: "退出" }).click();
+  await click(p, "仅在本机学习");
+  await click(p, "仪表盘");
+  assert.deepEqual((await snapshot(p)).data.favorites, guest.data.favorites);
+  assert.deepEqual(errors, []);
+  console.log("PASS real CloudBase SDK with mock OTP, guest merge/cancel, PostgreSQL, mobile session, offline reconnect, sign-out and account isolation");
+} catch (error) {
+  console.error(errors, await Promise.all(browser.contexts().map(async c => (await c.pages()[0].locator("body").innerText()).slice(0,210))));
+  throw error;
+} finally {
+  await browser.close();
+  await db.close();
+}

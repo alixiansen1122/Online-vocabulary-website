@@ -59,6 +59,8 @@ export default function BackupCard({ local, onExportData, onImportData }) {
           className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-slate-950 px-3 text-sm font-bold text-white">
           <Download className="h-4 w-4" />导出备份
         </button>
+        {local.cloud && <button type="button" disabled={busy} onClick={() => restore("portable")}
+          className="min-h-11 rounded-md bg-slate-100 px-3 py-2 text-sm font-bold">合并本机记录</button>}
         <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md bg-orange-50 px-3 text-sm font-bold text-orange-700 focus-within:ring-2">
           <Upload className="h-4 w-4" />{local.cloud ? "合并备份" : "导入备份"}
           <input type="file" accept=".json,application/json" className="sr-only" disabled={busy}

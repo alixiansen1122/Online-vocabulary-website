@@ -1,4 +1,4 @@
-import { downloadBackup, readBackupBundle, validateBackup } from "./backup.js";
+import { defaultState, downloadBackup, readBackupBundle, validateBackup } from "./backup.js";
 import { localStats } from "./localStats.ts";
 import { chinaDateKey } from "../studyStats.js";
 import { LearningDB } from "./database.ts";
@@ -169,6 +169,18 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
       await ready();
       const revision = (await db.header()).revision ?? 0;
       const current = await db.snapshot();
+      if (!localOnly && source === "portable") {
+        const portable = new LearningDB("portable", undefined, { localOnly: true });
+        try {
+          const guest = new LocalWriter(portable, window.localStorage);
+          await guest.start();
+          const snapshot = await portable.completeSnapshot();
+          if (!snapshot.studyEvents.length && !diffState(defaultState(), snapshot.data).length) {
+            throw new Error("当前网址没有本机记录。跨网址请在旧站导出备份后选择「合并备份」。");
+          }
+          source = { text: async () => JSON.stringify(snapshot) };
+        } finally { portable.close(); }
+      }
       const bundle = typeof source === "string"
         ? validateBackup(await db.loadPoint(source), current)
         : await readBackupBundle(source, current);

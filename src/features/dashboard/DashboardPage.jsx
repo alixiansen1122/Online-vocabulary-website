@@ -281,6 +281,7 @@ export function DashboardPage({
                   重试
                 </button>
               )}
+              {currentUser?.showLogin && <button type="button" onClick={currentUser.showLogin} className="rounded-md bg-slate-950 px-3 py-2 text-sm font-bold text-white">邮箱登录</button>}
               {local.cloud && <a
                 href={signOutPath}
                 onClick={event => {

@@ -10,6 +10,11 @@ lerna-debug.log*
 node_modules
 dist
 dist-spa
+dist-tencent
+.env
+.env.*
+!.env.example
+.edgeone/
 dist-ssr
 .next
 .wrangler
