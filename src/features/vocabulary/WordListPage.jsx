@@ -299,6 +299,7 @@ export function WordListPage({
                       accent={accent}
                       onSelect={onSelectWord}
                       onToggleFavorite={onToggleFavorite}
+                      onToggleMeanings={onToggleMeanings}
                       onOpenDetail={onOpenDetail}
                     />
                   )}

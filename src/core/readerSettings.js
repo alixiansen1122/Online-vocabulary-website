@@ -63,10 +63,11 @@ export function readerThemeStyle(backgroundColor) {
   const luminance = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
   const dark = luminance < 0.48;
   return {
+    colorScheme: dark ? "dark" : "light",
     "--reader-bg": color,
     "--reader-text": dark ? "#F8FAFC" : "#0F172A",
     "--reader-muted": dark ? "#CBD5E1" : "#64748B",
-    "--reader-faint": dark ? "#94A3B8" : "#94A3B8",
+    "--reader-faint": dark ? "#AAB9CD" : "#64748B",
     "--reader-border": dark ? "#475569" : "#E2E8F0",
     "--reader-raised": dark ? "#30343A" : color === "#FFFFFF" ? "#F8FAFC" : "#E9DDBD",
   };

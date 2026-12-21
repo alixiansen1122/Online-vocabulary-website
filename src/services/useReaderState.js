@@ -25,11 +25,22 @@ export function useReaderState(accountUser) {
     return () => session.current.close();
   }, [reader, owner, localOnly]);
 
+  const invoke = useCallback(async (name, ...args) => {
+    const api = session.current?.local;
+    if (!api) throw new Error("本机数据尚未就绪");
+    return api[name](...args);
+  }, []);
+  const local = useMemo(() => localOnly ? {
+    stats: year => invoke("stats", year),
+    points: () => invoke("points"),
+    restore: source => invoke("restore", source),
+    exportBackup: () => invoke("exportBackup"),
+  } : null, [invoke, localOnly]);
   const flushCloudState = useCallback(() => session.current?.retry(), []);
   const flushStudyEvents = useCallback(() => session.current?.flush(), []);
   const migrateViews = useCallback(createEvents => session.current?.migrateViews(createEvents), []);
   return {
-    stored, setStored: reader.update, accountUser, cloudReady, ...sync, flushCloudState,
+    local, stored, setStored: reader.update, accountUser, cloudReady, ...sync, flushCloudState,
     statsRevision, flushStudyEvents, migrateViews,
   };
 }

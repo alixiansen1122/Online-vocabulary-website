@@ -17,7 +17,7 @@ import { useReaderShortcuts } from "../features/vocabulary/useReaderShortcuts.js
 export function useReader(initialCurrentUser) {
   const installation = useAppInstall();
 
-  const { stored, setStored, cloudReady, accountUser, syncStatus, syncMessage, flushCloudState, flushStudyEvents, statsRevision, migrateViews } = useReaderState(initialCurrentUser);
+  const { local, stored, setStored, cloudReady, accountUser, syncStatus, syncMessage, flushCloudState, flushStudyEvents, statsRevision, migrateViews } = useReaderState(initialCurrentUser);
 
   const {
     selectedId, setSelectedId, detailId, setDetailId, detailTab, setDetailTab, search, setSearch,
@@ -32,10 +32,10 @@ export function useReader(initialCurrentUser) {
 
   useEffect(() => {
     if (!cloudReady) return;
-    migrateViews(() => Object.entries(stored.viewed || {}).map(([wordId, timestamp]) => {
+    migrateViews(() => Object.entries(stored.viewed || {}).filter(([, time]) => Number(time) > 0 && Number(time) <= 8640000000000000).map(([wordId, timestamp]) => {
       const word = wordById.get(wordId);
       const book = wordBookById.get(wordId);
-      return { type: "word_viewed", wordId, wordTerm: word?.term || "", bookId: book?.id || "", bookTitle: book?.title || "", occurredAt: Number(timestamp) || Date.now() };
+      return { type: "word_viewed", wordId, wordTerm: word?.term || "", bookId: book?.id || "", bookTitle: book?.title || "", occurredAt: Number(timestamp) };
     }));
   }, [cloudReady, migrateViews, stored.viewed, wordBookById, wordById]);
 
@@ -84,10 +84,11 @@ export function useReader(initialCurrentUser) {
     setSelectedId(id);
     setStored((current) => {
       const alreadyViewed = Boolean(current.viewed[id]);
-      if (current.meaningsHidden && alreadyViewed) return current;
+      const meaningsHidden = id !== selectedWord?.id || current.meaningsHidden;
+      if (meaningsHidden === current.meaningsHidden && alreadyViewed) return current;
       return {
         ...current,
-        meaningsHidden: true,
+        meaningsHidden,
         viewed: alreadyViewed ? current.viewed : { ...current.viewed, [id]: Date.now() },
       };
     }, { events: [viewEvent(id)] });
@@ -96,7 +97,7 @@ export function useReader(initialCurrentUser) {
       if (speechMode === "navigation") speakNavigationWord(word.term, stored.accent);
       else speakWord(word.term, stored.accent);
     }
-  }, [setSelectedId, setStored, stored.accent, viewEvent, wordById]);
+  }, [selectedWord?.id, setSelectedId, setStored, stored.accent, viewEvent, wordById]);
 
   const moveWordSelection = useCallback((direction) => {
     if (page !== "words" || activeBook.words.length === 0) return;
@@ -136,11 +137,11 @@ export function useReader(initialCurrentUser) {
 
   const openDetail = useCallback((id) => {
     setSelectedId(id);
-    setDetailId(id);
+    setDetailId(window.matchMedia("(min-width: 1024px)").matches ? null : id);
     setDetailTab(noteHasContent(stored.notes?.[id]) ? NOTE_TAB : DEFAULT_DETAIL_TAB);
-    setStored((current) => (current.meaningsHidden ? current : { ...current, meaningsHidden: true }));
+    if (id !== selectedWord?.id) setStored((current) => (current.meaningsHidden ? current : { ...current, meaningsHidden: true }));
     markViewed(id);
-  }, [markViewed, setDetailId, setDetailTab, setSelectedId, setStored, stored.notes]);
+  }, [markViewed, selectedWord?.id, setDetailId, setDetailTab, setSelectedId, setStored, stored.notes]);
 
   const openWordFromDashboard = useCallback((id) => {
     setPage("words");
@@ -228,28 +229,32 @@ export function useReader(initialCurrentUser) {
   }, [setDetailId, setSearch, setSelectedId, setStored]);
 
   const exportData = useCallback(() => {
+    if (local) return local.exportBackup();
     downloadBackup(stored);
-  }, [stored]);
+  }, [local, stored]);
 
   const importData = useCallback(async (file) => {
-    const backupState = await readBackupFile(file, stored);
+    const backupState = local ? await local.restore(file) : await readBackupFile(file, stored);
+    if (!backupState) return false;
     const restoredBooks = buildWordBooks(backupState.favorites, backupState.customBooks, backupState.familyWords);
     const restoredBook = restoredBooks.find((book) => book.id === backupState.activeBookId) || restoredBooks[0];
     const restoredState = { ...backupState, activeBookId: restoredBook.id };
 
-    await setStored(restoredState, { restore: true });
+    if (!local) await setStored(restoredState, { restore: true });
     setSelectedId(restoredBook.words[0]?.id || "");
     setDetailId(null);
     setSearch("");
     setPage("dashboard");
-  }, [setDetailId, setPage, setSearch, setSelectedId, setStored, stored]);
+    return true;
+  }, [local, setDetailId, setPage, setSearch, setSelectedId, setStored, stored]);
 
   return {
     page, setPage, setDetailId, setReviewScope, reviewScope, search, setSearch, pendingScrollId, clearPendingScroll,
-    stored, setStored, installation, accountUser, syncStatus, syncMessage, flushCloudState, statsRevision, flushStudyEvents,
+    local, stored, setStored, installation, accountUser, syncStatus, syncMessage, flushCloudState, statsRevision, flushStudyEvents,
     wordBooks, wordById, activeBook, selectedWord, detailWord, themeStyle, favoriteSet, detailTab, setDetailTab,
     changeShortcut, resetShortcuts, changeSentenceRate, changeBook, importBook, exportData, importData, recordAttempt,
     addSearchHistory, removeSearchHistory, clearSearchHistory, openWordFromDashboard, openWordFromSearch,
+    moveWordSelection, detailIndex: activeWordIndexById.get(detailId) ?? -1,
     selectWord, toggleFavorite, toggleFamilyFavorite, toggleMeanings, toggleAccent, toggleWordPosition, openDetail,
     changeNote, changeImagery, playExampleAtIndex,
   };

@@ -5,6 +5,7 @@ import SpeechFeedback from "./SpeechFeedback.jsx";
 import StudyStatsPage from "./StudyStatsPage.jsx";
 import { spellingPattern } from "./core/terms.js";
 import { WordListPage } from "./features/vocabulary/WordListPage.jsx";
+import { ShortcutHint } from "./features/vocabulary/ShortcutHint.jsx";
 import { DetailPane, DetailSheet } from "./features/vocabulary/WordDetail.jsx";
 import { DashboardPage } from "./features/dashboard/DashboardPage.jsx";
 import { SearchPage } from "./features/search/SearchPage.jsx";
@@ -15,29 +16,30 @@ type Props = { currentUser?: { userId: string; email: string; displayName: strin
 export default function App({ currentUser: initialCurrentUser = null, signOutPath = "/signout-with-chatgpt?return_to=%2F" }: Props) {
   const {
     page, setPage, setDetailId, setReviewScope, reviewScope, search, setSearch, pendingScrollId, clearPendingScroll,
-    stored, setStored, installation, accountUser, syncStatus, syncMessage, flushCloudState, statsRevision, flushStudyEvents,
+    local, stored, setStored, installation, accountUser, syncStatus, syncMessage, flushCloudState, statsRevision, flushStudyEvents,
     wordBooks, wordById, activeBook, selectedWord, detailWord, themeStyle, favoriteSet, detailTab, setDetailTab,
     changeShortcut, resetShortcuts, changeSentenceRate, changeBook, importBook, exportData, importData, recordAttempt,
     addSearchHistory, removeSearchHistory, clearSearchHistory, openWordFromDashboard, openWordFromSearch,
-    selectWord, toggleFavorite, toggleFamilyFavorite, toggleMeanings, toggleAccent, toggleWordPosition, openDetail,
+    moveWordSelection, detailIndex, selectWord, toggleFavorite, toggleFamilyFavorite, toggleMeanings, toggleAccent, toggleWordPosition, openDetail,
     changeNote, changeImagery, playExampleAtIndex,
   } = useReader(initialCurrentUser);
 
   if (page === "stats") {
-    return <StudyStatsPage viewed={stored.viewed} spellingRecords={stored.spellingRecords} wordById={wordById} onOpenWord={openWordFromDashboard} onBack={() => setPage("dashboard")} statsRevision={statsRevision} />;
+    return <div className="reader-theme" data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}><StudyStatsPage localStats={local?.stats} viewed={stored.viewed} spellingRecords={stored.spellingRecords} wordById={wordById} onOpenWord={openWordFromDashboard} onBack={() => setPage("dashboard")} statsRevision={statsRevision} /></div>;
   }
 
   if (page === "spelling") {
-    return <div className="reader-theme min-h-screen" style={themeStyle as React.CSSProperties}><SpellingReviewPage book={activeBook} records={stored.spellingRecords} accent={stored.accent} separated={stored.spellingSeparated} getPattern={spellingPattern} onAttempt={recordAttempt} onBack={() => setPage("dashboard")} initialScope={reviewScope} /></div>;
+    return <div className="reader-theme min-h-screen" data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}><SpellingReviewPage book={activeBook} records={stored.spellingRecords} accent={stored.accent} separated={stored.spellingSeparated} getPattern={spellingPattern} onAttempt={recordAttempt} onBack={() => setPage("dashboard")} initialScope={reviewScope} /></div>;
   }
 
   return (
-    <div className="reader-theme min-h-screen" style={themeStyle as React.CSSProperties}>
+    <div className="reader-theme min-h-screen" data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
       <SpeechFeedback />
       <div className="lg:grid lg:h-screen lg:grid-cols-[minmax(420px,46%)_minmax(0,54%)] lg:overflow-hidden xl:grid-cols-[minmax(460px,42%)_minmax(0,58%)]">
         <div className="lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-slate-200">
           {page === "dashboard" ? (
             <DashboardPage
+              local={local}
               installation={installation}
               favorites={stored.favorites}
               viewed={stored.viewed}
@@ -100,8 +102,9 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
           )}
         </div>
 
-        <aside className="hidden h-screen min-h-0 overflow-y-auto bg-white lg:block">
+        <aside className="relative hidden h-screen min-h-0 flex-col bg-white lg:flex">
           <DetailPane
+            onToggleMeanings={toggleMeanings}
             word={selectedWord}
             favorite={selectedWord ? favoriteSet.has(selectedWord.id) : false}
             accent={stored.accent}
@@ -123,12 +126,17 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
             spellingRecord={selectedWord ? stored.spellingRecords[selectedWord.id] : undefined}
             spellingEnabled={page === "words"}
             layoutId="active-detail-tab-desktop"
-            className="mx-auto min-h-full max-w-4xl px-6 py-8 xl:px-10 xl:py-10"
+            className="reader-detail-scroll mx-auto min-h-0 w-full max-w-4xl flex-1 overflow-y-auto px-6 py-7 xl:px-10 xl:py-8"
           />
+          {page === "words" && <ShortcutHint keys={stored.shortcutKeys} />}
         </aside>
       </div>
 
       <DetailSheet
+        onToggleMeanings={toggleMeanings}
+        onMove={moveWordSelection}
+        canPrev={detailIndex > 0}
+        canNext={detailIndex >= 0 && detailIndex < activeBook.words.length - 1}
         word={detailWord}
         favorite={detailWord ? favoriteSet.has(detailWord.id) : false}
         accent={stored.accent}

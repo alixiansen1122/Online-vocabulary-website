@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, BookOpen, CalendarDays, Cloud, CloudOff, Download, FileUp, Keyboard, LoaderCircle, LogOut, RefreshCw, RotateCcw, Star, Upload, Volume2 } from "lucide-react";
+import { ArrowLeft, BookOpen, CalendarDays, HardDrive, Cloud, CloudOff, FileUp, Keyboard, LoaderCircle, LogOut, RefreshCw, RotateCcw, Star, Volume2 } from "lucide-react";
+import BackupCard from "./BackupCard.jsx";
 import AppInstallCard from "../../AppInstallCard.jsx";
 import { hasScheduledSpellingReview, needsSpellingReview } from "../../spellingRecords.js";
 import { MIN_SENTENCE_RATE, MAX_SENTENCE_RATE, SHORTCUT_ACTIONS, BLOCKED_SHORTCUT_KEYS, canonicalShortcutKey, shortcutKeyLabel } from "../../core/readerSettings.js";
@@ -8,6 +9,7 @@ import { IconButton } from "../../shared/IconButton.jsx";
 import { MAIN_BOOK_ID, FAVORITES_BOOK_ID, chapterLabel } from "../../core/vocabulary.js";
 
 export function DashboardPage({
+  local,
   installation,
   favorites,
   viewed,
@@ -36,8 +38,6 @@ export function DashboardPage({
   const [bookChooserOpen, setBookChooserOpen] = useState(false);
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState("");
-  const [backupImporting, setBackupImporting] = useState(false);
-  const [backupMessage, setBackupMessage] = useState("");
   const [recordingShortcut, setRecordingShortcut] = useState(null);
   const [shortcutMessage, setShortcutMessage] = useState("");
   const favoriteSet = useMemo(() => new Set(favorites), [favorites]);
@@ -92,171 +92,7 @@ export function DashboardPage({
       </header>
 
       <section className="mx-auto max-w-3xl px-4 sm:px-5">
-        <AppInstallCard installation={installation} />
-        <button type="button" onClick={onOpenStats} className="mb-4 flex w-full items-center justify-between gap-4 rounded-xl bg-slate-950 p-4 text-left text-white shadow-sm transition hover:bg-slate-800 sm:p-5">
-          <span className="flex min-w-0 items-center gap-3">
-            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white/10 text-orange-300"><CalendarDays className="h-5 w-5" /></span>
-            <span><strong className="block text-base sm:text-lg">全年学习统计</strong><span className="mt-1 block text-xs font-semibold text-white/55 sm:text-sm">年度日历、每日详情、连续学习与薄弱单词</span></span>
-          </span>
-          <span className="shrink-0 text-sm font-bold text-orange-300">查看</span>
-        </button>
-        <div className="mb-4 rounded-lg border border-orange-100 bg-white p-4 shadow-sm sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold">今日复习 · {reviewCount} 词到期</h2>
-              <p className="mt-1 text-sm text-slate-500">{activeBook.title} · {scheduledReviewCount} 词已安排后续复习 · 1/3/7/14/30 天</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => onReviewSpelling("mistakes")} className="rounded-lg bg-slate-100 px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-200">只练错词 · {mistakeCount}</button>
-              <button type="button" onClick={() => onReviewSpelling("due")} className="rounded-lg bg-orange-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-orange-600">开始今日复习</button>
-            </div>
-          </div>
-        </div>
-        <div className="mb-4 rounded-lg border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
-                syncStatus === "offline" || syncStatus === "error"
-                  ? "bg-amber-50 text-amber-600"
-                  : "bg-emerald-50 text-emerald-600"
-              }`}>
-                {syncStatus === "loading" || syncStatus === "syncing" ? (
-                  <LoaderCircle className="h-5 w-5 animate-spin" />
-                ) : syncStatus === "offline" || syncStatus === "error" ? (
-                  <CloudOff className="h-5 w-5" />
-                ) : (
-                  <Cloud className="h-5 w-5" />
-                )}
-              </span>
-              <div className="min-w-0">
-                <h2 className="truncate text-base font-bold sm:text-lg">{currentUser?.displayName || "ChatGPT 用户"}</h2>
-                <p className="truncate text-xs font-semibold text-slate-400 sm:text-sm">{currentUser?.email}</p>
-                <p className={`mt-1 text-xs font-bold ${
-                  syncStatus === "offline" || syncStatus === "error" ? "text-amber-600" : "text-emerald-600"
-                }`} aria-live="polite">
-                  {syncMessage}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              {(syncStatus === "offline" || syncStatus === "error") && (
-                <button
-                  type="button"
-                  onClick={onRetrySync}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-200 sm:text-sm"
-                >
-                  <RefreshCw className="h-4 w-4" />
-                  重试
-                </button>
-              )}
-              <a
-                href={signOutPath}
-                className="inline-flex items-center gap-1.5 rounded-md bg-slate-950 px-3 py-2 text-xs font-bold text-white transition hover:bg-slate-800 sm:text-sm"
-              >
-                <LogOut className="h-4 w-4" />
-                退出
-              </a>
-            </div>
-          </div>
-        </div>
-
-        <div className="mb-4 rounded-lg border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
-                <Volume2 className="h-5 w-5" />
-              </span>
-              <div>
-                <h2 className="text-base font-bold sm:text-lg">例句朗读速度</h2>
-                <p className="mt-0.5 text-xs font-semibold text-slate-400 sm:text-sm">仅调整例句，不影响单词发音</p>
-              </div>
-            </div>
-            <span className="shrink-0 rounded-full bg-orange-50 px-3 py-1.5 text-sm font-extrabold tabular-nums text-orange-600">
-              {sentenceRate.toFixed(1)}×
-            </span>
-          </div>
-          <div className="mt-4 flex items-center gap-3">
-            <span className="text-xs font-bold text-slate-400">慢</span>
-            <input
-              type="range"
-              min={MIN_SENTENCE_RATE}
-              max={MAX_SENTENCE_RATE}
-              step="0.1"
-              value={sentenceRate}
-              onChange={(event) => onChangeSentenceRate(event.target.value)}
-              aria-label="例句朗读速度"
-              className="h-2 min-w-0 flex-1 cursor-pointer accent-orange-500"
-            />
-            <span className="text-xs font-bold text-slate-400">快</span>
-          </div>
-        </div>
-
-        <div className="rounded-lg border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
-                <Keyboard className="h-5 w-5" />
-              </span>
-              <div>
-                <h2 className="text-lg font-bold">自定义按键</h2>
-                <p className="mt-1 text-xs font-semibold leading-5 text-slate-400 sm:text-sm">
-                  点击一个按键后，再按下你想使用的键；拼写进行中或聚焦拼写框时不会误触字母快捷键。
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                onResetShortcuts();
-                setRecordingShortcut(null);
-                setShortcutMessage("已恢复默认快捷键");
-              }}
-              className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-200 sm:text-sm"
-            >
-              <RotateCcw className="h-4 w-4" />
-              恢复默认
-            </button>
-          </div>
-
-          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
-            {SHORTCUT_ACTIONS.map((action) => {
-              const recording = recordingShortcut === action.id;
-              return (
-                <button
-                  key={action.id}
-                  type="button"
-                  aria-pressed={recording}
-                  onClick={() => {
-                    setRecordingShortcut(recording ? null : action.id);
-                    setShortcutMessage(recording ? "已取消设置" : `请按下“${action.label}”的新按键`);
-                  }}
-                  onKeyDown={(event) => handleShortcutKeyDown(action.id, event)}
-                  onBlur={() => {
-                    if (recordingShortcut === action.id) setRecordingShortcut(null);
-                  }}
-                  className={`flex items-center justify-between gap-3 rounded-lg border px-3 py-3 text-left transition sm:block sm:px-4 ${
-                    recording
-                      ? "border-orange-400 bg-orange-50 ring-2 ring-orange-100"
-                      : "border-slate-200 bg-slate-50 hover:border-slate-300 hover:bg-slate-100"
-                  }`}
-                >
-                  <span>
-                    <span className="block text-sm font-bold text-slate-800">{action.label}</span>
-                    <span className="mt-0.5 block text-xs font-semibold text-slate-400">{action.description}</span>
-                  </span>
-                  <kbd className={`inline-flex min-w-12 shrink-0 items-center justify-center rounded-md border px-2.5 py-1.5 font-mono text-sm font-extrabold shadow-sm sm:mt-3 ${
-                    recording ? "border-orange-300 bg-white text-orange-600" : "border-slate-200 bg-white text-slate-800"
-                  }`}>
-                    {recording ? "请按键" : shortcutKeyLabel(shortcutKeys[action.id])}
-                  </kbd>
-                </button>
-              );
-            })}
-          </div>
-          <p className="mt-3 min-h-5 text-xs font-semibold text-slate-500" aria-live="polite">{shortcutMessage}</p>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-2xl font-bold leading-tight sm:text-3xl">正在学习</h2>
           <div className="flex items-center gap-2">
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-3 py-2 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-100">
@@ -339,7 +175,7 @@ export function DashboardPage({
           </div>
         </div>
 
-        <div className="mt-3 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-3">
+        <div className="mb-4 mt-3 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-3">
           <div className="rounded-lg bg-white p-3 text-center shadow-sm sm:p-4">
             <div className="text-xl font-bold sm:text-2xl">{activeBook.total}</div>
             <div className="mt-1 text-xs font-semibold text-slate-400">总词数</div>
@@ -353,57 +189,29 @@ export function DashboardPage({
             <div className="mt-1 text-xs font-semibold text-slate-400">生词</div>
           </div>
         </div>
-
-        <div className="mt-3 rounded-lg bg-white p-4 shadow-sm sm:mt-4 sm:p-5">
+        <div className="mb-4 rounded-lg border border-orange-100 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold">数据迁移</h2>
-              <p className="mt-1 text-xs font-semibold text-slate-400 sm:text-sm">进度、拼写错词、收藏、快捷键、笔记、搜索记录和导入词书</p>
+              <h2 className="text-lg font-bold">今日复习 · {reviewCount} 词到期</h2>
+              <p className="mt-1 text-sm text-slate-500">{activeBook.title} · {scheduledReviewCount} 词已安排后续复习 · 1/3/7/14/30 天</p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  onExportData();
-                  setBackupMessage("备份已导出");
-                }}
-                className="inline-flex items-center gap-1.5 rounded-md bg-slate-950 px-3 py-2 text-sm font-bold text-white transition hover:bg-slate-800"
-              >
-                <Download className="h-4 w-4" />
-                导出备份
-              </button>
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-orange-50 px-3 py-2 text-sm font-bold text-orange-700 transition hover:bg-orange-100">
-                <Upload className="h-4 w-4" />
-                导入备份
-                <input
-                  type="file"
-                  accept=".json,application/json"
-                  className="hidden"
-                  disabled={backupImporting}
-                  onChange={async (event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = "";
-                    if (!file) return;
-                    setBackupImporting(true);
-                    setBackupMessage("正在恢复...");
-                    try {
-                      await onImportData(file);
-                      setBackupMessage("备份已恢复");
-                    } catch (error) {
-                      setBackupMessage(error instanceof Error ? error.message : "备份导入失败");
-                    } finally {
-                      setBackupImporting(false);
-                    }
-                  }}
-                />
-              </label>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => onReviewSpelling("plan")} className="rounded-lg bg-slate-100 px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-200">查看复习计划</button>
+              {reviewCount > 0 && <button type="button" onClick={() => onReviewSpelling("due")} className="rounded-lg bg-orange-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-orange-600">开始今日复习</button>}
             </div>
           </div>
-          {backupMessage && <div className="mt-3 text-sm font-semibold text-slate-500">{backupMessage}</div>}
         </div>
+        <button type="button" onClick={onOpenStats} className="mb-4 flex w-full items-center justify-between gap-4 rounded-xl bg-slate-950 p-4 text-left text-white shadow-sm transition hover:bg-slate-800 sm:p-5">
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white/10 text-orange-300"><CalendarDays className="h-5 w-5" /></span>
+            <span><strong className="block text-base sm:text-lg">全年学习统计</strong><span className="mt-1 block text-xs font-semibold text-white/55 sm:text-sm">年度日历、每日详情、连续学习与薄弱单词</span></span>
+          </span>
+          <span className="shrink-0 text-sm font-bold text-orange-300">查看</span>
+        </button>
+        <details className="mb-4 rounded-lg border border-slate-100 bg-white shadow-sm">
+          <summary className="cursor-pointer px-4 py-3.5 text-base font-bold sm:px-5">章节进度</summary>
+        <div className="px-4 pb-4 sm:px-5">
 
-        <div className="mt-3 rounded-lg bg-white p-4 shadow-sm sm:mt-4 sm:p-5">
-          <h2 className="text-lg font-bold">章节进度</h2>
           <div className="mt-3 space-y-3 sm:mt-4 sm:space-y-4">
             {activeBook.chapters.map((chapter, chapterIndex) => {
               const learned = chapter.words.filter((word) => viewed[word.id]).length;
@@ -424,7 +232,163 @@ export function DashboardPage({
             })}
           </div>
         </div>
+        </details>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white p-4 shadow-sm">
+          <button type="button" onClick={() => { onChangeBook(FAVORITES_BOOK_ID); onBack(); }} className="flex min-h-11 items-center gap-2 font-bold text-orange-600">
+            <Star className="h-5 w-5" /> 生词本 · {favorites.length}
+          </button>
+          <button type="button" onClick={() => onReviewSpelling("mistakes")} className="min-h-11 rounded-md bg-slate-100 px-3 text-sm font-bold text-slate-700">只练错词 · {mistakeCount}</button>
+        </div>
+        <div className="mb-4 rounded-lg border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
+                syncStatus === "offline" || syncStatus === "error"
+                  ? "bg-amber-50 text-amber-600"
+                  : "bg-emerald-50 text-emerald-600"
+              }`}>
+                {local ? <HardDrive className="h-5 w-5" /> : syncStatus === "loading" || syncStatus === "syncing" ? (
+                  <LoaderCircle className="h-5 w-5 animate-spin" />
+                ) : syncStatus === "offline" || syncStatus === "error" ? (
+                  <CloudOff className="h-5 w-5" />
+                ) : (
+                  <Cloud className="h-5 w-5" />
+                )}
+              </span>
+              <div className="min-w-0">
+                <h2 className="truncate text-base font-bold sm:text-lg">{local ? "本机学习" : currentUser?.displayName || "ChatGPT 用户"}</h2>
+                <p className="truncate text-xs font-semibold text-slate-400 sm:text-sm">{!local && currentUser?.email}</p>
+                <p className={`mt-1 text-xs font-bold ${
+                  syncStatus === "offline" || syncStatus === "error" ? "text-amber-600" : "text-emerald-600"
+                }`} aria-live="polite">
+                  {syncMessage}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              {(syncStatus === "offline" || syncStatus === "error") && (
+                <button
+                  type="button"
+                  onClick={onRetrySync}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-200 sm:text-sm"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                  重试
+                </button>
+              )}
+              {!local && <a
+                href={signOutPath}
+                className="inline-flex items-center gap-1.5 rounded-md bg-slate-950 px-3 py-2 text-xs font-bold text-white transition hover:bg-slate-800 sm:text-sm"
+              >
+                <LogOut className="h-4 w-4" />
+                退出
+              </a>}
+            </div>
+          </div>
+        </div>
+        <BackupCard local={local} onExportData={onExportData} onImportData={onImportData} />
+        <details className="mb-4 rounded-lg border border-slate-100 bg-white shadow-sm">
+          <summary className="cursor-pointer px-4 py-3.5 text-base font-bold sm:px-5">学习设置</summary>
+        <div className="mb-4 border-t border-slate-100 bg-white p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
+                <Volume2 className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="text-base font-bold sm:text-lg">例句朗读速度</h2>
+                <p className="mt-0.5 text-xs font-semibold text-slate-400 sm:text-sm">仅调整例句，不影响单词发音</p>
+              </div>
+            </div>
+            <span className="shrink-0 rounded-full bg-orange-50 px-3 py-1.5 text-sm font-extrabold tabular-nums text-orange-600">
+              {sentenceRate.toFixed(1)}×
+            </span>
+          </div>
+          <div className="mt-4 flex items-center gap-3">
+            <span className="text-xs font-bold text-slate-400">慢</span>
+            <input
+              type="range"
+              min={MIN_SENTENCE_RATE}
+              max={MAX_SENTENCE_RATE}
+              step="0.1"
+              value={sentenceRate}
+              onChange={(event) => onChangeSentenceRate(event.target.value)}
+              aria-label="例句朗读速度"
+              className="h-2 min-w-0 flex-1 cursor-pointer accent-orange-500"
+            />
+            <span className="text-xs font-bold text-slate-400">快</span>
+          </div>
+        </div>
 
+        <div className="border-t border-slate-100 bg-white p-4 sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
+                <Keyboard className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="text-lg font-bold">自定义按键</h2>
+                <p className="mt-1 text-xs font-semibold leading-5 text-slate-400 sm:text-sm">
+                  点击一个按键后，再按下你想使用的键；拼写进行中或聚焦拼写框时不会误触字母快捷键。
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                onResetShortcuts();
+                setRecordingShortcut(null);
+                setShortcutMessage("已恢复默认快捷键");
+              }}
+              className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-200 sm:text-sm"
+            >
+              <RotateCcw className="h-4 w-4" />
+              恢复默认
+            </button>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
+            {SHORTCUT_ACTIONS.map((action) => {
+              const recording = recordingShortcut === action.id;
+              return (
+                <button
+                  key={action.id}
+                  type="button"
+                  aria-pressed={recording}
+                  onClick={() => {
+                    setRecordingShortcut(recording ? null : action.id);
+                    setShortcutMessage(recording ? "已取消设置" : `请按下“${action.label}”的新按键`);
+                  }}
+                  onKeyDown={(event) => handleShortcutKeyDown(action.id, event)}
+                  onBlur={() => {
+                    if (recordingShortcut === action.id) setRecordingShortcut(null);
+                  }}
+                  className={`flex items-center justify-between gap-3 rounded-lg border px-3 py-3 text-left transition sm:block sm:px-4 ${
+                    recording
+                      ? "border-orange-400 bg-orange-50 ring-2 ring-orange-100"
+                      : "border-slate-200 bg-slate-50 hover:border-slate-300 hover:bg-slate-100"
+                  }`}
+                >
+                  <span>
+                    <span className="block text-sm font-bold text-slate-800">{action.label}</span>
+                    <span className="mt-0.5 block text-xs font-semibold text-slate-400">{action.description}</span>
+                  </span>
+                  <kbd className={`inline-flex min-w-12 shrink-0 items-center justify-center rounded-md border px-2.5 py-1.5 font-mono text-sm font-extrabold shadow-sm sm:mt-3 ${
+                    recording ? "border-orange-300 bg-white text-orange-600" : "border-slate-200 bg-white text-slate-800"
+                  }`}>
+                    {recording ? "请按键" : shortcutKeyLabel(shortcutKeys[action.id])}
+                  </kbd>
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-3 min-h-5 text-xs font-semibold text-slate-500" aria-live="polite">{shortcutMessage}</p>
+        </div>
+        </details>
+        <details className="mb-4 rounded-lg border border-slate-100 bg-white shadow-sm">
+          <summary className="cursor-pointer px-4 py-3.5 text-base font-bold sm:px-5">安装 App</summary>
+          <AppInstallCard installation={installation} localOnly={Boolean(local)} />
+        </details>
         <div className="mt-3 rounded-lg bg-white p-4 shadow-sm sm:mt-4 sm:p-5">
           <h2 className="text-lg font-bold">{activeBook.id === FAVORITES_BOOK_ID ? "生词本" : "词条预览"}</h2>
           <div className="mt-3 divide-y divide-slate-100">

@@ -84,7 +84,7 @@ function MonthCalendar({ year, month, dayByDate, selectedDate, onSelectDate }) {
   );
 }
 
-export default function StudyStatsPage({ viewed, spellingRecords, wordById, onOpenWord, onBack, statsRevision = 0 }) {
+export default function StudyStatsPage({ localStats, viewed, spellingRecords, wordById, onOpenWord, onBack, statsRevision = 0 }) {
   const currentYear = Number(chinaDateKey().slice(0, 4));
   const [year, setYear] = useState(currentYear);
   const [data, setData] = useState(null);
@@ -96,12 +96,13 @@ export default function StudyStatsPage({ viewed, spellingRecords, wordById, onOp
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`/api/stats?year=${year}`, { cache: "no-store" })
+    const request = localStats ? localStats(year) : fetch(`/api/stats?year=${year}`, { cache: "no-store" })
       .then(async (response) => {
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.error || "学习统计读取失败");
         return result;
-      })
+      });
+    request
       .then((result) => {
         if (cancelled) return;
         setError("");
@@ -115,7 +116,7 @@ export default function StudyStatsPage({ viewed, spellingRecords, wordById, onOp
       })
       .finally(() => { if (!cancelled) setCompletedRequest(requestKey); });
     return () => { cancelled = true; };
-  }, [requestKey, year]);
+  }, [requestKey, year, localStats]);
 
   const dayByDate = useMemo(() => new Map((data?.days || []).map((day) => [day.date, day])), [data?.days]);
   const selectedDay = dayByDate.get(selectedDate) || { date: selectedDate, ...EMPTY_TOTALS };
@@ -135,7 +136,7 @@ export default function StudyStatsPage({ viewed, spellingRecords, wordById, onOp
       attempts,
       correct,
       firstTry,
-      pending: records.filter(needsSpellingReview).length,
+      pending: records.filter(record => needsSpellingReview(record)).length,
     };
   }, [spellingRecords, viewed]);
 

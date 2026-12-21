@@ -12,7 +12,10 @@ export class LocalWriter {
   private tail: Promise<void> = Promise.resolve();
   private started = false;
 
-  constructor(db: LearningDB, storage: Storage) {
+  private committed: (refresh: boolean) => void;
+
+  constructor(db: LearningDB, storage: Storage, committed: (refresh: boolean) => void = () => {}) {
+    this.committed = committed;
     this.db = db;
     this.storage = storage;
     this.prefix = db.name + ":pending:";
@@ -37,12 +40,13 @@ export class LocalWriter {
   }
 
   private async commit(edit: Edit) {
-    await this.db.save(edit);
+    const refresh = await this.db.save(edit);
     this.pending.delete(edit.token);
     try {
       this.storage.removeItem(this.prefix + edit.token);
       // Do not remove a receipt while another tab might still be recovering this edit.
     } catch { /* A retained receipt makes replay harmless. */ }
+    this.committed(refresh);
   }
 
   enqueue(edit: Edit) {

@@ -1,3 +1,6 @@
+import { downloadBackup, readBackupBundle, validateBackup } from "./backup.js";
+import { localStats } from "./localStats.ts";
+import { chinaDateKey } from "../studyStats.js";
 import { LearningDB } from "./database.ts";
 import { LocalWriter } from "./localWriter.ts";
 import { diffState } from "../core/changes.ts";
@@ -6,7 +9,21 @@ import { syncState, syncEvents } from "./sync.ts";
 
 export function readerSession({ owner, reader, localOnly = false, status, onStats, onReady }) {
   const db = new LearningDB(owner, undefined, { localOnly });
-  const writer = new LocalWriter(db, window.localStorage);
+  let channel;
+  if (localOnly && typeof BroadcastChannel !== "undefined") {
+    try { channel = new BroadcastChannel(db.name + ":changes"); } catch { /* reload on visibility instead */ }
+  }
+  let reloadTimer, snapshotDay = "", snapshotWarning = "";
+  function reload() {
+    clearTimeout(reloadTimer);
+    reloadTimer = setTimeout(() => flush(true), 60);
+  }
+  if (channel) channel.onmessage = reload;
+  const writer = new LocalWriter(db, window.localStorage, refresh => {
+    if (closed || !localOnly) return;
+    channel?.postMessage("committed");
+    if (refresh) reload();
+  });
   let started = false, closed = false, busy = false, pull = true, scheduled = false;
   let timer, index = 0, failures = 0;
   const sessionId = crypto.randomUUID();
@@ -39,11 +56,29 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
         if (closed) return;
         hydrate({ ...local, meaningsHidden: true });
         started = true;
+        if (localOnly) pull = false;
       }
       await writer.drain();
       if (closed) return;
       if (localOnly) {
-        status("saved", "学习数据已保存在本机浏览器");
+        if (pull) {
+          pull = false;
+          const state = await db.snapshot();
+          hydrate({ ...state, meaningsHidden: reader.snapshot().meaningsHidden });
+          if (!closed) onStats();
+        }
+        const today = chinaDateKey();
+        if (snapshotDay !== today) {
+          try {
+            if (await db.dailySnapshot(today)) snapshotDay = today;
+            snapshotWarning = "";
+          } catch {
+            snapshotWarning = "自动快照失败，请导出备份";
+          }
+        }
+        const conflicts = Object.keys(reader.snapshot().noteConflicts).length;
+        if (!closed) status(snapshotWarning ? "error" : "saved", snapshotWarning ||
+          (conflicts ? "笔记冲突副本已保留，可导出备份查看" : "学习数据已保存在本机浏览器"));
         return;
       }
       if (!navigator.onLine) throw new Error("当前离线");
@@ -71,6 +106,11 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
   function write(next, previous, options = {}) {
     const events = eventBatch(options.events || []);
     const changes = diffState(previous, next, options.at);
+    if (localOnly) {
+      for (const change of changes) {
+        if (change.section === "imageries") change.before = previous.imageries[change.key] ?? null;
+      }
+    }
     if (options.attempt) {
       const change = changes.find(item => item.section === "spellingRecords");
       if (change) change.attempt = options.attempt;
@@ -87,9 +127,48 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
     try {
       if (!started || closed || (await db.header()).viewsImported) return;
       await db.migrateViews(eventBatch(createEvents()));
+      if (localOnly && !closed) { onStats(); channel?.postMessage("events"); }
       schedule(0);
     } catch (error) { report(error); }
   }
+
+  async function ready() {
+    if (!started || closed) throw new Error("本机数据尚未就绪，请稍后重试");
+    await writer.drain();
+  }
+
+  const local = {
+    async stats(year) {
+      await ready();
+      return localStats(await db.studyEvents.toArray(), reader.snapshot().viewed, year);
+    },
+    async exportBackup() {
+      await ready();
+      const snapshot = await db.completeSnapshot();
+      downloadBackup(snapshot.data, snapshot.studyEvents);
+    },
+    async points() {
+      await ready();
+      return db.restorePoints();
+    },
+    async restore(source) {
+      await ready();
+      const revision = (await db.header()).revision ?? 0;
+      const current = await db.snapshot();
+      const bundle = typeof source === "string"
+        ? validateBackup(await db.loadPoint(source), current)
+        : await readBackupBundle(source, current);
+      const logMessage = bundle.studyEvents ? "含 " + bundle.studyEvents.length + " 条学习事件。" : "旧版备份将保留本机学习事件。";
+      if (!window.confirm("恢复后将替换当前进度、笔记和词书。" + logMessage + "恢复前会保留本机快照。是否继续？")) return null;
+      await ready();
+      const restored = await db.restoreLocal(bundle, revision);
+      hydrate(restored);
+      channel?.postMessage("restored");
+      onStats();
+      schedule();
+      return restored;
+    },
+  };
 
   const unsubscribe = reader.subscribeEdits(write);
   const online = () => flush(true);
@@ -100,10 +179,12 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
   document.addEventListener("visibilitychange", visible);
   flush();
   return {
-    retry: online, flush: () => flush(), migrateViews,
+    local: localOnly ? local : null, retry: online, flush: () => flush(), migrateViews,
     close() {
       closed = true;
       clearTimeout(timer);
+      clearTimeout(reloadTimer);
+      channel?.close();
       requests.abort();
       unsubscribe();
       window.removeEventListener("online", online);

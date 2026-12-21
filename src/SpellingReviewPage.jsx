@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, CalendarDays, History, Volume2 } from "lucide-react";
 import SpellingPractice from "./SpellingPractice";
 import { hasScheduledSpellingReview, needsSpellingReview } from "./spellingRecords";
@@ -21,8 +21,7 @@ function reviewStatus(record, now) {
 }
 
 export default function SpellingReviewPage({ book, records, accent, separated, getPattern, onAttempt, onBack, initialScope = "due" }) {
-  const [scope, setScope] = useState(initialScope);
-  const [round, setRound] = useState(null);
+  const [scope, setScope] = useState(initialScope === "plan" ? "due" : initialScope);
   const [feedback, setFeedback] = useState(null);
   const [now] = useState(() => Date.now());
   const history = useMemo(() => book.words.filter((word) => records[word.id]?.errors > 0), [book.words, records]);
@@ -36,6 +35,15 @@ export default function SpellingReviewPage({ book, records, accent, separated, g
   const mistakes = useMemo(() => [...history]
     .sort((a, b) => reviewPriority(records[b.id]) - reviewPriority(records[a.id])), [history, records]);
   const selectedWords = scope === "mistakes" ? mistakes : pending;
+  const [round, setRound] = useState(() => initialScope !== "plan" && selectedWords.length
+    ? { words: [...selectedWords], index: 0, results: [], finished: false, id: 1 }
+    : null);
+  const initialPrompt = useRef(round?.words[0]?.term);
+  useEffect(() => {
+    if (!initialPrompt.current) return;
+    speakWord(initialPrompt.current, accent);
+    initialPrompt.current = null;
+  }, [accent]);
   const currentWord = round && !round.finished ? round.words[round.index] : null;
   const first = round?.results.filter((item) => item.outcome === "first").length || 0;
   const retry = round?.results.filter((item) => item.outcome === "retry").length || 0;

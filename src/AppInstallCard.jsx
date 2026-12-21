@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Check, Download, Smartphone } from "lucide-react";
 
-export default function AppInstallCard({ installation }) {
+export default function AppInstallCard({ installation, localOnly }) {
   const { installed, platform, canPrompt, install, message, busy } = installation;
   const [guideOpen, setGuideOpen] = useState(false);
   const [copyMessage, setCopyMessage] = useState("");
@@ -30,7 +30,7 @@ export default function AppInstallCard({ installation }) {
           <button type="button" onClick={copyLink} className="min-h-11 rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold">复制网址</button>
         </div>
       )}
-      <p className="mt-3 text-xs leading-5 text-slate-500">网页版 App，无需下载 APK。学习、登录与云端同步需要联网。</p>
+      <p className="mt-3 text-xs leading-5 text-slate-500">{localOnly ? "学习记录仅保存在当前浏览器。换设备前请导出备份。" : "网页版 App，无需下载 APK。学习、登录与云端同步需要联网。"}</p>
       <div role="status" className="mt-2 break-words text-sm text-slate-600">{message || copyMessage}</div>
       {!installed && <details className="mt-2 text-sm" open={guideOpen} onToggle={(event) => setGuideOpen(event.currentTarget.open)}>
         <summary className="cursor-pointer py-2 font-semibold text-orange-600">查看安装步骤</summary>

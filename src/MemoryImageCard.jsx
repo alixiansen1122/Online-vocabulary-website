@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { useDisplayFlag } from "./shared/useDisplayFlag.js";
 import { Sparkles, X, ZoomIn } from "lucide-react";
 
 export default function MemoryImageCard({ word, entry }) {
+  const [expanded, toggle] = useDisplayFlag("expand-memory-image");
   const [zoomed, setZoomed] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -20,40 +22,25 @@ export default function MemoryImageCard({ word, entry }) {
 
   return (
     <>
-      <div className="mt-4 overflow-hidden rounded-xl border border-amber-200/80 bg-amber-50/70 p-3 sm:mt-5 sm:p-4">
-        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-md bg-orange-100 px-2 py-0.5 text-xs font-bold text-orange-700">
-              <Sparkles className="h-3.5 w-3.5" />
-              联想记忆图
-            </span>
-            {entry.caption && (
-              <span className="text-sm font-semibold text-slate-800">{entry.caption}</span>
-            )}
+      <div className="reader-memory mt-3 overflow-hidden rounded-xl border border-amber-200/80 bg-amber-50/70 p-2.5 sm:p-3">
+        <div className="flex items-center gap-3">
+          {!expanded && <button type="button" aria-label="放大记忆图" className="shrink-0 rounded-lg bg-white" onClick={() => setZoomed(true)}>
+            <img className="h-14 w-16 rounded-lg object-cover sm:w-20" src={entry.src} alt="" loading="lazy" onError={() => setFailed(true)} />
+          </button>}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1 text-xs font-bold text-orange-700"><Sparkles className="h-3.5 w-3.5" />联想记忆图</div>
+            {entry.caption && <p className="mt-1 text-sm font-semibold text-slate-800">{entry.caption}</p>}
           </div>
-          <button
-            type="button"
-            onClick={() => setZoomed(true)}
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-orange-700/80 transition hover:bg-orange-100/70 hover:text-orange-800"
-          >
-            <ZoomIn className="h-3.5 w-3.5" />
-            查看大图
-          </button>
+          <div className="flex shrink-0 flex-col items-center text-xs font-bold text-orange-700 sm:flex-row">
+            <button type="button" aria-expanded={expanded} className="min-h-9 px-2" onClick={toggle}>{expanded ? "收起" : "展开"}</button>
+            <button type="button" className="inline-flex min-h-9 items-center gap-1 px-2" onClick={() => setZoomed(true)}>
+              <ZoomIn className="h-3.5 w-3.5" />查看大图
+            </button>
+          </div>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setZoomed(true)}
-          className="group relative block w-full overflow-hidden rounded-lg border border-amber-200/70 bg-white/80 text-left focus:outline-none focus:ring-2 focus:ring-orange-400"
-        >
-          <img
-            src={entry.src}
-            alt={`${word?.term || ""} 联想记忆图`}
-            loading="lazy"
-            onError={() => setFailed(true)}
-            className="max-h-80 w-full object-contain transition duration-200 group-hover:scale-[1.01]"
-          />
-        </button>
+        {expanded && <button type="button" className="mt-2 block w-full overflow-hidden rounded-lg bg-white" onClick={() => setZoomed(true)}>
+          <img src={entry.src} alt={(word?.term || "") + " 联想记忆图"} loading="lazy" onError={() => setFailed(true)} className="max-h-80 w-full object-contain" />
+        </button>}
       </div>
 
       {zoomed && (

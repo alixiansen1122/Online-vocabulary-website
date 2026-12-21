@@ -35,6 +35,7 @@ export default function SpellingPractice({ word, pattern, accent, keyboardMode =
     const desktopQuery = window.matchMedia("(min-width: 1024px)");
     const handleKeyDown = (event) => {
       const modeMatches = keyboardMode === "desktop" ? desktopQuery.matches : !desktopQuery.matches;
+      if (document.querySelector('[aria-label="关闭大图"], .rich-note-editor.fixed, [data-imagery-editor]')) return;
       if (!modeMatches || event.ctrlKey || event.metaKey || event.altKey || event.isComposing || event.repeat) return;
       if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable='true']")) return;
       const current = attemptRef.current;
@@ -79,6 +80,7 @@ export default function SpellingPractice({ word, pattern, accent, keyboardMode =
         </div>
       </div>
       <div
+        data-feedback={correct ? "correct" : wrong ? "wrong" : undefined}
         className="relative min-w-0 cursor-text rounded-lg bg-slate-50 px-3 py-3 sm:px-4"
         aria-label="键盘拼写练习"
         onClick={() => {
@@ -112,7 +114,7 @@ export default function SpellingPractice({ word, pattern, accent, keyboardMode =
           {pattern.groups.map((group, groupIndex) => group.type === "separator" ? (
             <span key={`separator-${groupIndex}`} className="pb-1 text-slate-300">{group.text}</span>
           ) : (
-            <span key={`letters-${groupIndex}`} className="inline-flex items-end gap-1">
+            <span key={`letters-${groupIndex}`} className="inline-flex max-w-full flex-wrap items-end gap-1">
               {group.slots.map((slot) => {
                 const incorrect = wrong && result.wrongIndices.includes(slot.index);
                 const tone = incorrect ? "border-red-500 bg-red-100 text-red-600" : completed ? "border-orange-500 text-orange-600" : "border-slate-300 text-slate-800";

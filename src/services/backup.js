@@ -10,7 +10,7 @@ export const STORAGE_KEY = "offline_vocab_reader_v1";
 export const CLOUD_DIRTY_KEY = "offline_vocab_reader_cloud_dirty_v1";
 
 const BACKUP_FORMAT = "word-memory-web-backup";
-const BACKUP_VERSION = 1;
+const BACKUP_VERSION = 2;
 
 export function defaultState() {
   return {
@@ -60,13 +60,16 @@ export function normalizeBackupState(value) {
   };
 }
 
-export function downloadBackup(state) {
-  const payload = {
-    format: BACKUP_FORMAT,
-    version: BACKUP_VERSION,
-    exportedAt: new Date().toISOString(),
-    data: state,
+export function backupPayload(data, studyEvents) {
+  return {
+    format: BACKUP_FORMAT, version: studyEvents === undefined ? 1 : BACKUP_VERSION,
+    exportedAt: new Date().toISOString(), data,
+    ...(studyEvents === undefined ? {} : { studyEvents }),
   };
+}
+
+export function downloadBackup(state, studyEvents) {
+  const payload = backupPayload(state, studyEvents);
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -78,7 +81,48 @@ export function downloadBackup(state) {
   URL.revokeObjectURL(url);
 }
 
-export async function readBackupFile(file, fallback = {}) {
+const eventSchema = z.looseObject({
+  id: z.string().min(1), wordId: z.string().min(1), type: z.enum(["word_viewed", "spelling_attempt"]),
+  // Legacy event journals can have no timestamp. Keep these out of the calendar.
+  occurredAt: z.number().int().positive().max(8640000000000000).optional(),
+  wordTerm: z.string().optional(), bookId: z.string().optional(), bookTitle: z.string().optional(),
+  correct: z.boolean().optional(), firstTry: z.boolean().optional(), review: z.boolean().optional(),
+});
+
+export function validateBackup(parsed, fallback = {}) {
+  if (parsed?.format !== BACKUP_FORMAT || ![1, BACKUP_VERSION].includes(parsed.version)) {
+    throw new Error("备份文件版本或格式不受支持");
+  }
+  const fields = Object.keys(defaultState());
+  if (!isRecord(parsed.data) || !fields.some(key => Object.hasOwn(parsed.data, key))) throw new Error("备份数据不完整");
+  if (parsed.version === 2) {
+    if (fields.some(key => !Object.hasOwn(parsed.data, key))) throw new Error("备份缺少学习数据");
+    const events = parsed.studyEvents;
+    if (!Array.isArray(events) || events.some(e => !eventSchema.safeParse(e).success) ||
+        new Set(events.map(e => e.id)).size !== events.length) throw new Error("学习事件不完整或重复");
+  }
+  const data = checkedState({ ...fallback, ...parsed.data }, { resume: parsed.version === 2 });
+  if (parsed.version === 2) {
+    // Older, partial backups use tolerant migration. A complete snapshot must not
+    // silently zero a damaged counter, truncate an entry or discard a timestamp.
+    for (const section of ["spellingRecords", "imageries"]) {
+      for (const [id, row] of Object.entries(data[section])) {
+        if (Object.entries(row).some(([key, value]) => parsed.data[section][id]?.[key] !== value)) {
+          throw new Error("学习记录内容不完整，已停止恢复");
+        }
+      }
+    }
+    if (Object.values(data.viewed).some(time => !/^\d+$/.test(String(time)) || Number(time) > 8640000000000000)) {
+      throw new Error("学习日期格式错误，已停止恢复");
+    }
+  }
+  return {
+    data,
+    studyEvents: parsed.version === 2 ? parsed.studyEvents : undefined,
+  };
+}
+
+export async function readBackupBundle(file, fallback = {}) {
   let parsed;
   try {
     parsed = JSON.parse(await file.text());
@@ -86,11 +130,11 @@ export async function readBackupFile(file, fallback = {}) {
     throw new Error("无法读取备份文件，请选择导出的 JSON 文件");
   }
 
-  if (parsed?.format !== BACKUP_FORMAT || parsed?.version !== BACKUP_VERSION) {
-    throw new Error("备份文件版本或格式不受支持");
-  }
-  if (!isRecord(parsed.data) || !Object.keys(defaultState()).some(key => Object.hasOwn(parsed.data, key))) throw new Error("备份数据不完整");
-  return checkedState({ ...fallback, ...parsed.data });
+  return validateBackup(parsed, fallback);
+}
+
+export async function readBackupFile(file, fallback = {}) {
+  return (await readBackupBundle(file, fallback)).data;
 }
 
 const validId = z.string().min(1).refine(id => !["__proto__", "constructor", "prototype"].includes(id));

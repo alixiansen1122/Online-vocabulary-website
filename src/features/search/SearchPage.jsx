@@ -1,4 +1,4 @@
-import { useDeferredValue } from "react";
+import { useDeferredValue, useRef, useState } from "react";
 import { ArrowLeft, Clock, Search, Trash2, X } from "lucide-react";
 import { IconButton } from "../../shared/IconButton.jsx";
 import { HighlightedTerm } from "../vocabulary/ExampleContent.jsx";
@@ -11,6 +11,34 @@ export function SearchPage({ book, query, onQueryChange, onBack, onSelectResult,
 
   const results = useSearchResults(book.chapters, book.words.length, normalizedQuery);
   const visibleResults = results?.visible || [];
+
+  const inputRef = useRef(null);
+  const [cursor, setCursor] = useState(-1);
+  const ready = query === deferredQuery && visibleResults.length > 0;
+  const active = ready && cursor < visibleResults.length ? cursor : -1;
+  function changeQuery(value) {
+    setCursor(-1);
+    onQueryChange(value);
+    inputRef.current?.focus();
+  }
+  function navigate(event) {
+    if (event.nativeEvent.isComposing || event.keyCode === 229 || event.altKey || event.metaKey || event.ctrlKey) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onBack();
+      return;
+    }
+    if (!ready || !["Enter", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+    event.preventDefault();
+    if (event.key === "Enter") {
+      handleSelectResult(visibleResults[Math.max(0, active)].id);
+      return;
+    }
+    const last = visibleResults.length - 1;
+    const index = event.key === "ArrowDown" ? Math.min(last, active + 1) : active < 0 ? last : Math.max(0, active - 1);
+    setCursor(index);
+    document.getElementById("search-option-" + index)?.scrollIntoView({ block: "nearest" });
+  }
 
   const handleSelectResult = (id) => {
     if (query.trim()) onSelectHistory(query.trim());
@@ -28,14 +56,22 @@ export function SearchPage({ book, query, onQueryChange, onBack, onSelectResult,
             <Search className="h-5 w-5 shrink-0" />
             <input
               autoFocus
+              ref={inputRef}
+              role="combobox"
+              aria-label="搜索单词、释义或音标"
+              aria-autocomplete="list"
+              aria-expanded={ready}
+              aria-controls="search-results"
+              aria-activedescendant={active >= 0 ? "search-option-" + active : undefined}
+              onKeyDown={navigate}
               value={query}
-              onChange={(event) => onQueryChange(event.target.value)}
+              onChange={(event) => changeQuery(event.target.value)}
               placeholder="搜索单词、释义或音标"
               className="h-full min-w-0 flex-1 bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400"
             />
           </label>
           {query && (
-            <IconButton label="清空搜索" onClick={() => onQueryChange("")}>
+            <IconButton label="清空搜索" onClick={() => changeQuery("")}>
               <X className="h-5 w-5 sm:h-6 sm:w-6" />
             </IconButton>
           )}
@@ -72,7 +108,7 @@ export function SearchPage({ book, query, onQueryChange, onBack, onSelectResult,
                 >
                   <button
                     type="button"
-                    onClick={() => onQueryChange(item)}
+                    onClick={() => changeQuery(item)}
                     className="shrink-0"
                   >
                     {item}
@@ -100,15 +136,19 @@ export function SearchPage({ book, query, onQueryChange, onBack, onSelectResult,
           <div className="py-16 text-center text-sm text-slate-400 sm:text-base">没有找到匹配的单词</div>
         )}
 
-        <div className="divide-y divide-slate-100">
-          {visibleResults.map((word) => {
+        <div id="search-results" role="listbox" aria-label="搜索结果" className="divide-y divide-slate-100">
+          {visibleResults.map((word, index) => {
             const displayPhonetic = word.phoneticUs || word.phoneticUk || word.phonetic;
             return (
               <button
                 key={word.id}
+                id={"search-option-" + index}
+                role="option"
+                aria-selected={index === active}
+                onPointerMove={event => { if (event.pointerType === "mouse") setCursor(index); }}
                 type="button"
                 onClick={() => handleSelectResult(word.id)}
-                className="flex w-full items-start justify-between gap-4 py-4 text-left transition hover:bg-slate-50"
+                className="reader-search-option flex w-full scroll-mt-24 items-start justify-between gap-4 py-4 text-left transition hover:bg-slate-50"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">

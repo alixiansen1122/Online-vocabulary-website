@@ -55,7 +55,7 @@ export default function WordImageryCard({ word, entry, preset, isCustom, onSave 
   if (editing) {
     const canSave = Boolean(core.trim() || detail.trim());
     return (
-      <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 sm:mt-4 sm:p-4" onKeyDown={handleKeyDown}>
+      <div data-imagery-editor="true" className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 sm:mt-4 sm:p-4" onKeyDown={handleKeyDown}>
         <div className="flex items-center justify-between gap-2">
           <div className="inline-flex items-center gap-1.5 text-xs font-bold text-orange-600 sm:text-sm">
             <Sparkles className="h-4 w-4" />

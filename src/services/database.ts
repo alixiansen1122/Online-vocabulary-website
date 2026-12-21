@@ -1,5 +1,6 @@
 import Dexie, { type Table } from "dexie";
-import { checkedState, defaultState, STORAGE_KEY, CLOUD_DIRTY_KEY } from "./backup.js";
+import { chinaDateKey } from "../studyStats.js";
+import { backupPayload, validateBackup, checkedState, defaultState, STORAGE_KEY, CLOUD_DIRTY_KEY } from "./backup.js";
 import { compactNotes, diffState, replay, rows, rowEntries, preferences, same } from "../core/changes.ts";
 import type { Change, Pending, SyncMeta, Row } from "../core/changes.ts";
 import type { ReaderState, StudyEvent } from "../core/model.ts";
@@ -8,7 +9,8 @@ export const LEGACY_EVENTS = "word-memory-study-events-v1";
 export const LEGACY_VIEWS = "word-memory-stats-legacy-views-v1";
 const OWNER = "offline_vocab_reader_owner_v2";
 const HEADER = "header";
-type Header = { writer: string; version: number; order: number; seedThrough: number; viewsImported: boolean };
+type Snapshot = { format: string; data: ReaderState; studyEvents: StudyEvent[]; version: number; exportedAt: string };
+type Header = { revision?: number; writer: string; version: number; order: number; seedThrough: number; viewsImported: boolean };
 type Entry = { id: string; value: unknown; order: number };
 export type Edit = { changes: Change[]; events: StudyEvent[]; restore?: boolean; token: string };
 export type Remote = { version: number; state: ReaderState | null; meta: SyncMeta };
@@ -19,7 +21,7 @@ export class LearningDB extends Dexie {
   declare meta: Table<Header, string>;
   declare syncQueue: Table<Pending, number>;
   declare studyEvents: Table<StudyEvent, string>;
-  declare recovery: Table<ReaderState, string>;
+  declare recovery: Table<ReaderState | Snapshot, string>;
   declare receipts: Table<number, string>;
   declare owner: string;
   private readonly localOnly: boolean;
@@ -126,15 +128,124 @@ export class LearningDB extends Dexie {
     });
   }
 
+  // Keep the v1 schema readable by the previous release. Recovery records are either
+  // legacy ReaderState values or complete snapshots including the local event log.
+  private async capture() {
+    const data = await this.readRows();
+    const studyEvents = await this.studyEvents.toArray();
+    return backupPayload(data, studyEvents) as Snapshot;
+  }
+
+  completeSnapshot() {
+    return this.transaction("r", this.tables, () => this.capture());
+  }
+
+  async dailySnapshot(day = chinaDateKey()) {
+    if (!this.localOnly) return;
+    const key = "daily:" + day;
+    return this.transaction("rw", this.tables, async () => {
+      if (await this.recovery.where(":id").equals(key).count()) return true;
+      const snapshot = await this.capture();
+      if (!snapshot.studyEvents.length && !rows.some(row => Object.keys(snapshot.data[row]).length)) return;
+      await this.recovery.put(snapshot, key);
+      const keys = await this.recovery.where(":id").startsWith("daily:").primaryKeys();
+      // Never age out migration or manual restore points.
+      await this.recovery.bulkDelete(keys.sort().slice(0, -3));
+      return true;
+    });
+  }
+
+  async restorePoints() {
+    return (await this.recovery.toCollection().primaryKeys()).sort().reverse();
+  }
+
+  async loadPoint(key: string) {
+    const value = await this.recovery.get(key);
+    if (!value) throw new Error("找不到此恢复点");
+    return "data" in value ? value : backupPayload(value);
+  }
+
+  // A restore never passes through optimistic UI writes. On validation failure or
+  // quota exhaustion the entire transaction, including any event replacements, rolls back.
+  async restoreLocal(bundle: { data: ReaderState; studyEvents?: StudyEvent[] }, revision: number) {
+    if (!this.localOnly) throw new Error("仅适用于本机词书");
+    const { data, studyEvents } = validateBackup(backupPayload(bundle.data, bundle.studyEvents));
+    return this.transaction("rw", this.tables, async () => {
+      const header = await this.header();
+      if ((header.revision ?? 0) !== revision) throw new Error("学习数据已更新，请重新选择备份");
+      const before = await this.capture();
+      await this.recovery.put(before, "before-restore:" + Date.now() + "-" + crypto.randomUUID());
+      header.revision = revision + 1;
+      header.viewsImported = true;
+      await this.writeRows(diffState(before.data, data), header);
+      await this.alignOrder(data);
+      if (studyEvents !== undefined) {
+        await this.studyEvents.clear();
+        await this.studyEvents.bulkAdd(studyEvents);
+        if (await this.studyEvents.count() !== studyEvents.length) throw new Error("学习事件恢复校验失败");
+      }
+      const verified = await this.readRows();
+      for (const name of rows) {
+        const actual = new Map(rowEntries(verified, name));
+        const expected = rowEntries(data, name);
+        if (actual.size !== expected.length || expected.some(([id, value]) => !same(actual.get(id), value))) throw new Error("恢复校验失败，保留原记录");
+      }
+      if (preferences.some(key => !same(data[key], verified[key]))) throw new Error("设置恢复校验失败");
+      return verified;
+    });
+  }
+
+  // Merge only contested rows inside the write transaction. A second tab's last
+  // render can be older than the data already on disk.
+  private async localChanges(changes: Change[]) {
+    const merged: Change[] = [];
+    let refresh = false;
+    for (const change of changes) {
+      const { section, key } = change;
+      if (section === "notes" || (section === "spellingRecords" && change.attempt)) {
+        const current = (await this.entries(section).get(key))?.value;
+        if (section === "notes" && same(current ?? null, change.before)) {
+          merged.push(change);
+          continue;
+        }
+        const base = blankState();
+        if (current) Object.assign(base[section], { [key]: current });
+        const next = replay(structuredClone(base), [change]);
+        const copies = next.noteConflicts[key];
+        if (copies) {
+          const existing = await this.entries("noteConflicts").get(key);
+          base.noteConflicts[key] = (existing?.value as ReaderState["noteConflicts"][string]) || [];
+          next.noteConflicts[key] = [...base.noteConflicts[key], ...copies.filter(copy => !base.noteConflicts[key].some(entry => same(entry, copy)))];
+        }
+        merged.push(...diffState(base, next, change.at));
+        refresh ||= Boolean(copies) || !same(next[section][key] ?? null, change.value);
+      } else {
+        if (section === "imageries" && Object.hasOwn(change, "before")) {
+          const current = (await this.entries(section).get(key))?.value ?? null;
+          if (!same(current, change.before) && !same(current, change.value)) {
+            await this.recovery.put(await this.capture(), "conflict:" + Date.now() + "-" + crypto.randomUUID());
+            refresh = true;
+          }
+        }
+        merged.push(change);
+      }
+    }
+    return { merged, refresh };
+  }
+
   async save(edit: Edit) {
-    await this.transaction("rw", this.tables, async () => {
-      if (await this.receipts.get(edit.token)) return;
+    return this.transaction("rw", this.tables, async () => {
+      if (await this.receipts.get(edit.token)) return false;
       const header = await this.header();
       if (edit.restore) await this.recovery.put(await this.readRows(), "before-restore:" + edit.token);
-      await this.writeRows(edit.changes, header);
+      const { merged, refresh } = this.localOnly && !edit.restore
+        ? await this.localChanges(edit.changes) : { merged: edit.changes, refresh: false };
+      header.revision = (header.revision ?? 0) + 1;
+      await this.writeRows(merged, header);
       if (edit.events.length) await this.studyEvents.bulkPut(edit.events);
       if (!this.localOnly && edit.changes.length) await this.syncQueue.bulkAdd(edit.changes as Pending[]);
       await this.receipts.put(Date.now(), edit.token);
+      return refresh;
     });
   }
 
