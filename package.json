@@ -12,6 +12,8 @@
     "imagery:generate": "node scripts/generate-word-imagery.mjs",
     "import:bbdc": "node scripts/import-bbdc-pdf.mjs",
     "lint": "eslint .",
+    "test": "node --test \"src/*.test.js\"",
+    "typecheck": "tsc -p tsconfig.core.json",
     "db:generate": "drizzle-kit generate",
     "portable": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-portable.ps1",
     "preview": "vite preview"
@@ -25,6 +27,7 @@
     "@tiptap/pm": "^3.31.4",
     "@tiptap/react": "^3.31.4",
     "@tiptap/starter-kit": "^3.31.4",
+    "dexie": "^4.4.7",
     "drizzle-orm": "^0.45.2",
     "framer-motion": "^12.40.0",
     "hyphenation.en-us": "^0.2.1",
@@ -35,7 +38,9 @@
     "pdfjs-dist": "^6.0.227",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
-    "react-server-dom-webpack": "19.2.6"
+    "react-server-dom-webpack": "19.2.6",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.37.1",
@@ -51,6 +56,7 @@
     "eslint": "^10.3.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
+    "fake-indexeddb": "^6.2.9",
     "globals": "^17.6.0",
     "pdf-parse": "^2.4.5",
     "postcss": "^8.5.15",
