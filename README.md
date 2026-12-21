@@ -17,6 +17,28 @@
 | VITE_CLOUDBASE_REGION | 控制台所示地域，例如 ap-shanghai |
 | VITE_CLOUDBASE_PUBLISHABLE_KEY | 当前环境的 Web Publishable Key |
 
+## 用 CloudBase 默认域名测试
+
+已开通 PostgreSQL 的环境也可以直接使用 CloudBase 静态托管，不必开通 EdgeOne。先完成上面的数据库、邮箱和 Publishable Key 配置，再按以下步骤操作。默认域名仅用于测试，有访问频率限制。参见[默认域名说明](https://docs.cloudbase.net/service/introduce)。
+
+1. 用 CloudBase CLI 登录，运行 `tcb hosting detail -e <环境ID>` 查看网站域名，确认网站域名已加入安全域名。用 `tcb hosting list` 检查根目录是否已有其他网站，避免覆盖已有站点。
+2. 需要在线双语例句时，在项目根目录执行以下 PowerShell 命令。云函数 V2 使用 Node.js 24，打包时只复制例句处理代码。替换占位符，网站地址只填 HTTPS 协议和域名。首次部署才需要新增网关路由，保留网关的安全域名检查。
+
+```powershell
+$envId = "<环境ID>"
+node scripts/prepare-cloudbase-examples.mjs "https://<静态网站域名>"
+Push-Location .cache/cloudbase
+try {
+  tcb fn deploy reader-examples --httpFn --runtime Nodejs24.11 --install-dependency false -e $envId
+} finally {
+  Pop-Location
+}
+tcb gateway route add -e $envId --path /api/examples --target function:reader-examples
+```
+
+3. 将上表三项和 `VITE_EXAMPLES_URL=https://<网关域名>/api/examples` 写入 Git 忽略的 `.env.production.local`。网关域名可用 `tcb gateway domain list -e $envId` 查询。EdgeOne 部署保持该变量为空。更换站点域名后需同时更新安全域名和云函数的 READER_ORIGIN。
+4. 执行 `npm ci` 和 `npm run build`，确认构建成功后执行 `tcb hosting deploy ./dist-tencent -e $envId --verify`。发布只上传构建目录，不清理其他文件。使用下文模拟测试时，将 `VITE_EXAMPLES_URL` 临时设为 `/api/examples`，测试构建不可发布。
+
 ## 上线验收
 
 先用测试邮箱收码。进入仪表盘核对账号和同步状态，收藏一个测试词，新增一条笔记并完成一次拼写。等待保存后，在另一台设备登录相同账号，核对记录。退出并换另一个邮箱，确认看不到前一账号的数据。验证例句、备份导出和重新导入后再迁移正式数据。
