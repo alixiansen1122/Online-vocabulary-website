@@ -164,7 +164,7 @@ async function measure(browser, url, file) {
       return { openMs, firstQuery, reopenMs, queries, imageryMs, familyMs, synonymsMs, familyAgainMs };
     });
     await page.waitForTimeout(200);
-    await page.getByRole("button", { name: "仪表盘", exact: true }).click();
+    await page.getByRole("button", { name: "设置", exact: true }).click();
     const input = page.locator('input[accept*=".docx"]');
     await input.evaluate(el => el.addEventListener("change", () => {
       window.startImport = performance.now();

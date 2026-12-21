@@ -136,9 +136,17 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
               onToggleMeanings={toggleMeanings}
               onToggleAccent={toggleAccent}
               backgroundColor={backgroundColor}
-              onBackgroundColorChange={(backgroundColor: string) => {
+              savedColors={stored.savedColors}
+              onRemoveColor={(color: string) => setStored((current: import("./core/model.ts").ReaderState) => ({
+                ...current, savedColors: current.savedColors.filter(value => value !== color),
+              }))}
+              onBackgroundColorChange={(backgroundColor: string, save = false) => {
                 setTemporaryColor(null);
-                setStored((current: import("./core/model.ts").ReaderState) => ({ ...current, backgroundColor, quickTheme: false }));
+                setStored((current: import("./core/model.ts").ReaderState) => ({
+                  ...current, backgroundColor, quickTheme: false,
+                  savedColors: save && !current.savedColors.includes(backgroundColor)
+                    ? [...current.savedColors, backgroundColor] : current.savedColors,
+                }));
               }}
               onOpenSearch={() => setPage("search")}
               onOpenStats={() => { setDetailId(null); setPage("stats"); flushStudyEvents(); }}

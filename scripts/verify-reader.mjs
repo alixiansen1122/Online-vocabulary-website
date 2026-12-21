@@ -82,7 +82,7 @@ export async function verifyReader(browser, site, baseline, oldSite, newSite) {
     assert.equal(await page.evaluate(k => localStorage.getItem(k), key), JSON.stringify(legacy));
   };
   const backup = async () => {
-    await button("仪表盘").click();
+    await button("设置").click();
     const [download] = await Promise.all([page.waitForEvent("download"), button("导出备份").click()]);
     const { version, data } = JSON.parse(readFileSync(await download.path(), "utf8"));
     assert.equal(version, 1);

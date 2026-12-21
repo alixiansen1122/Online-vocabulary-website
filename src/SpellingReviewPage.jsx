@@ -83,7 +83,7 @@ export default function SpellingReviewPage({ book, records, accent, separated, g
     <main className="field-review min-h-screen bg-slate-50 pb-10 text-slate-950">
       <header className="sticky top-0 z-20 border-b border-slate-100 bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-3xl items-center gap-3 px-4">
-          <button type="button" aria-label="返回仪表盘" onClick={onBack} className="rounded-lg p-2 hover:bg-slate-100"><ArrowLeft className="h-5 w-5" /></button>
+          <button type="button" aria-label="返回设置" onClick={onBack} className="rounded-lg p-2 hover:bg-slate-100"><ArrowLeft className="h-5 w-5" /></button>
           <h1 className="text-lg font-bold">智能拼写复习</h1>
           <span className="ml-auto truncate text-sm text-slate-500">{book.title}</span>
         </div>
@@ -151,7 +151,7 @@ export default function SpellingReviewPage({ book, records, accent, separated, g
                   <p className="mt-2 text-sm leading-6 text-slate-500">阶段 {record.reviewStage || 0}/5 · 错拼 {record.errors} 次 · 首次答对 {record.firstTryCorrect} 次 · 重试答对 {record.retryCorrect} 次</p>
                 </li>;
               })}</ul>
-            </div> : <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center"><h2 className="text-lg font-bold">还没有复习计划</h2><p className="mt-2 text-sm text-slate-500">在单词详情中完成一次拼写后，系统会自动安排后续复习。</p><button type="button" onClick={onBack} className="mt-5 rounded-lg bg-white px-4 py-2.5 text-sm font-bold">返回仪表盘</button></div>}
+            </div> : <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center"><h2 className="text-lg font-bold">还没有复习计划</h2><p className="mt-2 text-sm text-slate-500">在单词详情中完成一次拼写后，系统会自动安排后续复习。</p><button type="button" onClick={onBack} className="mt-5 rounded-lg bg-white px-4 py-2.5 text-sm font-bold">返回设置</button></div>}
           </>
         )}
       </section>

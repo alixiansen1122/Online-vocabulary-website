@@ -3,7 +3,7 @@ import { normalizeSpellingRecords } from "../spellingRecords.js";
 import { normalizeFamilyWords } from "../wordFamilies.js";
 import { normalizeNotes } from "../notes.js";
 import { normalizeImageries } from "../imagery.js";
-import { DEFAULT_BACKGROUND_COLOR, DEFAULT_SENTENCE_RATE, DEFAULT_SHORTCUT_KEYS, VOICE_OPTIONS, isRecord, normalizeShortcutKeys, normalizeBackgroundColor, normalizeSentenceRate } from "../core/readerSettings.js";
+import { DEFAULT_BACKGROUND_COLOR, DEFAULT_SENTENCE_RATE, DEFAULT_SHORTCUT_KEYS, VOICE_OPTIONS, isRecord, normalizeShortcutKeys, normalizeSavedColors, normalizeBackgroundColor, normalizeSentenceRate } from "../core/readerSettings.js";
 const MAIN_BOOK_ID = "main";
 
 export const STORAGE_KEY = "offline_vocab_reader_v1";
@@ -26,6 +26,7 @@ export function defaultState() {
     meaningsHidden: true,
     spellingSeparated: true,
     backgroundColor: DEFAULT_BACKGROUND_COLOR,
+    savedColors: [],
     quickTheme: false, expandMemoryImages: true, hideShortcutHints: false,
     accent: "us",
     sentenceRate: DEFAULT_SENTENCE_RATE,
@@ -55,6 +56,7 @@ export function normalizeBackupState(value) {
     showWordPosition: value.showWordPosition !== false,
     spellingSeparated: value.spellingSeparated !== false,
     backgroundColor: normalizeBackgroundColor(value.backgroundColor),
+    savedColors: normalizeSavedColors(value.savedColors),
     quickTheme: value.quickTheme === true,
     expandMemoryImages: value.expandMemoryImages !== false,
     hideShortcutHints: value.hideShortcutHints === true,
@@ -103,7 +105,7 @@ export function validateBackup(parsed, fallback = {}) {
   if (!isRecord(parsed.data) || !fields.some(key => Object.hasOwn(parsed.data, key))) throw new Error("备份数据不完整");
   if (parsed.version === 2) {
     // Existing v2 backups predate the optional per-book reading positions.
-    if (fields.some(key => !["bookNavigation", "quickTheme", "expandMemoryImages", "hideShortcutHints"].includes(key) && !Object.hasOwn(parsed.data, key))) throw new Error("备份缺少学习数据");
+    if (fields.some(key => !["bookNavigation", "savedColors", "quickTheme", "expandMemoryImages", "hideShortcutHints"].includes(key) && !Object.hasOwn(parsed.data, key))) throw new Error("备份缺少学习数据");
     const events = parsed.studyEvents;
     if (!Array.isArray(events) || events.some(e => !eventSchema.safeParse(e).success) ||
         new Set(events.map(e => e.id)).size !== events.length) throw new Error("学习事件不完整或重复");
@@ -161,6 +163,7 @@ const schema = z.looseObject({
   customBooks: z.array(book).optional(), familyWords: z.array(word).optional(),
   searchHistory: z.array(z.string()).optional(),
   bookNavigation: navigationSchema.optional(),
+  savedColors: z.array(z.string().regex(/^#[0-9a-f]{6}$/i)).optional(),
 });
 
 // A migration must fail closed if the old normalizers would silently drop a row.

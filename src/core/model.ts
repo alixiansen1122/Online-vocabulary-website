@@ -20,6 +20,7 @@ export interface Settings {
   meaningsHidden: boolean;
   spellingSeparated: boolean;
   backgroundColor: string;
+  savedColors: string[];
   quickTheme: boolean;
   expandMemoryImages: boolean;
   hideShortcutHints: boolean;

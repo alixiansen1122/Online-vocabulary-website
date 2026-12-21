@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { normalizeSavedColors } from "./readerSettings.js";
 import type { ReaderState, Settings, Note, Word, Book, Imagery } from "./model.ts";
 import { recordSpellingAttempt, type ReviewRecord } from "./reviewScheduler.ts";
 import { mergeSpellingRecords } from "../spellingRecords.js";
 
 export const rows = ["favorites", "viewed", "notes", "noteConflicts", "imageries", "spellingRecords", "familyWords", "customBooks"] as const;
 export const preferences = ["showWordPosition", "meaningsHidden", "spellingSeparated", "backgroundColor", "accent",
-  "quickTheme", "expandMemoryImages", "hideShortcutHints",
+  "savedColors", "quickTheme", "expandMemoryImages", "hideShortcutHints",
   "sentenceRate", "activeBookId", "bookNavigation", "searchHistory", "shortcutKeys"] as const satisfies readonly (keyof Settings)[];
 export type Row = typeof rows[number];
 const safeKey = z.string().min(1).max(512).refine(key => !["__proto__", "constructor", "prototype"].includes(key));
@@ -50,7 +51,7 @@ export function diffState(previous: ReaderState, next: ReaderState, at = Date.no
   }
   for (const key of preferences) {
     if (!same(previous[key], next[key])) changes.push({ section: "settings", key, value: next[key], at,
-      ...(key === "bookNavigation" || key === "shortcutKeys" ? { before: previous[key] } : {}) });
+      ...(key === "bookNavigation" || key === "shortcutKeys" || key === "savedColors" ? { before: previous[key] } : {}) });
   }
   // A device can keep reading its original book while another device switches.
   // Associate the new position with the book even if its local ID did not change.
@@ -96,7 +97,18 @@ export function replay(state: ReaderState, changes: Change[], meta: SyncMeta = e
         clocks[field] = at;
         return true;
       };
-      if (key === "bookNavigation" && before) {
+      if (key === "savedColors") {
+        // Merge individual swatches so adding a color offline keeps edits from other devices.
+        const old = new Set<string>(normalizeSavedColors(before));
+        const next = new Set<string>(normalizeSavedColors(value));
+        const palette = new Set(state.savedColors);
+        for (const color of new Set([...old, ...next])) {
+          if (old.has(color) === next.has(color) || !latest("color:" + color)) continue;
+          if (next.has(color)) palette.add(color);
+          else palette.delete(color);
+        }
+        state.savedColors = [...palette];
+      } else if (key === "bookNavigation" && before) {
         const old = before as Settings["bookNavigation"];
         const next = value as Settings["bookNavigation"];
         const nav = state.bookNavigation;

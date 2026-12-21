@@ -65,9 +65,9 @@ try {
   const a = await open("Reader", true);
   assert.equal((await a.request.get(origin+"/api/admin")).status(),403);
   assert.equal((await a.request.put(origin+"/api/state",{headers,data:{protocol:2,owner:"different",version:0}})).status(),403);
-  await button(a,"仪表盘").click();
+  await button(a,"设置").click();
   const bundle = await snapshot(a);
-  for (const name of ["expandMemoryImages","hideShortcutHints","quickTheme"]) delete bundle.data[name];
+  for (const name of ["expandMemoryImages","hideShortcutHints","quickTheme","savedColors"]) delete bundle.data[name];
   bundle.data.customBooks = [{ id:"practice",title:"测试词书",chapters:[{id:"one",words:[{id:"my-word",term:"tide"}]}] }];
   bundle.data.favorites = ["my-word"];
   bundle.studyEvents = [{id:"imported",wordId:"my-word",type:"word_viewed",occurredAt:Date.now()}];
@@ -82,6 +82,9 @@ try {
   await a.keyboard.press("F8");
   await button(a,"返回词汇").click();
   await button(a,"更改背景颜色").click();
+  await button(a,"添加自定义颜色").click();
+  await a.locator("#reader-background-hex").fill("#CDDFEE");
+  await button(a,"保存并使用").click();
   await button(a,"夜林").click();
   await button(a,"关闭背景颜色设置").click({position:{x:2,y:2}});
   await button(a,"切换英美发音").click();
@@ -89,7 +92,7 @@ try {
   await a.keyboard.press("F8");
   await a.keyboard.press("F8");
   await a.locator('aside h2 [aria-label="lithosphere"]').waitFor();
-  await button(a,"仪表盘").click();
+  await button(a,"设置").click();
   await a.getByRole("link",{name:"退出"}).click();
   await button(a,"登录").waitFor();
   assert.equal((await a.request.get(origin+"/api/state")).status(),401);
@@ -99,6 +102,7 @@ try {
   const cloud = await (await b.request.get(origin+"/api/state")).json();
   assert.equal(cloud.state.shortcutKeys.next,"F8");
   assert.equal(cloud.state.accent,"uk");
+  assert.deepEqual(cloud.state.savedColors,["#CDDFEE"]);
   assert.equal(cloud.state.expandMemoryImages,false);
   assert.equal(cloud.state.hideShortcutHints,true);
   assert.equal(cloud.state.bookNavigation.targetId,"practice");
@@ -112,11 +116,12 @@ try {
   await b.context().setOffline(false);
   assert.ok((await reconnected).ok());
   const c = await open("another",true);
-  await button(c,"仪表盘").click();
+  await button(c,"设置").click();
   const other = await snapshot(c);
   assert.deepEqual(other.studyEvents,[]);
   assert.deepEqual(other.data.favorites,[]);
   assert.equal(other.data.accent,"us");
+  assert.deepEqual(other.data.savedColors,[]);
   await b.waitForFunction(async () => (await (await fetch("/api/stats?after=0")).json()).events.length === 4);
   const bucket = await mock.getR2Bucket("BOOKS");
   await maintain({DB:db,BOOKS:bucket},Date.now()+9*86400000);
@@ -125,10 +130,11 @@ try {
   await db.prepare("UPDATE accounts SET admin=1 WHERE user_id=?").bind(cloud.owner).run();
   const d = await open("reader",false);
   await d.locator('aside h2 [aria-label="oxygen"]').waitFor();
-  await button(d,"仪表盘").click();
+  await button(d,"设置").click();
   await d.getByText("管理员 · 存储与活跃度").waitFor();
   const copy = await snapshot(d);
   assert.equal(copy.studyEvents.length,4);
+  assert.deepEqual(copy.data.savedColors,["#CDDFEE"]);
   assert.ok(copy.studyEvents.some(e=>e.id==="imported"));
   assert.equal((await bucket.list({prefix:"users/"+encodeURIComponent(cloud.owner)+"/snapshots/"})).objects.length,1);
   await button(d,"返回词汇").click();
@@ -137,7 +143,7 @@ try {
   await d.keyboard.press("]");
   await d.locator('aside h2 [aria-label="oxygen"]').waitFor();
   await d.keyboard.press("]");
-  await button(d,"仪表盘").click();
+  await button(d,"设置").click();
   await d.getByRole("link",{name:"退出"}).click();
   await button(d,"登录").waitFor();
   const e = await open("reader",false);

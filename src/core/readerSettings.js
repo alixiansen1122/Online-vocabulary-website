@@ -8,6 +8,12 @@ export const BACKGROUND_PRESETS = [
   { label: "黑灰", value: "#24272B" },
   { label: "纸质黄", value: "#F3E8C8" },
 ];
+export function normalizeSavedColors(colors) {
+  if (!Array.isArray(colors)) return [];
+  const presets = new Set(BACKGROUND_PRESETS.map(item => item.value));
+  return [...new Set(colors.map(normalizeBackgroundColor).filter(value => !presets.has(value)))];
+}
+
 export const MIN_SENTENCE_RATE = 0.6;
 export const MAX_SENTENCE_RATE = 1.6;
 export const DEFAULT_SHORTCUT_KEYS = Object.freeze({

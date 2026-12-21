@@ -21,7 +21,7 @@ async function open(id) {
   await page.addLocatorHandler(button(page, "关闭提示"), locator => locator.click(), { noWaitAfter: true });
   await page.goto(origin);
   await page.locator(".reader-word-row").first().waitFor();
-  await button(page, "仪表盘").click();
+  await button(page, "设置").click();
   await page.getByText("所有学习数据已保存到云端").waitFor();
   assert.equal(await page.locator('a[href^="/signout-with-chatgpt"]').count(), 1);
   return page;

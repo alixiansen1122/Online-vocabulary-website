@@ -77,7 +77,7 @@ export function useReaderShortcuts({ stored, setStored, setDetailTab, selectedWo
   useEffect(() => {
     const handleKeyboardShortcut = (event) => {
       if (event.isComposing || document.querySelector('[aria-label="关闭大图"], .rich-note-editor.fixed, [data-imagery-editor]')) return;
-      if (page !== "words" || event.ctrlKey || event.metaKey || event.altKey || document.getElementById("chapter-jump-menu")) return;
+      if (page !== "words" || event.ctrlKey || event.metaKey || event.altKey || document.querySelector("#chapter-jump-menu, .theme-color-popover")) return;
       const eventTarget = event.target;
       const isSpellingInput = eventTarget instanceof Element && eventTarget.matches("input[data-spelling-input='true']");
       if (!isSpellingInput && eventTarget instanceof Element && eventTarget.closest("input, textarea, select, [contenteditable='true']")) return;
@@ -88,7 +88,7 @@ export function useReaderShortcuts({ stored, setStored, setDetailTab, selectedWo
       const key = canonicalShortcutKey(event.key);
       if (/^[a-z]$/i.test(key) && (isSpellingInput || document.querySelector(".field-practice:not([hidden]) [data-spelling-active='true']"))) return;
       const actionId = Object.entries(shortcutKeys).find(([, shortcutKey]) => shortcutKey === key)?.[0];
-      if (actionId === "switchBook" && (isSpellingInput || document.querySelector(".theme-color-popover"))) return;
+      if (actionId === "switchBook" && isSpellingInput) return;
       if (!actionId || (actionId === "memoryImage" && (!toggleMemoryImage || isSpellingInput))) return;
 
       event.preventDefault();

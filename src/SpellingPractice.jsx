@@ -35,7 +35,7 @@ export default function SpellingPractice({ word, pattern, accent, keyboardMode =
     const desktopQuery = window.matchMedia("(min-width: 1024px)");
     const handleKeyDown = (event) => {
       const modeMatches = keyboardMode === "desktop" ? desktopQuery.matches : !desktopQuery.matches;
-      if (document.querySelector('[aria-label="关闭大图"], .rich-note-editor.fixed, [data-imagery-editor]')) return;
+      if (document.querySelector('[aria-label="关闭大图"], .rich-note-editor.fixed, [data-imagery-editor], .theme-color-popover')) return;
       if (!modeMatches || event.ctrlKey || event.metaKey || event.altKey || event.isComposing || event.repeat) return;
       if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable='true']")) return;
       const current = attemptRef.current;

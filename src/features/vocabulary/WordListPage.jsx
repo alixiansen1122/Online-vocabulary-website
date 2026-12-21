@@ -2,8 +2,9 @@ import { ReaderMark } from "../../shared/ReaderMark.jsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowLeftRight, Star, BarChart3, BookOpen, CalendarDays, Eye, EyeOff, Palette, Search } from "lucide-react";
-import { BACKGROUND_PRESETS, normalizeBackgroundColor, readerThemeStyle, VOICE_OPTIONS } from "../../core/readerSettings.js";
+import { ArrowLeftRight, Star, Settings, BookOpen, CalendarDays, Eye, EyeOff, Palette, Search } from "lucide-react";
+import { BackgroundPalette } from "./BackgroundPalette.jsx";
+import { VOICE_OPTIONS } from "../../core/readerSettings.js";
 import { IconButton } from "../../shared/IconButton.jsx";
 import { chapterLabel, FAVORITES_BOOK_ID } from "../../core/vocabulary.js";
 import { WordRow } from "./WordRow.jsx";
@@ -25,7 +26,7 @@ export function WordListPage({
   onOpenDetail,
   onToggleMeanings,
   onToggleAccent,
-  backgroundColor,
+  backgroundColor, savedColors, onRemoveColor,
   onBackgroundColorChange,
   onOpenSearch,
   onOpenStats,
@@ -37,7 +38,6 @@ export function WordListPage({
   const chapters = book.chapters;
   const [chapterPickerOpen, setChapterPickerOpen] = useState(false);
   const [colorPickerOpen, setColorPickerOpen] = useState(false);
-  const [colorDraft, setColorDraft] = useState(backgroundColor);
   const scrollParentRef = useRef(null);
   const listItems = listIndexes.items;
   const selectedChapterId = listItems[listIndexes.byWordId.get(selectedId)]?.chapterId;
@@ -64,15 +64,14 @@ export function WordListPage({
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [chapterPickerOpen]);
 
-  useEffect(() => setColorDraft(backgroundColor), [backgroundColor]);
-
-  const applyBackgroundColor = (value) => {
-    const normalized = normalizeBackgroundColor(value);
-    if (normalized !== String(value || "").trim().toUpperCase()) return false;
-    setColorDraft(normalized);
-    onBackgroundColorChange(normalized);
-    return true;
-  };
+  useEffect(() => {
+    if (!colorPickerOpen) return;
+    const close = event => {
+      if (event.key === "Escape" && !event.defaultPrevented) setColorPickerOpen(false);
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [colorPickerOpen]);
 
   // On mount, book change or initial hydration, bring an off-screen bookmark
   // into the virtualized window. Manual clicks keep their scroll position.
@@ -96,7 +95,7 @@ export function WordListPage({
     <main className="reader-word-list flex h-screen min-h-0 flex-col text-slate-950">
       <header className="reader-toolbar">
         <div className="field-brand">
-          <button type="button" aria-label="返回仪表盘" title="返回仪表盘" onClick={onOpenDashboard}>
+          <button type="button" aria-label="返回设置" title="返回设置" onClick={onOpenDashboard}>
             <ReaderMark />
           </button>
           <h1 className="min-w-0 truncate" title={book.title}>{book.title}</h1>
@@ -196,46 +195,10 @@ export function WordListPage({
                     transition={{ duration: 0.15 }}
                     className="theme-color-popover absolute right-0 top-11 z-40 w-72 rounded-xl border p-4 shadow-xl sm:top-12"
                   >
-                    <p className="text-sm font-bold">背景颜色</p>
-                    <div className="mt-3 grid grid-cols-3 gap-2">
-                      {BACKGROUND_PRESETS.map((preset) => (
-                        <button
-                          key={preset.value}
-                          type="button"
-                          onClick={() => applyBackgroundColor(preset.value)}
-                          className={`rounded-lg border px-2 py-2 text-xs font-bold transition ${backgroundColor === preset.value ? "ring-2 ring-orange-500" : ""}`}
-                          style={{ backgroundColor: preset.value, color: readerThemeStyle(preset.value)["--reader-text"], borderColor: backgroundColor === preset.value ? "#F97316" : "#CBD5E1" }}
-                        >
-                          {preset.label}
-                        </button>
-                      ))}
-                    </div>
-                    <label className="mt-4 block text-xs font-bold" htmlFor="reader-background-hex">输入 HEX 色值</label>
-                    <div className="mt-2 flex items-center gap-2">
-                      <input
-                        id="reader-background-hex"
-                        type="color"
-                        value={normalizeBackgroundColor(colorDraft)}
-                        onChange={(event) => applyBackgroundColor(event.target.value)}
-                        className="h-10 w-11 cursor-pointer rounded border bg-transparent p-1"
-                        aria-label="选择背景颜色"
-                      />
-                      <input
-                        type="text"
-                        value={colorDraft}
-                        onChange={(event) => {
-                          const next = event.target.value.toUpperCase();
-                          setColorDraft(next);
-                          if (/^#[0-9A-F]{6}$/.test(next)) onBackgroundColorChange(next);
-                        }}
-                        onBlur={() => setColorDraft(backgroundColor)}
-                        placeholder="#F3E8C8"
-                        maxLength={7}
-                        className="min-w-0 flex-1 rounded-lg border px-3 py-2 font-mono text-sm uppercase outline-none focus:border-orange-500"
-                        aria-describedby="reader-background-hint"
-                      />
-                    </div>
-                    <p id="reader-background-hint" className="mt-2 text-xs opacity-70">格式示例：#F3E8C8</p>
+                    <BackgroundPalette
+                      color={backgroundColor} savedColors={savedColors}
+                      onChange={onBackgroundColorChange} onRemove={onRemoveColor}
+                    />
                   </motion.div>
                 </>
               )}
@@ -322,8 +285,8 @@ export function WordListPage({
             onClick={onOpenDashboard}
             className="flex flex-col items-center justify-center gap-1 text-slate-500"
           >
-            <BarChart3 className="h-5 w-5 sm:h-6 sm:w-6" />
-            <span className="text-xs font-semibold">仪表盘</span>
+            <Settings className="h-5 w-5 sm:h-6 sm:w-6" />
+            <span className="text-xs font-semibold">设置</span>
           </button>
         </div>
       </nav>

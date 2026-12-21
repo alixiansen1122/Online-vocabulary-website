@@ -200,6 +200,7 @@ export class LearningDB extends Dexie {
         for (const name of preferences) Object.assign(merged, { [name]: data[name] });
       }
       merged.bookNavigation.positions = { ...data.bookNavigation.positions, ...existing.bookNavigation.positions };
+      merged.savedColors = [...new Set([...existing.savedColors, ...data.savedColors])];
       merged.searchHistory = [...new Set([...existing.searchHistory, ...data.searchHistory])];
       const changes = diffState(existing, merged);
       const seen = new Set(before.studyEvents.map(event => event.id));

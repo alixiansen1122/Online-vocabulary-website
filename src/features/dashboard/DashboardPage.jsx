@@ -92,7 +92,7 @@ export function DashboardPage({
           <IconButton label="返回词汇" onClick={onBack}>
             <ArrowLeft className="h-5 w-5 sm:h-6 sm:w-6" />
           </IconButton>
-          <h1 className="text-lg font-bold sm:text-xl">仪表盘</h1>
+          <h1 className="text-lg font-bold sm:text-xl">设置</h1>
           <div className="h-9 w-9 sm:h-10 sm:w-10" />
         </div>
       </header>
