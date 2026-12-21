@@ -1,3 +1,4 @@
+import { loginStorage } from "./loginStorage.js";
 import { createRoot } from "react-dom/client";
 import "../index.css";
 import "../reader-theme.css";
@@ -11,8 +12,9 @@ const region = import.meta.env.VITE_CLOUDBASE_REGION?.trim() || "ap-shanghai";
 async function initialize() {
   if (!env || !accessKey) return null;
   const { default: cloudbase } = await import("@cloudbase/js-sdk");
-  const app = cloudbase.init({ env, region, accessKey, persistence: "local" });
-  return { auth: app.auth(), db: app.rdb() };
+  const storage = loginStorage(env);
+  const app = cloudbase.init({ storage, env, region, accessKey, persistence: "local" });
+  return { storage, auth: app.auth(), db: app.rdb() };
 }
 
 const client = await initialize().catch(() => null);

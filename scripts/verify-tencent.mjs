@@ -13,11 +13,11 @@ const registered = new Set();
 const button = (page, name) => page.getByRole("button", { name, exact: true }).first();
 const click = (page, name) => button(page, name).click();
 const ready = page => page.getByText("所有学习数据已保存到云端").waitFor();
-async function device(width) {
-  const p = await browser.newPage({ viewport: { width, height: 890 }, serviceWorkers: "block" });
+async function device(width, storageState, restoredEmail) {
+  const p = await browser.newPage({ storageState, viewport: { width, height: 890 }, serviceWorkers: "block" });
   p.setDefaultTimeout(6500);
   p.on("pageerror", error => errors.push(error.message));
-  let email, uid;
+  let email = restoredEmail, uid = email?.split('@')[0];
   await p.route("**/*", async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -41,7 +41,15 @@ async function device(width) {
       if (input.verification_code !== "123456") return respond({ error: "invalid_code" }, 400);
       return respond({ verification_token: "test", is_user: registered.has(email) });
     }
+    if (url.pathname === "/auth/v1/reset") {
+      assert.equal(input.new_password,"TestReader007!");
+      return respond({});
+    }
     if (url.pathname === "/auth/v1/signin" || url.pathname === "/auth/v1/signup") {
+      if (input.password) {
+        assert.equal(input.password,"TestReader007!");
+        email = input.username || input.email;
+      }
       registered.add(email);
       uid = email.split("@")[0];
       return respond({ access_token: "fixture-" + uid, token_type: "Bearer", refresh_token: "fixture", expires_in: 3600 });
@@ -65,6 +73,7 @@ async function device(width) {
   return p;
 }
 async function login(p, name, wrong = false) {
+  await click(p, "验证码登录");
   await p.getByLabel("电子邮箱").fill(name + "@example.test");
   await click(p, "获取验证码");
   const input = p.getByLabel("邮箱验证码");
@@ -104,6 +113,55 @@ try {
   await click(p, "合并本机记录");
   await p.getByText(/已合并到本机/).waitFor();
   await ready(p);
+  await click(p, "设置密码");
+  await p.getByLabel("新密码", {exact:true}).fill("TestReader007!");
+  await click(p,"获取验证码");
+  await p.getByLabel("邮箱验证码").fill("123456");
+  await click(p,"确认设置密码");
+  await p.getByRole("dialog",{name:"设置密码"}).waitFor({state:"hidden"});
+  await ready(p);
+  assert.equal((await snapshot(p)).data.favorites.length,1);
+  await p.getByRole("link", {name:"退出"}).click();
+  const passLogin = async page => {
+    await page.getByLabel("电子邮箱").fill("alice@example.test");
+    await page.getByLabel("密码",{exact:true}).fill("TestReader007!");
+    await click(page,"登录");
+    await click(page,"仪表盘");
+    await ready(page);
+    assert.equal((await snapshot(page)).data.favorites.length,1);
+  };
+  await passLogin(p);
+  const persisted = await p.context().storageState();
+  assert.ok(!JSON.stringify(persisted).includes("TestReader007!"));
+  const reopened = await device(1280, persisted, "alice@example.test");
+  await click(reopened,"仪表盘");
+  await ready(reopened);
+  assert.equal((await snapshot(reopened)).data.favorites.length,1);
+  const reset = await device(390);
+  await click(reset, "设置 / 忘记密码？");
+  await reset.getByLabel("电子邮箱").fill("alice@example.test");
+  await reset.getByLabel("新密码",{exact:true}).fill("TestReader007!");
+  await click(reset, "获取验证码");
+  await reset.getByLabel("邮箱验证码").fill("123456");
+  await click(reset, "确认设置密码");
+  await click(reset, "仪表盘");
+  await ready(reset);
+  assert.equal((await snapshot(reset)).data.favorites.length,1);
+  const tab = await device(390);
+  await tab.getByLabel("保持登录").uncheck();
+  await passLogin(tab);
+  const clean = await device(390, await tab.context().storageState());
+  await clean.getByRole("button",{name:"登录",exact:true}).waitFor();
+  await click(clean,"注册新账号");
+  await clean.getByLabel("电子邮箱").fill("new@example.test");
+  await clean.getByLabel("新密码",{exact:true}).fill("TestReader007!");
+  await click(clean,"获取验证码");
+  await clean.getByLabel("邮箱验证码").fill("123456");
+  await click(clean,"验证并注册");
+  await click(clean,"仪表盘");
+  await ready(clean);
+  assert.equal((await snapshot(clean)).data.favorites.length,0);
+  console.log("PASS password, reset, original account data, persistence, tab-only, registration");
   const phone = await device(390);
   await login(phone, "alice");
   const onPhone = await snapshot(phone);

@@ -1,137 +1,226 @@
 import { useCallback, useEffect, useState } from "react";
 import { ReaderMark } from "../shared/ReaderMark.jsx";
-import { Mail } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import App from "../App.tsx";
 import { readerThemeStyle, DEFAULT_BACKGROUND_COLOR } from "../core/readerSettings.js";
 import { cloudTransport } from "./transport.js";
 
-function Login({ auth, onLogin, onLocal, message }) {
-  const [email, setEmail] = useState("");
+function Login({ client, onLogin, onLocal, message, onRestore, accountEmail, cancel }) {
+  const auth = client?.auth;
+  const [mode, setMode] = useState(accountEmail ? "reset" : "password");
+  const [email, setEmail] = useState(accountEmail || "");
+  const [password, setPassword] = useState("");
+  const [visible, setVisible] = useState(false);
+  const [remember, setRemember] = useState(client?.storage.remember ?? true);
   const [token, setToken] = useState("");
   const [challenge, setChallenge] = useState(null);
   const [cooldown, setCooldown] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const direct = mode === "password";
+  const reset = mode === "reset";
+  const signup = mode === "signup";
+  const address = email.trim();
   useEffect(() => {
     if (!cooldown) return;
     const timer = setTimeout(() => setCooldown(cooldown - 1), 1000);
     return () => clearTimeout(timer);
   }, [cooldown]);
 
+  function change(next) {
+    setMode(next);
+    setError("");
+    setToken("");
+    setChallenge(null);
+    setPassword("");
+    setVisible(false);
+  }
+
   async function send() {
     if (busy || cooldown || !auth) return;
     setBusy(true);
     setError("");
     try {
-      const address = email.trim();
-      const { data, error } = await auth.signInWithOtp({ email: address, options: { shouldCreateUser: true } });
-      if (error || !data?.verifyOtp) throw new Error();
-      setChallenge({ address, verify: data.verifyOtp });
+      const result = reset ? await auth.resetPasswordForEmail(address)
+        : signup ? await auth.signUp({ email: address, password })
+          : await auth.signInWithOtp({ email: address, options: { shouldCreateUser: true } });
+      const verify = reset ? result.data?.updateUser : result.data?.verifyOtp;
+      if (result.error || !verify) throw new Error();
+      setChallenge({ verify });
       setCooldown(60);
       setToken("");
     } catch {
-      setError("验证码未发送，请检查邮箱、网络和发信配置，稍后重试。");
+      setError("验证码未发送，请检查邮箱和网络，稍后重试。");
     } finally { setBusy(false); }
   }
 
   async function submit(event) {
     event.preventDefault();
-    if (!challenge) return send();
-    if (busy || !token.trim()) return;
+    if (busy) return;
+    if (!direct && !challenge) return send();
     setBusy(true);
     setError("");
+    let verified = false;
     try {
-      const result = await challenge.verify({ token: token.trim() });
+      client.storage.choose(remember);
+      const result = direct ? await auth.signInWithPassword({ email: address, password })
+        : await challenge.verify(reset ? { nonce: token.trim(), password } : { token: token.trim() });
       if (result.error) throw result.error;
-      await onLogin();
+      verified = true;
+      await onLogin(address);
     } catch {
-      setError("验证失败，请检查验证码是否正确、是否过期，或重新发送。");
+      setError(verified ? "验证已通过，连接暂时失败。请重试恢复登录。" : direct
+        ? "登录失败，请检查邮箱、密码和网络。还没设置密码可先用验证码登录。"
+        : reset || signup ? "请检查验证码和密码强度，必要时重新获取验证码。" : "验证码错误或已过期，请重新尝试。");
     } finally { setBusy(false); }
   }
 
   const field = "mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base";
+  const link = "py-2 text-sm font-semibold text-[var(--pine)] disabled:opacity-50";
+  const switcher = (next, label) => <button type="button" className={link} disabled={busy} onClick={() => change(next)}>{label}</button>;
   return <main className="reader-theme grid min-h-dvh place-items-center px-5 py-10" style={readerThemeStyle(DEFAULT_BACKGROUND_COLOR)}>
     <form className="w-full max-w-sm" onSubmit={submit}>
-      <div className="mb-6"><ReaderMark /></div>
-      <h1 className="text-3xl font-bold">雅思词汇真经</h1>
-      <p className="mt-3 mb-8 text-sm leading-6 text-slate-500">使用同一邮箱，在手机和电脑上接着学。</p>
+      <div className="mb-5"><ReaderMark /></div>
+      <h1 className="text-3xl font-bold">{reset ? "设置 / 重置密码" : signup ? "注册邮箱账号" : "雅思词汇真经"}</h1>
+      <p className="mt-3 mb-5 text-sm leading-6 text-slate-500">{reset ? "验证原邮箱后设置新密码，原账号和学习记录保持不变。" : signup ? "新邮箱注册时设置密码。已有账号请直接登录。" : "使用同一邮箱，在手机和电脑上接着学。"}</p>
       {auth && <>
+        {!reset && !signup && <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+          {["password", "otp"].map((v,i) => <button type="button" key={v} aria-pressed={mode === v} disabled={busy}
+            className={"rounded-lg py-2 text-sm font-bold " + (mode === v ? "bg-slate-950 text-white" : "text-slate-500")}
+            onClick={() => change(v)}>{i ? "验证码登录" : "密码登录"}</button>)}
+        </div>}
         <label className="block text-sm font-bold">电子邮箱
-          <input className={field} type="email" autoComplete="email" placeholder="name@example.com" maxLength={254}
-            value={email} disabled={busy || !!challenge} required onChange={e => setEmail(e.target.value)} />
+          <input className={field} type="email" autoComplete="username" placeholder="name@example.com" maxLength={254}
+            value={email} disabled={busy || !!challenge || !!accountEmail} required onChange={e => setEmail(e.target.value)} />
         </label>
-        {challenge && <div className="mt-5">
+        {mode !== "otp" && <div className="mt-4">
+          <label htmlFor="reader-password" className="text-sm font-bold">{direct ? "密码" : "新密码"}</label>
+          <div className="relative">
+            <input id="reader-password" className={field+" pr-12"} type={visible ? "text" : "password"}
+              autoComplete={direct ? "current-password" : "new-password"} minLength={direct ? 1 : 8} required
+              placeholder={direct ? "请输入密码" : "至少 8 位，建议组合字母和数字"} value={password}
+              disabled={busy || (signup && !!challenge)} onChange={e => setPassword(e.target.value)} />
+            <button type="button" aria-label={visible ? "隐藏密码" : "显示密码"} className="absolute right-1 bottom-1 p-3" onClick={() => setVisible(!visible)}>
+              {visible ? <EyeOff size={18}/> : <Eye size={18}/>}
+            </button>
+          </div>
+        </div>}
+        {challenge && <div className="mt-4">
           <label className="block text-sm font-bold">邮箱验证码
             <input className={field} inputMode="numeric" autoComplete="one-time-code" required maxLength={12}
               value={token} disabled={busy} onChange={e => setToken(e.target.value)} />
           </label>
-          <div className="mt-2 flex justify-between text-sm text-slate-600">
-            <button type="button" disabled={busy} onClick={() => { setChallenge(null); setToken(""); setError(""); }}>更换邮箱</button>
-            <button type="button" disabled={busy || !!cooldown} onClick={send}>{cooldown ? cooldown + " 秒后可重发" : "重新发送"}</button>
+          <div className="flex justify-between">
+            {switcher(mode,"重新填写")}
+            <button className={link} type="button" disabled={busy || !!cooldown} onClick={send}>{cooldown ? cooldown + " 秒后可重发" : "重新发送"}</button>
           </div>
         </div>}
-        <button disabled={busy || (!challenge && !!cooldown)} type="submit"
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-3 font-semibold text-white disabled:opacity-60">
-          <Mail size={18} />{busy ? "请稍候…" : challenge ? "验证并登录" : cooldown ? cooldown + " 秒后可发送" : "获取验证码"}
+        <div className="mt-3 flex flex-wrap items-center justify-between text-sm">
+          {!accountEmail && <label className="flex items-center gap-2 py-2"><input type="checkbox" checked={remember} disabled={busy} onChange={e=>setRemember(e.target.checked)}/>保持登录</label>}
+          {direct && switcher("reset","设置 / 忘记密码？")}
+        </div>
+        <button disabled={busy || (!direct && !challenge && !!cooldown)} type="submit"
+          className="mt-3 w-full rounded-xl bg-slate-950 px-4 py-3 font-semibold text-white disabled:opacity-60">
+          {busy ? "请稍候…" : direct ? "登录" : challenge ? reset ? "确认设置密码" : signup ? "验证并注册" : "验证并登录" : cooldown ? cooldown + " 秒后可发送" : "获取验证码"}
         </button>
-        <p className="mt-3 text-sm leading-6 text-slate-500">{challenge ? "请查看收件箱和垃圾邮件。" : "首次验证后自动注册。可在仪表盘合并本机记录。"}</p>
+        {!accountEmail && <div className="mt-2 flex flex-wrap justify-between">
+          {signup || reset ? switcher("password","返回登录") : switcher("signup","注册新账号")}
+          {mode === "otp" && switcher("reset","设置密码")}
+        </div>}
+        {mode === "otp" && <p className="text-sm text-slate-500">首次验证后自动注册。登录后可在仪表盘设置密码。</p>}
       </>}
       {(error || message) && <p className="mt-3 text-sm leading-6 text-orange-700" role="alert">{error || message}</p>}
-      <button type="button" className="mt-6 w-full py-3 text-sm font-bold text-[var(--pine)]" disabled={busy} onClick={onLocal}>仅在本机学习</button>
+      {onRestore && (message || error) && <button type="button" className={link} disabled={busy} onClick={onRestore}>重试恢复登录</button>}
+      <button type="button" className={"mt-3 w-full "+link} disabled={busy} onClick={cancel || onLocal}>{cancel ? "返回仪表盘" : "仅在本机学习"}</button>
     </form>
   </main>;
 }
 
 export default function AccountGate({ client, env }) {
   const [account, setAccount] = useState(null);
+  const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(!!client);
   const [message, setMessage] = useState(client ? "" : "此站尚未配置 CloudBase。可以继续本机学习，记录保留在当前浏览器。");
   const auth = client?.auth;
-  const connect = useCallback(async () => {
-    const { data, error } = await auth.getSession();
-    if (error || !data?.session?.user?.id) throw new Error();
-    const session = data.session;
-    const verified = await auth.getUser();
-    const user = verified.data?.user;
-    if (verified.error || !user?.email || user.is_anonymous || user.id !== session.user.id) throw new Error();
-    const uid = String(user.id);
-    const owner = "cloudbase:" + env + ":" + uid;
-    setMessage("");
-    setAccount({
-      userId: owner, email: user.email, displayName: "邮箱账号",
-      transport: cloudTransport(client.db, uid, owner),
-      async signOut() {
-        try {
-          const result = await auth.signOut();
-          if (result?.error) throw result.error;
-          setAccount(null);
-        } catch { window.alert("退出失败，请检查网络后重试。"); }
-      },
-    });
+  const connect = useCallback(async (address, active = () => true) => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (!active()) return;
+      try {
+        // getSession asks the SDK to renew expired tokens and uses its cached user.
+        const result = await auth.getSession();
+        if (result.error) throw result.error;
+        const session = result.data?.session;
+        if (!session && !address) return false;
+        const user = session?.user;
+        if (!user?.id || !user.email || user.is_anonymous ||
+            (address && address.toLowerCase() !== user.email.toLowerCase())) throw new Error();
+        if (!active()) return;
+        const uid = String(user.id);
+        const owner = "cloudbase:" + env + ":" + uid;
+        setMessage("");
+        setEditing(false);
+        setAccount(previous => previous?.userId === owner ? previous : {
+          userId: owner, email: user.email, displayName: "邮箱账号",
+          transport: cloudTransport(client.db, uid, owner),
+          managePassword: () => setEditing(true),
+          async signOut() {
+            try {
+              const result = await auth.signOut();
+              if (result?.error) throw result.error;
+              setAccount(null);
+            } catch { window.alert("退出失败，请检查网络后重试。"); }
+          },
+        });
+        return true;
+      } catch (e) {
+        if (!navigator.onLine || attempt === 2) throw e;
+        await new Promise(resolve => setTimeout(resolve, 450 * (attempt + 1)));
+      }
+    }
   }, [auth, client, env]);
+
+  const restore = useCallback(async (active = () => true) => {
+    try {
+      if (!await connect(null, active) && active()) setMessage("");
+    } catch {
+      if (active()) setMessage("暂时无法恢复登录，请重试或重新登录。本机学习记录仍保留。");
+    } finally { if (active()) setLoading(false); }
+  }, [connect]);
 
   useEffect(() => {
     if (!auth) return;
     let alive = true;
     const { data } = auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_OUT") setAccount(null);
-      if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
-        setAccount(previous => previous?.transport && previous.userId !== "cloudbase:" + env + ":" + session?.user?.id ? null : previous);
+      if (event === "SIGNED_OUT") {
+        alive = false;
+        setLoading(false);
+        setEditing(false);
+        setAccount(null);
+      }
+      if ((event === "SIGNED_IN" || event === "TOKEN_REFRESHED") && session?.user?.id) {
+        setAccount(previous => previous?.transport && previous.userId !== "cloudbase:" + env + ":" + session.user.id ? null : previous);
       }
     });
-    auth.getSession().then(async result => {
-      if (result.error) throw result.error;
-      if (!alive || !result.data?.session) return;
-      await connect();
-    }).catch(() => {
-      if (alive) setMessage("无法恢复登录，请检查网络或重新验证邮箱。本机记录仍然保留。");
-    }).finally(() => { if (alive) setLoading(false); });
+    queueMicrotask(() => { if (alive) restore(() => alive); });
     return () => { alive = false; data.subscription.unsubscribe(); };
-  }, [auth, env, connect]);
+  }, [auth, env, restore]);
+
+  useEffect(() => {
+    if (!auth || account || !message) return;
+    let active = true;
+    const reconnect = () => restore(() => active);
+    window.addEventListener("online", reconnect);
+    return () => { active = false; window.removeEventListener("online", reconnect); };
+  }, [account, auth, message, restore]);
 
   if (loading) return <div className="grid min-h-dvh place-items-center" role="status">正在恢复登录…</div>;
-  if (account) return <App key={account.userId} currentUser={account} signOutPath="#sign-out" />;
-  return <Login auth={auth} onLogin={connect} message={message} onLocal={() => setAccount({
+  if (account) return <>
+    <div className="contents" inert={editing && !!account.transport}><App key={account.userId} currentUser={account} signOutPath="#sign-out" /></div>
+    {editing && account.transport && <div role="dialog" aria-modal="true" aria-label="设置密码" className="fixed inset-0 z-[100] overflow-auto">
+      <Login client={client} accountEmail={account.email} onLogin={connect} cancel={() => setEditing(false)} />
+    </div>}
+  </>;
+  return <Login client={client} onLogin={connect} message={message} onRestore={auth ? () => { setLoading(true); restore(); } : null} onLocal={() => setAccount({
     userId: "portable", localOnly: true, showLogin: () => setAccount(null),
   })} />;
 }
