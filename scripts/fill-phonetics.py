@@ -128,7 +128,9 @@ def main():
         for word in chapter.get("words", []):
             total += 1
             term = str(word.get("term", "")).strip()
-            phonetic = phonetic_for(term, g2p)
+            if word.get("phonetic"):
+                continue  # Preserve the audited reading for this sense.
+            phonetic = word.get("phoneticUs") or word.get("phoneticUk") or phonetic_for(term, g2p)
             word["phonetic"] = phonetic
             if phonetic:
                 filled += 1

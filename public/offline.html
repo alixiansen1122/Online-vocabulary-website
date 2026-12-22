@@ -1,2 +1,83 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>暂时离线 · IELTS 背单词</title><style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#fff7ed;color:#0f172a;font-family:system-ui,sans-serif}main{max-width:28rem;padding:2rem;text-align:center}p{line-height:1.8;color:#64748b}a{display:inline-block;padding:14px 24px;border-radius:12px;background:#ea580c;color:white;text-decoration:none}</style></head><body><main><h1>暂时无法连接网络</h1><p>连接网络后，即可继续背单词和同步学习记录。</p><a href="/">重新连接</a></main></body></html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>离线发音 · 雅思词汇真经</title>
+<style>
+:root {color-scheme:light dark;--paper:#fffdf7;--ink:#1d3833;--pine:#225b4a;--line:#d9e1dc}
+@media(prefers-color-scheme:dark){:root {--paper:#182725;--ink:#f6f2dd;--pine:#a3d1b8;--line:#37514b}}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:38rem;padding:24px;margin:auto}header,article{display:flex;align-items:center;justify-content:space-between;gap:8px}
+a,button{color:var(--pine);font-weight:700} button,input{padding:11px 15px;background:transparent;border:1px solid var(--line);border-radius:12px;font-size:16px}
+input{box-sizing:border-box;width:100%;margin:8px 0 20px;color:var(--ink)}
+article{padding:16px 0;border-top:1px solid var(--line)}
+strong{flex:1;overflow-wrap:anywhere;font:24px Georgia}button{cursor:pointer}
+button[aria-pressed=true]{border-color:var(--pine)}h1{font-size:24px}#notice{font-size:14px}
+</style>
+<main>
+<header><h1>离线发音</h1><a href="/">重新连接</a></header>
+<p id="notice" role="status">暂时无法连接网络。联网后可继续学习和同步记录。</p>
+<section hidden>
+<input type="search" aria-label="搜索已下载的单词" placeholder="搜索已下载的单词">
+<div id="list"></div><button hidden id="more">显示更多</button>
+</section>
+</main>
+<script>
+(async () => {
+  // Only the public sound library is exposed on an offline launch.
+  const cache = await caches.open("reader-kokoro-v1");
+  const response = await cache.match("/word-audio/library.json");
+  if (!response) return;
+  const paths = new Set((await cache.keys()).map(req => new URL(req.url).pathname));
+  const items = Object.entries(await response.json()).map(([term,row]) => {
+    const us = "/word-audio/us/"+row[0]+".mp3", uk = "/word-audio/uk/"+row[2]+".mp3";
+    return {term,us:paths.has(us) && us,uk:paths.has(uk) && uk};
+  }).filter(item=>item.us || item.uk);
+  if (!items.length) return;
+  const notice = document.querySelector("#notice"), input = document.querySelector("input");
+  const list = document.querySelector("#list"), more = document.querySelector("#more");
+  const player = new Audio();
+  let count = 40, url, sequence = 0;
+  async function play(path, btn) {
+    const id = ++sequence;
+    player.pause();
+    if (url) URL.revokeObjectURL(url);
+    try {
+      const blob = await (await cache.match(path)).blob();
+      if (sequence !== id) return;
+      url = URL.createObjectURL(blob);
+      player.src = url;
+      player.onended = () => btn.removeAttribute("aria-pressed");
+      await player.play();
+      if (id === sequence) btn.setAttribute("aria-pressed","true");
+    } catch { if (sequence === id) notice.textContent = "播放失败，请联网后重新下载。"; }
+  }
+  function render() {
+    const matches = items.filter(item=>item.term.includes(input.value.trim().toLowerCase()));
+    notice.textContent = "本机已缓存 "+items.length+" 个词 · 找到 "+matches.length+" 个。离线试听不改变学习进度。";
+    list.replaceChildren();
+    for (const item of matches.slice(0,count)) {
+      const el = document.createElement("article"), label = document.createElement("strong");
+      label.textContent = item.term;
+      el.append(label);
+      for (const [path,name] of [[item.us,"美音"],[item.uk,"英音"]]) {
+        if (!path) continue;
+        const btn = document.createElement("button");
+        btn.textContent = name;
+        btn.onclick = () => {
+          list.querySelector("[aria-pressed]")?.removeAttribute("aria-pressed");
+          play(path,btn);
+        };
+        el.append(btn);
+      }
+      list.append(el);
+    }
+    more.hidden = count >= matches.length;
+  }
+  input.oninput = () => { count = 40; render(); };
+  more.onclick = () => { count += 40; render(); };
+  document.querySelector("section").hidden = false;
+  render();
+})().catch(() => {});
+</script>
+</html>

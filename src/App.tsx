@@ -127,7 +127,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   }
 
   if (page === "spelling") {
-    return <div className="reader-theme min-h-screen" data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}><SpellingReviewPage autoAdvance={stored.autoAdvance} book={activeBook} records={stored.spellingRecords} accent={stored.accent} separated={stored.spellingSeparated} getPattern={spellingPattern} onAttempt={recordAttempt} onBack={() => setPage(directReview ? "words" : "dashboard")} initialScope={reviewScope} /></div>;
+    return <div className="reader-theme min-h-screen" data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}><SpeechFeedback /><SpellingReviewPage autoAdvance={stored.autoAdvance} book={activeBook} records={stored.spellingRecords} accent={stored.accent} separated={stored.spellingSeparated} getPattern={spellingPattern} onAttempt={recordAttempt} onBack={() => setPage(directReview ? "words" : "dashboard")} initialScope={reviewScope} /></div>;
   }
 
   return (
@@ -137,7 +137,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
         <div className="lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-slate-200">
           {page === "dashboard" ? (
             <GalleryContext.Provider value={gallery}>
-            <DashboardPage onCreateNotebook={createNotebook} onStudio={onStudio}
+            <DashboardPage selectedWord={selectedWord} onCreateNotebook={createNotebook} onStudio={onStudio}
               preferences={stored} onPreference={preference}
               local={local}
               installation={installation}

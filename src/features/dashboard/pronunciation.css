@@ -1,0 +1,17 @@
+.voice-settings { padding: 0 16px 8px; border-block: 1px solid var(--line); color: var(--ink); font-size: 14px; }
+.voice-settings summary { padding: 14px 0 6px; cursor: pointer; font-weight: 750; }
+.voice-settings summary small { float: right; color: var(--pine); }
+.voice-settings :is(p,small) { font-size: 13px; color: var(--muted); line-height: 1.65; }
+.voice-settings p { margin-block: 6px; }
+.voice-settings .reading-option { padding-inline: 0; }
+.voice-settings .reading-option input[type=range] { flex:1; min-width: 48px; }
+.voice-settings .reading-option input[role=switch] { flex-shrink: 0; }
+.voice-line,.voice-filters { display:flex; align-items:center; gap:8px; justify-content:space-between; flex-wrap:wrap; margin-block: 10px; font-weight: 600; }
+.voice-filters select:first-child { flex:1 1 122px; }
+.voice-settings select { padding: 9px 6px; border:1px solid var(--line); min-height: 42px; min-width:0; max-width:100%; border-radius:10px; color: var(--ink); background: var(--paper); text-overflow:ellipsis; }
+.voice-accents button, .voice-preview { flex:1; justify-content:center; overflow-wrap:anywhere; }
+.voice-preview { margin-block: 10px; }
+.voice-download { border-top:1px solid var(--line); padding-block: 4px 10px; }
+.voice-download progress { width:100%; height:8px; display:block; accent-color:var(--active); }
+.voice-download :disabled { opacity: .65; cursor:default; }
+.voice-download [role=status] { color:var(--pine); font-weight:600; }

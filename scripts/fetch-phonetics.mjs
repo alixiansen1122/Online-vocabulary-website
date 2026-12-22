@@ -3,7 +3,7 @@ import path from "node:path";
 
 const ROOT = path.resolve(".");
 const BOOK_FILE = path.join(ROOT, "src", "data", "bbdc-yszch.json");
-const CACHE_FILE = path.join(ROOT, ".cache", "phonetics.json");
+const CACHE_FILE = path.join(ROOT, ".cache", "phonetics-labelled.json");
 const CONCURRENCY = Number.parseInt(process.env.PHONETIC_CONCURRENCY || "5", 10);
 const RETRIES = Number.parseInt(process.env.PHONETIC_RETRIES || "2", 10);
 
@@ -66,23 +66,12 @@ async function fetchPhoneticForToken(token) {
       const audio = String(p.audio || "");
       const text = normalizePhonetic(p.text);
       if (!text) continue;
-      if (/us[._-]/i.test(audio) || /-us\./i.test(audio)) {
-        if (!us) us = text;
-      } else if (/uk[._-]/i.test(audio) || /-uk\./i.test(audio)) {
-        if (!uk) uk = text;
-      } else if (!us && !uk) {
-        us = text;
-        uk = text;
-      }
+      // Untagged text cannot establish both regional readings.
+      if (/(?:^|[-_/])us[._-]/i.test(audio)) us ||= text;
+      if (/(?:^|[-_/])uk[._-]/i.test(audio)) uk ||= text;
     }
   }
-  if (!us) {
-    const any = (data[0].phonetics || []).find((p) => p.text);
-    if (any) us = normalizePhonetic(any.text);
-  }
-  if (!uk) uk = us;
-  if (!us) return null;
-  return { us, uk };
+  return us || uk ? { us, uk } : null;
 }
 
 async function fetchPhoneticForTerm(term) {
@@ -91,26 +80,12 @@ async function fetchPhoneticForTerm(term) {
   if (tokens.length === 1) return fetchPhoneticForToken(tokens[0]);
 
   const parts = await Promise.all(tokens.map((t) => fetchPhoneticForToken(t)));
-  const usParts = [];
-  const ukParts = [];
-  let anyUs = false;
-  let anyUk = false;
-  for (let i = 0; i < parts.length; i++) {
-    if (parts[i]) {
-      usParts.push(parts[i].us);
-      ukParts.push(parts[i].uk);
-      if (parts[i].us) anyUs = true;
-      if (parts[i].uk) anyUk = true;
-    } else {
-      usParts.push(tokens[i]);
-      ukParts.push(tokens[i]);
-    }
-  }
-  if (!anyUs && !anyUk) return null;
-  return {
-    us: usParts.length > 1 ? "/" + usParts.map((p) => p.replace(/^\//, "").replace(/\/$/, "")).join(" ") + "/" : usParts[0],
-    uk: ukParts.length > 1 ? "/" + ukParts.map((p) => p.replace(/^\//, "").replace(/\/$/, "")).join(" ") + "/" : ukParts[0],
-  };
+  // Never insert an English spelling into a partial IPA transcription.
+  const joined = key => parts.every(p => p?.[key])
+    ? "/" + parts.map(p => p[key].slice(1, -1)).join(" ") + "/"
+    : "";
+  const us = joined("us"), uk = joined("uk");
+  return us || uk ? { us, uk } : null;
 }
 
 async function readCache() {
@@ -139,7 +114,11 @@ async function mapLimit(items, limit, mapper) {
 }
 
 const book = JSON.parse(await readFile(BOOK_FILE, "utf8"));
-const words = book.chapters.flatMap((c) => c.words);
+const words = book.chapters.flatMap(c => c.words).filter(w => !w.phoneticUs || !w.phoneticUk);
+if (!words.length) {
+  console.log("All entries already have US and UK pronunciations. Nothing to fill.");
+  process.exit(0);
+}
 const terms = [...new Set(words.map((w) => cleanTerm(w.term)))];
 console.log(`total words: ${words.length}, unique terms: ${terms.length}`);
 
@@ -176,15 +155,11 @@ let keptOriginal = 0;
 for (const word of words) {
   const term = cleanTerm(word.term);
   const ph = cache[term];
-  if (ph) {
-    word.phoneticUs = ph.us;
-    word.phoneticUk = ph.uk;
+  if ((!word.phoneticUs && ph?.us) || (!word.phoneticUk && ph?.uk)) {
+    if (ph.us) word.phoneticUs ||= ph.us;
+    if (ph.uk) word.phoneticUk ||= ph.uk;
     updated++;
-  } else {
-    word.phoneticUs = word.phonetic || "";
-    word.phoneticUk = word.phonetic || "";
-    keptOriginal++;
-  }
+  } else keptOriginal++;
 }
 
 book.phoneticsEnrichedAt = new Date().toISOString();

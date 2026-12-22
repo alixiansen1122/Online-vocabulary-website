@@ -1,7 +1,7 @@
 import { chapterLabel } from "../../core/chapterLabel.ts";
 import type { Chapter, Word } from "../../core/model.ts";
 
-const IPA_CHAR_RE = /[ˈˌːæɑɒɔəɜɪʊʌθðʃʒŋɡɛ]/i;
+const IPA_CHAR_RE = /[ˈˌːæɑɒɔəɜɚɝɪʊʌθðʃʒŋɡɛ]/i;
 const PART_OF_SPEECH = /^(?:(?:abbr|adj|adv|aux|conj|det|int|n|num|phr|pl|prep|pron|v|vi|vt)\.\s*)+/i;
 const PAGE_SIZE = 200;
 const CACHE_SIZE = 12;

@@ -1,3 +1,4 @@
+import { wordLibrary, readClip, clipFor } from "../../services/wordAudio.js";
 import JSZip from "jszip";
 import { matchName } from "./catalog.js";
 
@@ -55,7 +56,8 @@ export async function prepare(file) {
   } finally {image.close()}
 }
 
-export async function downloadChapter(title,entries,load,progress) {
+export async function downloadChapter(title,entries,load,progress,accent=null) {
+  const index = accent ? await wordLibrary() : null;
   const zip=new JSZip();
   const escape=text=>String(text??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
   const html=['<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'</title>',
@@ -69,10 +71,14 @@ export async function downloadChapter(title,entries,load,progress) {
       if(!response.ok||!response.headers.get("content-type")?.startsWith("image/")) throw Error("记忆图未下载完成，请重试");
       zip.file(name,await response.blob());
     }
-    html.push('<article><h2>'+escape(word.term)+'</h2><button>朗读</button> '+escape(word.phoneticUs||word.phonetic)+'<details><summary>查看释义</summary>'+escape(word.meaning)+(row||base?'<img loading="lazy" src="'+name+'">':'')+'</details></article>');
+    const clip = index && clipFor(index,word.term,accent);
+    const path = clip ? "audio/"+n+".mp3" : "";
+    if (clip) zip.file(path,await readClip(clip,false));
+    const ipa = (accent === "uk" ? word.phoneticUk : word.phoneticUs) || word.phonetic;
+    html.push('<article><h2>'+escape(word.term)+'</h2><button data-audio="'+path+'">朗读</button> '+escape(ipa)+'<details><summary>查看释义</summary>'+escape(word.meaning)+(row||base?'<img loading="lazy" src="'+name+'">':'')+'</details></article>');
     progress(n);
   }
-  html.push('<script>document.onclick=e=>{if(e.target.tagName==="BUTTON"){const u=new SpeechSynthesisUtterance(e.target.previousElementSibling.textContent);u.lang="en-US";speechSynthesis.cancel();speechSynthesis.speak(u)}}</script>');
+  html.push('<script>const player=new Audio();document.onclick=e=>{const b=e.target;if(b.tagName!=="BUTTON")return;player.pause();window.speechSynthesis?.cancel();if(b.dataset.audio){player.src=b.dataset.audio;player.play();return}if(!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(b.previousElementSibling.textContent);u.lang="'+(accent==="uk"?"en-GB":"en-US")+'";speechSynthesis.speak(u)}</script>');
   zip.file("index.html",html.join(""));
   const link=document.createElement("a");
   link.href=URL.createObjectURL(await zip.generateAsync({type:"blob"}));
