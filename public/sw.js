@@ -1,11 +1,11 @@
-const CACHE = "ielts-offline-v3";
+const CACHE = "ielts-offline-v4";
 const ART = "reader-public-art-v1";
 const OFFLINE = "/offline.html";
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.add(OFFLINE)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.add(new Request(OFFLINE, { cache: "reload" }))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (event) => {
-  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith("ielts-offline-") && key !== CACHE).map((key) => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key === "reader-kokoro-v1" || (key.startsWith("ielts-offline-") && key !== CACHE)).map((key) => caches.delete(key)))).then(() => self.clients.claim()));
 });
 // Never cache account pages, OAuth redirects, API responses or user data.
 self.addEventListener("fetch", (event) => {

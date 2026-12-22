@@ -1,7 +1,7 @@
 import { changeMark, saveLookup } from "../features/vocabulary/notebooks.js";
 import { useReaderUI } from "../stores/uiStore.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { cancelSpeech, configurePronunciation, preloadWords, speakNavigationWord, speakWord } from "../offlineTts.js";
+import { cancelSpeech, configurePronunciation, speakNavigationWord, speakWord } from "../offlineTts.js";
 import { useAppInstall } from "../appInstall.js";
 import { normalizeFamilyWords, termKey } from "../wordFamilies.js";
 import { recordSpellingAttempt } from "../spellingRecords.js";
@@ -29,18 +29,11 @@ export function useReader(initialCurrentUser) {
 
   const { wordBooks, listFavorites, favoriteBook, activeBook, wordById, wordBookById, activeWordIndexById, selectedWord, detailWord, favoriteSet, listIndexes, selectedWordIndex } = useWordBooks(stored, detailId);
   const selectedId = selectedWord?.id;
-  const { wordRate, wordRepeat, wordAudioSource, wordCache, wordPreload, accent } = stored;
+  const { wordRate, wordRepeat, accent } = stored;
   useEffect(() => {
-    configurePronunciation({ wordRate, wordRepeat, wordAudioSource, wordCache });
+    configurePronunciation({ wordRate, wordRepeat });
     return cancelSpeech;
-  }, [wordRate, wordRepeat, wordAudioSource, wordCache, accent]);
-  useEffect(() => {
-    if (!cloudReady || page !== "words" || !wordPreload || wordAudioSource !== "kokoro" || selectedWordIndex == null) return;
-    const timer = setTimeout(() => {
-      if (!document.hidden) preloadWords(activeBook.words.slice(selectedWordIndex, selectedWordIndex + 2), accent, wordCache);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [cloudReady, page, activeBook.words, selectedWordIndex, accent, wordPreload, wordAudioSource, wordCache]);
+  }, [wordRate, wordRepeat, accent]);
   const resumed = useRef(false);
   useEffect(() => {
     if (!cloudReady || resumed.current) return;
