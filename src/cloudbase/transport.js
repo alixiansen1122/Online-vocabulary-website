@@ -4,7 +4,16 @@ import { emptyMeta, replay } from "../core/changes.ts";
 // Keep the reader's existing versioned sync protocol. The database owns the
 // account boundary and compares versions inside a single commit transaction.
 export function cloudTransport(db, uid, owner) {
-  let cached;
+  let cached, archived, archiving=false;
+  // A backup outage must never fail or delay an acknowledged learning write.
+  function snapshot() {
+    const day=Math.floor((Date.now()+28800000)/86400000);
+    if(archived===day || archiving)return;
+    archiving=true;
+    db.rpc("reader_studio",{p_uid:uid,p_input:{action:"archive"}})
+      .then(({data})=>{if(data?.saved)archived=day;})
+      .catch(()=>{}).finally(()=>{archiving=false;});
+  }
   const conflict = () => Response.json({ error: "其他设备已更新" }, { status: 409 });
 
   async function rpc(action, input, signal) {
@@ -47,7 +56,7 @@ export function cloudTransport(db, uid, owner) {
       state.customBooks.push(book);
     }
     validateBackup(backupPayload(state, []));
-    return { version, state, meta, refs };
+    return { version, state:checkedState(state,{resume:true}), meta, refs };
   }
 
   // Large books are staged once and referenced by subsequent snapshots. Split
@@ -97,12 +106,24 @@ export function cloudTransport(db, uid, owner) {
     if (result.conflict) return conflict();
     if (!result.saved || result.version !== version + 1) throw new Error("云端版本未确认");
     cached = { state, meta, refs, version: result.version };
+    snapshot();
     return Response.json({ ...result, through });
   }
 
   return async (path, { method = "GET", body, signal } = {}) => {
     const payload = body ? JSON.parse(body) : null;
     if (payload && payload.owner !== owner) throw new Error("账号不一致");
+    if (path === "/api/studio") {
+      if (payload?.owner !== owner) throw new Error("账号不一致");
+      const {data,error}=await db.rpc("reader_studio",{p_uid:uid,p_input:payload});
+      if(error || !data) throw new Error("操作未完成，请检查权限和网络");
+      if(payload.action==="retrieve" && data.manifest) {
+        const [head,...books]=data.manifest.map(part=>JSON.parse(part));
+        if(head.bookIds.length!==books.length || books.some((b,i)=>b.id!==head.bookIds[i]))throw Error("词书备份不完整");
+        return Response.json({data:{...head.state,customBooks:books}});
+      }
+      return Response.json(data);
+    }
     if (path === "/api/art") {
       if (payload?.owner !== owner) throw new Error("账号不一致");
       const {data,error}=await db.rpc("reader_art_api",{p_uid:uid,p_input:payload});
@@ -112,6 +133,7 @@ export function cloudTransport(db, uid, owner) {
     if (path === "/api/state") {
       if (method === "PUT") return commit(payload, signal);
       cached = await load(signal);
+      if(cached.version) snapshot();
       const { state, meta, version } = cached;
       return Response.json({ protocol: 2, owner, version, state, meta, hasState: version > 0 });
     }

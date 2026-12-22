@@ -1,3 +1,5 @@
+import { slotKey, missingText } from "./audit.js";
+import { download } from "../studio/bundle.js";
 import { useContext, useEffect, useMemo, useState } from "react";
 import { termKey } from "../../wordFamilies.js";
 import { GalleryContext } from "./useGallery.js";
@@ -26,6 +28,8 @@ export default function ImageLibrary({ book }) {
   const [limit,show]=useState(10);
   const [publicMode,setPublic]=useState(false);
   const shared=gallery.publisher && publicMode;
+  const [slot,choose]=useState(1);
+  const key=term=>slotKey(term,slot);
   const layer=shared ? gallery.common : gallery.personal;
   const [busy,setBusy]=useState(false);
   const [message,report]=useState("");
@@ -34,9 +38,9 @@ export default function ImageLibrary({ book }) {
   const { common, current: lookup }=gallery;
   const entries=useMemo(()=>book.words.map(word=>{
     const term=imageKey(word.term);
-    const row=shared ? common.get(term) : lookup(term);
-    return {term,word,row,base:original(word),signature:row?.signature||signatures[termKey(word.term)]||signatures[word.id]};
-  }),[book.words,shared,common,lookup]);
+    const row=shared ? common.get(slotKey(term,slot)) : lookup(slotKey(term,slot));
+    return {term,word,row,base:slot===1 && original(word),signature:row?.signature||(slot===1 && (signatures[termKey(word.term)]||signatures[word.id]))};
+  }),[book.words,shared,common,lookup,slot]);
   const selected=useMemo(()=>{
     const ids=new Set(section?.words.map(w=>w.id));
     return section?entries.filter(x=>ids.has(x.word.id)):entries;
@@ -46,7 +50,7 @@ export default function ImageLibrary({ book }) {
   const matches=duplicates?.shared===shared?duplicates.matches:new Map();
   const missing=selected.filter(x=>!x.row&&!x.base).length;
   const visible=selected.filter(x=>x.term.includes(imageKey(query)) && (filter==="全部"||
-    (filter==="缺图"&&!x.row&&!x.base)||(filter==="自定义"&&layer.has(x.term))||(filter==="疑似重复"&&matches.has(x.term))));
+    (filter==="缺图"&&!x.row&&!x.base)||(filter==="自定义"&&layer.has(key(x.term)))||(filter==="疑似重复"&&matches.has(x.term))));
   const used=batch.map(x=>x.term);
   const valid=batch.length>0 && new Set(used).size===used.length && used.every(t=>terms.has(t));
   async function run(fn){
@@ -78,13 +82,13 @@ export default function ImageLibrary({ book }) {
     stage(next);
   }
   async function update(action,term,item){
-    const revision=layer.get(term)?.revision??null;
-    const result=await gallery.call({action,shared,term,revision,data:item?.data,signature:item?.signature});
+    const revision=layer.get(key(term))?.revision??null;
+    const result=await gallery.call({action,shared,term:key(term),revision,data:item?.data,signature:item?.signature});
     if(!result?.saved) throw Error("未确认保存，请刷新");
   }
   async function submit(){
     if(!valid||!gallery.ready || (publicMode && !shared))return;
-    if(!window.confirm((shared?"发布到所有登录账号的公共图库":"仅同步到我的账号")+"，共 "+batch.length+" 张，替换 "+used.filter(t=>layer.has(t)).length+" 张。确认继续？"))return;
+    if(!window.confirm((shared?"发布到所有登录账号的公共图库":"仅同步到我的账号")+"，共 "+batch.length+" 张，替换 "+used.filter(t=>layer.has(key(t))).length+" 张。确认继续？"))return;
     try {
       for(const [i,item] of batch.entries()){
         report("正在同步 "+(i+1)+" / "+batch.length);
@@ -101,10 +105,12 @@ export default function ImageLibrary({ book }) {
   }
   return <div className="image-library">
     <p>{book.title} · {entries.filter(x=>x.row||x.base).length} / {entries.length} 词有图</p>
-    {gallery.signedIn ? <p>{shared?"公共发布 · 不覆盖个人配图":"我的图册 · 个人图优先，最多 120 个词，可保留上一版。"}</p>:<p>登录后可以上传个人配图并跨设备同步。</p>}
+    {gallery.signedIn ? <p>{shared?"公共发布 · 不覆盖个人配图":"我的图册 · 个人图优先，最多 120 张，可保留上一版。"}</p>:<p>登录后可以上传个人配图并跨设备同步。</p>}
     {gallery.error && <p className="warning">{gallery.error}</p>}
     <fieldset disabled={busy}>
       <div className="image-actions">
+        <select value={slot} aria-label="图片位置" disabled={!!batch.length} onChange={e=>{choose(Number(e.target.value));setDuplicates(null);}}>{[1,2,3].map(n=><option key={n} value={n}>配图 {n}</option>)}</select>
+        <small>同一层有多张图时随机展示，个人图优先。</small>
         {gallery.publisher && <button type="button" disabled={!!batch.length} onClick={()=>setPublic(!shared)}>{shared?"返回我的图册":"管理公共图库"}</button>}
         {gallery.signedIn&&<button type="button" onClick={gallery.refresh}>刷新图册</button>}
         <button type="button" onClick={scan}>全书查重</button>
@@ -115,11 +121,19 @@ export default function ImageLibrary({ book }) {
         if(files.length)run(()=>preview(files));
       }}/>
       <p role="status">{message}</p>
+      <div className="image-actions">{[false,true].map(prompt=><button type="button" key={String(prompt)} disabled={!missing} onClick={()=>download(new Blob([missingText(selected,prompt)],{type:"text/plain;charset=utf-8"}),prompt?"Flow-缺图提示词.txt":"缺图.csv")}>{prompt?"Flow 提示词":"缺图 CSV"}</button>)}</div>
       {batch.length>0 && <>
+        <button type="button" onClick={()=>run(async()=>{
+          report("正在加载本地识别模型…");
+          const {recognize}=await import("./recognize.js");
+          await recognize(batch,entries,(i,result)=>{stage(prev=>prev.map((v,j)=>i===j?{...v,result}:v));report("核对 "+(i+1)+" / "+batch.length);});
+          report("文字识别完成，请人工确认。识别结果仅供参考。");
+        })}>OCR 核对英文与释义</button>
         <ul>{batch.map((item,i)=><li key={i} className="image-actions">
           <img alt="待上传" src={item.src}/><small>{item.name}</small>
-          <input aria-label={"匹配单词 "+(i+1)} placeholder="输入本词书中的单词" value={item.term} onChange={e=>stage(batch.map((v,j)=>i===j?{...v,term:e.target.value.toLowerCase()}:v))}/>
+          <input aria-label={"匹配单词 "+(i+1)} placeholder="输入本词书中的单词" value={item.term} onChange={e=>stage(batch.map((v,j)=>i===j?{...v,result:null,term:e.target.value.toLowerCase()}:v))}/>
           {(!terms.has(item.term)||used.indexOf(item.term)!==i)&&<small className="warning">未匹配或重复</small>}
+          {item.result && <small>{item.result}</small>}
           {item.duplicate && <small className="warning">疑似相同 · {item.duplicate}</small>}
           <button type="button" onClick={()=>stage(batch.filter(v=>v!==item))}>移除</button>
         </li>)}</ul>
@@ -150,8 +164,8 @@ export default function ImageLibrary({ book }) {
         {gallery.signedIn && <div className="image-actions">
           <label>{row||base?"替换":"添加"}<input className="sr-only" type="file" accept=".jpg,.jpeg,.png,.webp" disabled={!available||!!batch.length}
             onChange={e=>{const file=e.target.files[0];e.target.value="";if(file)run(()=>preview([file],term))}} /></label>
-          {!!layer.get(term)?.undo&&<button type="button" disabled={!available} onClick={()=>action("undo",term)}>上一版</button>}
-          {layer.has(term)&&<button type="button" disabled={!available} onClick={()=>action("reset",term)}>恢复默认</button>}
+          {!!layer.get(key(term))?.undo&&<button type="button" disabled={!available} onClick={()=>action("undo",term)}>上一版</button>}
+          {layer.has(key(term))&&<button type="button" disabled={!available} onClick={()=>action("reset",term)}>恢复默认</button>}
         </div>}
       </li>)}</ul>
       {visible.length>limit&&<div className="image-actions"><button type="button" onClick={()=>show(limit+20)}>显示更多</button></div>}

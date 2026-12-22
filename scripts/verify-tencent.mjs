@@ -5,7 +5,10 @@ import { readFileSync, existsSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import assert from "node:assert/strict";
 import { fixtureDB } from "./cloudbase-fixture.mjs";
-const { db, client } = await fixtureDB();
+const { db, client, asUser } = await fixtureDB();
+await db.exec(readFileSync("cloudbase/reader-art.sql","utf8"));
+await db.exec(readFileSync("cloudbase/studio.sql","utf8"));
+await db.exec("insert into public.studio_operators values ('alice')");
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
 const root = resolve("dist-tencent");
 const errors = [];
@@ -15,7 +18,8 @@ const click = (page, name) => button(page, name).click();
 const ready = page => page.getByText("所有学习数据已保存到云端").waitFor();
 async function device(width, storageState, restoredEmail) {
   const p = await browser.newPage({ storageState, viewport: { width, height: 890 }, serviceWorkers: "block" });
-  p.setDefaultTimeout(6500);
+  p.setDefaultTimeout(8500);
+  await p.addLocatorHandler(button(p,"关闭详情面板"),el=>el.dispatchEvent("click"));
   p.on("pageerror", error => errors.push(error.message));
   let email = restoredEmail, uid = email?.split('@')[0];
   await p.route("**/*", async route => {
@@ -56,6 +60,10 @@ async function device(width, storageState, restoredEmail) {
     }
     if (url.pathname === "/auth/v1/user/me") return respond({ uid, sub: uid, email, id: uid, user_id: uid });
     if (url.pathname === "/auth/v1/revoke") { uid = null; return respond({}); }
+    for(const name of ["reader_studio","reader_art_api"]) if(url.pathname.endsWith("/rpc/"+name)) {
+      const result=await asUser(uid,"select public."+name+"($1,$2::jsonb) as data",[input.p_uid,JSON.stringify(input.p_input)]);
+      return respond(result.rows[0].data);
+    }
     if (url.pathname.endsWith("/rpc/reader_sync")) {
       try {
         const result = await client(uid).rpc("reader_sync", input);
@@ -85,7 +93,7 @@ async function login(p, name, wrong = false) {
   }
   await input.fill("123456");
   await click(p, "验证并登录");
-  await click(p, "仪表盘");
+  await click(p, "设置");
   await ready(p);
 }
 async function snapshot(p) {
@@ -99,11 +107,16 @@ try {
   await click(p, "仅在本机学习");
   await p.locator(".reader-word-row").getByText("hydrosphere", { exact: true }).click();
   await p.locator("aside").getByRole("button", { name: "收藏到生词本" }).click();
-  await click(p, "仪表盘");
+  await click(p, "设置");
   const guest = await snapshot(p);
   assert.equal(guest.data.favorites.length, 1);
   await click(p, "邮箱登录");
   await login(p, "alice", true);
+  await click(p, "学习中心");
+  await click(p, "运营管理");
+  await p.getByText("本站概况",{exact:true}).waitFor();
+  await click(p,"设置");
+  await ready(p);
   assert.deepEqual((await snapshot(p)).data.favorites, []);
   p.once("dialog", d => d.dismiss());
   await click(p, "合并本机记录");
@@ -126,7 +139,7 @@ try {
     await page.getByLabel("电子邮箱").fill("alice@example.test");
     await page.getByLabel("密码",{exact:true}).fill("TestReader007!");
     await click(page,"登录");
-    await click(page,"仪表盘");
+    await click(page,"设置");
     await ready(page);
     assert.equal((await snapshot(page)).data.favorites.length,1);
   };
@@ -134,7 +147,7 @@ try {
   const persisted = await p.context().storageState();
   assert.ok(!JSON.stringify(persisted).includes("TestReader007!"));
   const reopened = await device(1280, persisted, "alice@example.test");
-  await click(reopened,"仪表盘");
+  await click(reopened,"设置");
   await ready(reopened);
   assert.equal((await snapshot(reopened)).data.favorites.length,1);
   const reset = await device(390);
@@ -144,7 +157,7 @@ try {
   await click(reset, "获取验证码");
   await reset.getByLabel("邮箱验证码").fill("123456");
   await click(reset, "确认设置密码");
-  await click(reset, "仪表盘");
+  await click(reset, "设置");
   await ready(reset);
   assert.equal((await snapshot(reset)).data.favorites.length,1);
   const tab = await device(390);
@@ -158,7 +171,7 @@ try {
   await click(clean,"获取验证码");
   await clean.getByLabel("邮箱验证码").fill("123456");
   await click(clean,"验证并注册");
-  await click(clean,"仪表盘");
+  await click(clean,"设置");
   await ready(clean);
   assert.equal((await snapshot(clean)).data.favorites.length,0);
   console.log("PASS password, reset, original account data, persistence, tab-only, registration");
@@ -172,12 +185,12 @@ try {
   await p.context().setOffline(true);
   await p.locator(".reader-word-row").getByText("lithosphere", { exact: true }).click();
   await p.locator("aside").getByRole("button", { name: "收藏到生词本" }).click();
-  await click(p, "仪表盘");
+  await click(p, "设置");
   await p.getByText(/离线/).first().waitFor();
   await p.context().setOffline(false);
   await ready(p);
   await phone.reload();
-  await click(phone, "仪表盘");
+  await click(phone, "设置");
   await ready(phone);
   const resumed = await snapshot(phone);
   assert.equal(resumed.data.favorites.length, 2);
@@ -187,7 +200,7 @@ try {
   assert.deepEqual((await snapshot(phone)).data.favorites, []);
   await p.getByRole("link", { name: "退出" }).click();
   await click(p, "仅在本机学习");
-  await click(p, "仪表盘");
+  await click(p, "设置");
   assert.deepEqual((await snapshot(p)).data.favorites, guest.data.favorites);
   assert.deepEqual(errors, []);
   console.log("PASS real CloudBase SDK with mock OTP, guest merge/cancel, PostgreSQL, mobile session, offline reconnect, sign-out and account isolation");

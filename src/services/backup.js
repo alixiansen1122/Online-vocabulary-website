@@ -19,6 +19,7 @@ export function defaultState() {
     viewed: {},
     spellingRecords: {},
     notes: {},
+    cards: {}, dailyNew: 15, dailyReview: 30, startHome: false, mobileAction: "stats",
     noteConflicts: {},
     imageries: {},
     customBooks: [],
@@ -51,6 +52,10 @@ export function normalizeBackupState(value) {
     spellingRecords: normalizeSpellingRecords(value.spellingRecords),
     familyWords: normalizeFamilyWords(value.familyWords),
     notes: normalizeNotes(value.notes),
+    cards: isRecord(value.cards) ? value.cards : {},
+    startHome: value.startHome === true,
+    mobileAction: ["stats", "home", "reading", "quiz"].includes(value.mobileAction) ? value.mobileAction : "stats",
+    dailyNew: goal(value.dailyNew, 15), dailyReview: goal(value.dailyReview, 30),
     noteConflicts: isRecord(value.noteConflicts) ? value.noteConflicts : {},
     imageries: normalizeImageries(value.imageries),
     customBooks: Array.isArray(value.customBooks) ? value.customBooks.filter((book) => isRecord(book)) : [],
@@ -114,7 +119,7 @@ export function validateBackup(parsed, fallback = {}) {
   if (!isRecord(parsed.data) || !fields.some(key => Object.hasOwn(parsed.data, key))) throw new Error("备份数据不完整");
   if (parsed.version === 2) {
     // Existing v2 backups predate the optional per-book reading positions.
-    if (fields.some(key => !["autoAdvance", "termScale", "meaningScale", "exampleScale", "spellingScale", "artScale", "plainTerm", "focusSpeech", "focusReveal", "bookNavigation", "savedColors", "quickTheme", "expandMemoryImages", "hideShortcutHints"].includes(key) && !Object.hasOwn(parsed.data, key))) throw new Error("备份缺少学习数据");
+    if (fields.some(key => !["cards", "startHome", "mobileAction", "dailyNew", "dailyReview", "autoAdvance", "termScale", "meaningScale", "exampleScale", "spellingScale", "artScale", "plainTerm", "focusSpeech", "focusReveal", "bookNavigation", "savedColors", "quickTheme", "expandMemoryImages", "hideShortcutHints"].includes(key) && !Object.hasOwn(parsed.data, key))) throw new Error("备份缺少学习数据");
     const events = parsed.studyEvents;
     if (!Array.isArray(events) || events.some(e => !eventSchema.safeParse(e).success) ||
         new Set(events.map(e => e.id)).size !== events.length) throw new Error("学习事件不完整或重复");
@@ -165,9 +170,16 @@ const book = z.looseObject({
   id: validId, title: z.string().optional(),
   chapters: z.array(z.looseObject({ id: validId, words: z.array(word) })),
 });
+const goal = (n, fallback) => Number.isInteger(n) && n >= 1 && n <= 500 ? n : fallback;
+const count = z.number().int().nonnegative();
+const card = z.object({ due: count.max(8640000000000000), last_review: count.max(8640000000000000),
+  rating: count.min(1).max(4), state: count.max(3), reps: count, lapses: count,
+  stability: z.number().positive(), difficulty: z.number().nonnegative(),
+  elapsed_days: count, scheduled_days: count, learning_steps: count });
 const schema = z.looseObject({
   favorites: z.array(validId).optional(), viewed: keyed.optional(),
   notes: keyed.optional(), spellingRecords: keyed.optional(), imageries: keyed.optional(),
+  cards: z.record(validId, card).optional(),
   noteConflicts: z.record(validId, z.array(z.object({ format: z.literal("rich-text"), content: z.object({ type: z.literal("doc") }) }))).optional(),
   customBooks: z.array(book).optional(), familyWords: z.array(word).optional(),
   searchHistory: z.array(z.string()).optional(),

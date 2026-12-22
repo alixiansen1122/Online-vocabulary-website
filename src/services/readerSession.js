@@ -1,3 +1,4 @@
+import { archiveDaily, archive } from "./vault.js";
 import { defaultState, downloadBackup, readBackupBundle, validateBackup } from "./backup.js";
 import { localStats } from "./localStats.ts";
 import { chinaDateKey } from "../studyStats.js";
@@ -71,7 +72,10 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
       const today = chinaDateKey();
       if (snapshotDay !== today) {
         try {
-          if (await db.dailySnapshot(today)) snapshotDay = today;
+          if (await db.dailySnapshot(today)) {
+            await archiveDaily(owner, today, () => db.loadPoint('daily:' + today));
+            snapshotDay = today;
+          }
           snapshotWarning = "";
         } catch {
           snapshotWarning = "自动快照失败，请导出备份";
@@ -176,7 +180,7 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
       await ready();
       return localStats(await db.allEvents(), reader.snapshot().viewed, year);
     },
-    async exportBackup() {
+    async snapshot() {
       await ready();
       if (!localOnly) {
         if (connected && navigator.onLine) await pullHistory(db, request);
@@ -186,8 +190,13 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
       }
       const snapshot = await db.completeSnapshot();
       if (localOnly) guestFlags(snapshot);
+      return snapshot;
+    },
+    async exportBackup() {
+      const snapshot = await local.snapshot();
       downloadBackup(snapshot.data, snapshot.studyEvents);
     },
+    archive: day => archive(owner, day),
     async points() {
       await ready();
       return db.restorePoints();

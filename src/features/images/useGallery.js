@@ -1,3 +1,4 @@
+import { candidates } from "./audit.js";
 import { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Dexie from "dexie";
 import { catalog, imageKey } from "./catalog.js";
@@ -64,7 +65,14 @@ export function useGallery(user) {
 }
 
 export function useCustomArt(gallery,word) {
-  const row=word && gallery.current(imageKey(word.term));
+  const options=word ? candidates(gallery,imageKey(word.term)) : [];
+  const [choice,choose]=useState(null);
+  useEffect(()=>{
+    const seed=Math.random();
+    const id=requestAnimationFrame(()=>choose({id:word?.id,seed}));
+    return ()=>cancelAnimationFrame(id);
+  },[word?.id]);
+  const row=options.length<2 ? options[0] : choice?.id===word?.id && options[Math.floor(choice.seed*options.length)];
   const [entry,setEntry]=useState(null);
   const load=gallery.load;
   useEffect(()=>{

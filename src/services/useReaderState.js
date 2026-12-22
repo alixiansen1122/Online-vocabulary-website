@@ -36,8 +36,10 @@ export function useReaderState(accountUser) {
     cloud: !localOnly,
     finish: () => invoke("finish"),
     stats: year => invoke("stats", year),
+    archive: day => invoke('archive', day),
     points: () => invoke("points"),
     restore: source => invoke("restore", source),
+    snapshot: () => invoke("snapshot"),
     exportBackup: () => invoke("exportBackup"),
   }), [invoke, localOnly]);
   const flushCloudState = useCallback(() => session.current?.retry(), []);

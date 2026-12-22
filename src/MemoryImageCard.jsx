@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Maximize, Sparkles, X, ZoomIn } from "lucide-react";
 
-export default function MemoryImageCard({ word, image }) {
+export default function MemoryImageCard({ word, image, tools }) {
   const { entry, expanded, toggle, onError } = image;
+  const [zoom,setZoom]=useState(1);
+  const [drag,resize]=useState(null);
   const [zoomed, setZoomed] = useState(false);
 
   useEffect(() => {
@@ -21,9 +23,13 @@ export default function MemoryImageCard({ word, image }) {
   return (
     <>
       {expanded && (
-        <button type="button" aria-label="放大记忆图" className="field-art" onClick={() => setZoomed(true)}>
+        <button type="button" style={drag ? {"--art-scale":drag.size/100} : undefined} aria-label="放大记忆图" className="field-art" onClick={() => setZoomed(true)}>
           <img src={entry.src} alt={(word?.term || "") + " 联想记忆图"} loading="lazy" onError={onError} />
           <Maximize size={16} />
+          {tools?.setScale && <span className="art-grip" title="拖动调整配图大小" onClick={e=>e.stopPropagation()}
+            onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);resize({y:e.clientY,size:tools.artScale});}}
+            onPointerMove={e=>{if(drag)resize({...drag,size:Math.min(140,Math.max(80,tools.artScale+Math.round((e.clientY-drag.y)/2)))});}}
+            onPointerCancel={()=>resize(null)} onPointerUp={()=>{if(drag)tools.setScale(drag.size);resize(null);}}>◢</span>}
         </button>
       )}
       <div className="reader-memory">
@@ -33,6 +39,7 @@ export default function MemoryImageCard({ word, image }) {
           </button>
         )}
         <strong><Sparkles size={16} />联想记忆图</strong>
+        {tools?.learning && <button type="button" className="text-xs" onClick={()=>tools.learning.onStudio("feedback")}>纠错</button>}
         {entry.caption && <p>{entry.caption}</p>}
         <div className="field-art-actions">
           <button type="button" aria-expanded={expanded} onClick={toggle}>{expanded ? "收起" : "展开"}</button>
@@ -49,7 +56,7 @@ export default function MemoryImageCard({ word, image }) {
           aria-label={`${word?.term || ""} 联想记忆大图`}
         >
           <div
-            className="relative max-h-[92vh] max-w-5xl overflow-hidden rounded-2xl bg-white p-3 shadow-2xl sm:p-4"
+            className="relative w-full max-h-[92vh] max-w-5xl overflow-hidden rounded-2xl bg-white p-3 shadow-2xl sm:p-4"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-2 flex items-center justify-between gap-4">
@@ -68,11 +75,14 @@ export default function MemoryImageCard({ word, image }) {
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <img
+            <div className="studio-row"><input aria-label="大图缩放" type="range" min="1" max="4" step=".1" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/><button type="button" onClick={()=>setZoom(1)}>还原 {Math.round(zoom*100)}%</button></div>
+            <div className="art-viewport" onWheel={e=>setZoom(z=>Math.min(4,Math.max(1,z-Math.sign(e.deltaY)*.2)))}>
+            <img style={{width:zoom*100+"%",maxWidth:"none",maxHeight:zoom===1?"66vh":"none"}}
               src={entry.src}
               alt={`${word?.term || ""} 联想记忆大图`}
               className="max-h-[80vh] w-full rounded-lg object-contain"
             />
+            </div>
           </div>
         </div>
       )}

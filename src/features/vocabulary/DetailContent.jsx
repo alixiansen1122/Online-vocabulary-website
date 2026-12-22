@@ -7,7 +7,7 @@ const RichNoteEditor = lazy(() => import("../../RichNoteEditor.jsx"));
 const FamilyModule = optionalModule(() => import("./Family.jsx"));
 const SynonymModule = optionalModule(() => import("./Synonyms.jsx"));
 
-export function DetailContent({ tab, word, accent, note, onPlayExample, onChangeNote, favorites, onFamilyFavorite }) {
+export function DetailContent({ learning, tab, word, accent, note, onPlayExample, onChangeNote, favorites, onFamilyFavorite }) {
   if (tab === NOTE_TAB) {
     return (
       <Suspense fallback={<div className="min-h-48 animate-pulse rounded-xl border border-slate-200 bg-slate-50" aria-label="正在加载笔记编辑器" />}>
@@ -17,7 +17,7 @@ export function DetailContent({ tab, word, accent, note, onPlayExample, onChange
   }
 
   if (tab === EXAMPLE_TAB) {
-    return <ExampleContent word={word} onPlayExample={onPlayExample} />;
+    return <ExampleContent learning={learning} word={word} onPlayExample={onPlayExample} />;
   }
 
   if (tab === "派生" || tab === AFFIX_TAB) {

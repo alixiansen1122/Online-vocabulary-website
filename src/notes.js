@@ -15,7 +15,7 @@ const CONTAINER_NODES = new Set([
   "blockquote",
   "codeBlock",
 ]);
-const LEAF_NODES = new Set(["text", "hardBreak", "horizontalRule"]);
+const LEAF_NODES = new Set(["image", "text", "hardBreak", "horizontalRule"]);
 const SAFE_MARKS = new Set(["bold", "italic", "underline", "strike", "code", "highlight", "link"]);
 const NEWLINE_CONTAINERS = new Set(["doc", "bulletList", "orderedList", "taskList"]);
 
@@ -57,6 +57,11 @@ function sanitizeNode(value, context, depth = 0) {
   if (!CONTAINER_NODES.has(type) && !LEAF_NODES.has(type)) return null;
   context.nodes += 1;
 
+  if (type === "image") {
+    const src = value.attrs?.src;
+    if (typeof src !== "string" || src.length > 28000 || !/^data:image\/webp;base64,UklGR[A-Za-z0-9+/]+={0,2}$/.test(src)) return null;
+    return { type, attrs: { src } };
+  }
   if (type === "text") {
     if (typeof value.text !== "string" || context.remaining <= 0) return null;
     const text = value.text.slice(0, context.remaining);
@@ -102,6 +107,7 @@ export function plainTextToDocument(value) {
 
 function nodePlainText(node) {
   if (!isRecord(node)) return "";
+  if (node.type === "image") return "[图片]";
   if (node.type === "text") return typeof node.text === "string" ? node.text : "";
   if (node.type === "hardBreak") return "\n";
   if (!Array.isArray(node.content)) return "";

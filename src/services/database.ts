@@ -34,11 +34,12 @@ export class LearningDB extends Dexie {
     this.localOnly = localOnly;
     this.acceptUnowned = acceptUnowned;
     this.version(1).stores({
-      ...Object.fromEntries([...rows, "settings"].map(name => [name, "id,order"])),
+      ...Object.fromEntries([...rows.filter(name => name !== "cards"), "settings"].map(name => [name, "id,order"])),
       meta: "", syncQueue: "++seq", studyEvents: "id", recovery: "", receipts: "",
     });
-    // Preserve the standalone schema. Account sessions retain acknowledged events for offline stats.
+    // Keep history exclusive to accounts. Account sessions retain acknowledged events for offline stats.
     if (!localOnly) this.version(2).stores({ history: "id" });
+    this.version(3).stores({ cards: "id,order" });
   }
 
   private entries(section: Row | "settings"): Table<Entry, string> { return this.table(section); }
@@ -251,7 +252,7 @@ export class LearningDB extends Dexie {
     let refresh = false;
     for (const change of changes) {
       const { section, key } = change;
-      if (section === "notes" || (section === "spellingRecords" && change.attempt)) {
+      if (section === "notes" || section === "cards" || (section === "spellingRecords" && change.attempt)) {
         const current = (await this.entries(section).get(key))?.value;
         if (section === "notes" && same(current ?? null, change.before)) {
           merged.push(change);
