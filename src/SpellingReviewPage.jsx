@@ -20,7 +20,7 @@ function reviewStatus(record, now) {
   return { label: days === 1 ? "明天复习" : `${days} 天后复习`, tone: "bg-emerald-50 text-emerald-700" };
 }
 
-export default function SpellingReviewPage({ book, records, accent, separated, getPattern, onAttempt, onBack, initialScope = "due" }) {
+export default function SpellingReviewPage({ book, records, autoAdvance, accent, separated, getPattern, onAttempt, onBack, initialScope = "due" }) {
   const [scope, setScope] = useState(initialScope === "plan" ? "due" : initialScope);
   const [feedback, setFeedback] = useState(null);
   const [now] = useState(() => Date.now());
@@ -74,10 +74,10 @@ export default function SpellingReviewPage({ book, records, accent, separated, g
   }, [accent, currentWord, feedback, round]);
 
   useEffect(() => {
-    if (!currentWord || !feedback?.correct) return undefined;
-    const timer = window.setTimeout(() => advance(), 900);
+    if (!autoAdvance || !currentWord || !feedback?.correct) return undefined;
+    const timer = window.setTimeout(() => { if (!document.hidden) advance(); }, 900);
     return () => window.clearTimeout(timer);
-  }, [advance, currentWord, feedback?.correct]);
+  }, [advance, autoAdvance, currentWord, feedback?.correct]);
 
   return (
     <main className="field-review min-h-screen bg-slate-50 pb-10 text-slate-950">
@@ -103,8 +103,8 @@ export default function SpellingReviewPage({ book, records, accent, separated, g
               record={records[currentWord.id]} onProgress={setFeedback} onAttempt={(id, result) => onAttempt(id, result, true)} />
             {feedback?.complete && <p className="mt-4 text-base text-slate-600">正确拼写：<strong className="font-mono text-orange-600">{currentWord.term}</strong></p>}
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-              <button type="button" onClick={() => advance()} className="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-500 hover:bg-slate-100">{feedback?.correct ? "立即下一词" : "暂时跳过"}</button>
-              <button type="button" disabled={!feedback?.complete} onClick={() => advance()} className={buttonClass}>{feedback?.correct ? "即将自动进入下一词" : "下一词"}</button>
+              <button type="button" hidden={feedback?.correct && !autoAdvance} onClick={() => advance()} className="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-500 hover:bg-slate-100">{feedback?.correct ? "立即下一词" : "暂时跳过"}</button>
+              <button type="button" disabled={!feedback?.complete} onClick={() => advance()} className={buttonClass}>{feedback?.correct && autoAdvance ? "即将自动进入下一词" : "下一词"}</button>
             </div>
             <p className="mt-5 text-sm leading-6 text-slate-500">未首次答对的词会自动插回队列，间隔几个词后再次出现；首次答对后按 1、3、7、14、30 天安排下次复习。</p>
           </div>

@@ -21,6 +21,11 @@ async function checkTheme(page, button, mobile) {
   const expectPaper = async (color, ...selectors) => {
     await page.waitForFunction(value => document.querySelector('meta[name="theme-color"]').content === value, color);
     const rgb = "rgb(" + color.slice(1).match(/../g).map(pair => parseInt(pair, 16)).join(", ") + ")";
+    // The sheet is rendered by AnimatePresence and can commit one frame after the browser chrome.
+    await page.waitForFunction(({selectors,rgb}) => selectors.every(selector => {
+      const element=document.querySelector(selector);
+      return element && getComputedStyle(element).backgroundColor === rgb;
+    }),{selectors,rgb});
     for (const selector of selectors) assert.equal(await background(selector), rgb, selector + " " + color);
   };
   const surfaces = [".reader-word-list", ".reader-bottom-nav", "aside", ".reader-detail-tabs"];
@@ -125,6 +130,7 @@ async function checkBookSwitch(page, button) {
   await click("设置");
   await page.getByText("学习设置", { exact: true }).click();
   await page.getByLabel("快捷切换的目标词书").selectOption("practice");
+  await page.getByText("快捷键",{exact:true}).click();
   const shortcut = page.getByRole("button", { name: /快速切换词书/ });
   await shortcut.click();
   await shortcut.press("8");
@@ -221,7 +227,7 @@ async function check(width, height) {
   await detail("查看释义").click();
   const art = pane.locator(".field-art img");
   await art.evaluate(img => img.decode());
-  assert.match(await art.getAttribute("src"), /\/memory-images\/oxygen\./);
+  assert.equal(await art.getAttribute("src"), memoryImages.oxygen.src);
   await detail("收起").click();
   await detail("展开").click();
   await detail("查看大图").click();

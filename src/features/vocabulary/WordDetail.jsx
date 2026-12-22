@@ -1,15 +1,16 @@
 import "../../wordFamily.css";
 import { Imagery } from "./Imagery.jsx";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, ArrowRight, BookOpen, Eye, EyeOff, Keyboard, List, Moon, Star, Sun, Volume2 } from "lucide-react";
+import { Scan, Minimize, ArrowLeft, ArrowRight, BookOpen, Eye, EyeOff, Keyboard, List, Moon, Star, Sun, Volume2 } from "lucide-react";
 import { speakWord } from "../../offlineTts.js";
 import SpellingPractice from "../../SpellingPractice.jsx";
 import MemoryImageCard from "../../MemoryImageCard.jsx";
 import { VOICE_OPTIONS } from "../../core/readerSettings.js";
 import { IconButton } from "../../shared/IconButton.jsx";
 import { phoneticFor } from "../../core/vocabulary.js";
-import { spellingPattern } from "../../core/terms.js";
+import { staticBilingualExamples } from "./examples.js";
+import { morphologySplit, splitTerm, spellingPattern } from "../../core/terms.js";
 import { SplitTerm } from "./Term.jsx";
 import { DEFAULT_DETAIL_TAB, DETAIL_TABS, EXAMPLE_TAB, SPELLING_TAB } from "./tabs.js";
 import { DetailContent } from "./DetailContent.jsx";
@@ -77,12 +78,16 @@ export function DetailPane({
 
   return (
     <div ref={scrollRef} className={className}>
-      <header className="field-heading">
+      <header className="field-heading" data-focus={readerTools.focusMode || undefined}>
         {onClose && <IconButton label="关闭详情面板" onClick={onClose}><List size={19} /></IconButton>}
         <div className="field-location" title={position?.title}>
           {position && <span>第 {position.chapterNumber} 章</span>}
           <strong>{title || word.source || "单词详情"}</strong>
         </div>
+        {readerTools.toggleFocus && <button type="button" className="field-visibility" data-reader-action="focus"
+          aria-label={readerTools.focusMode ? "退出专注" : "专注模式"} aria-pressed={readerTools.focusMode} onClick={readerTools.toggleFocus}>
+          {readerTools.focusMode ? <Minimize size={17} /> : <Scan size={17} />}<span>{readerTools.focusMode ? "退出" : "专注"}</span>
+        </button>}
         <button type="button" className="field-visibility" aria-label={toggleLabel} title={toggleLabel} onClick={onToggleMeanings}>
           {meaningsHidden ? <Eye size={17} /> : <EyeOff size={17} />}<span>{toggleLabel}</span>
         </button>
@@ -155,6 +160,7 @@ export function DetailPane({
             accent={accent}
             keyboardMode={keyboardMode}
             enabled={spellingEnabled}
+            autoNext={spellingEnabled && spelling ? readerTools.autoNext : undefined}
             onProgress={spelling ? undefined : () => onTabChange(SPELLING_TAB)}
             onAttempt={onSpellingAttempt}
             record={spellingRecord}
@@ -163,7 +169,7 @@ export function DetailPane({
         {recall ? (
           <div className="field-recall">
             <h3>还记得这个词的意思吗？</h3>
-            <p>先听读音，试着拼写，或查看例句找线索。</p>
+            <RecallHints key={word.id} word={word} image={memoryImage} reveal={onToggleMeanings} />
             <button type="button" onClick={() => { listen(); onTabChange(SPELLING_TAB); }}><Keyboard size={17} />听音拼写</button>
             <button type="button" onClick={() => onTabChange(EXAMPLE_TAB)}>查看例句</button>
           </div>
@@ -173,6 +179,23 @@ export function DetailPane({
       </div>
     </div>
   );
+}
+
+function RecallHints({ word, image, reveal }) {
+  const [step, setStep] = useState(0);
+  const parts = morphologySplit(word.term) || splitTerm(word);
+  const example = staticBilingualExamples(word)[0]?.en;
+  const clues = [
+    parts?.length > 1 && ["构词提示", <p key="parts">{parts.join(" · ")}</p>],
+    image.entry && ["记忆图", <img key="image" alt="联想提示" src={image.entry.src} onError={image.onError} />],
+    example && ["英文例句", <p key="example" lang="en">{example}</p>],
+  ].filter(Boolean);
+  return <>
+    <div className="recall-clues" aria-live="polite">{clues.slice(0, step).map(([, node]) => node)}</div>
+    <button type="button" data-reader-action="hint" onClick={() => step < clues.length ? setStep(step + 1) : reveal()}>
+      {step < clues.length ? "看" + clues[step][0] : "揭晓释义"}
+    </button>
+  </>;
 }
 
 export function DetailSheet({ readerTools, memoryImage, onToggleMeanings, onMove, canPrev, canNext, word, favorite, accent, meaningsHidden, spellingSeparated, tab, note, imageries, onTabChange, onChangeNote, onChangeImagery, onClose, onToggleFavorite, onPlayExample, onSpellingAttempt, spellingRecord, favorites, onFamilyFavorite }) {

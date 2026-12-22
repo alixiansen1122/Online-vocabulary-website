@@ -1,5 +1,6 @@
 // Build the SPA and run wrangler deploy --dry-run --outdir .cache/cf/bundle first.
 // All users, sessions, Turnstile responses and data in this test are local fixtures.
+import JSZip from "jszip";
 import { chromium } from "playwright-core";
 import { Miniflare, Response } from "miniflare";
 import { readFileSync } from "node:fs";
@@ -20,7 +21,7 @@ const mock = new Miniflare({
 });
 const origin = (await mock.ready).origin;
 const db = await mock.getD1Database("DB");
-for (const sql of readFileSync("cloudflare/migrations/0001_reader.sql", "utf8").split(";")) {
+for (const sql of ["0001_reader","0002_memory_art"].flatMap(file => readFileSync("cloudflare/migrations/"+file+".sql", "utf8").split(";"))) {
   if (sql.trim()) await db.prepare(sql).run();
 }
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
@@ -78,6 +79,8 @@ try {
   await a.getByText("学习设置",{exact:true}).click();
   await a.getByRole("switch",{name:"默认展开联想记忆图"}).click();
   await a.locator("#quick-book").selectOption("practice");
+  await a.getByRole("switch",{name:"拼对后自动切到下一个词"}).click();
+  await a.getByText("快捷键",{exact:true}).click();
   await a.getByRole("button",{name:/下一个单词/}).first().click();
   await a.keyboard.press("F8");
   await button(a,"返回词汇").click();
@@ -102,6 +105,7 @@ try {
   const cloud = await (await b.request.get(origin+"/api/state")).json();
   assert.equal(cloud.state.shortcutKeys.next,"F8");
   assert.equal(cloud.state.accent,"uk");
+  assert.equal(cloud.state.autoAdvance,true);
   assert.deepEqual(cloud.state.savedColors,["#CDDFEE"]);
   assert.equal(cloud.state.expandMemoryImages,false);
   assert.equal(cloud.state.hideShortcutHints,true);
@@ -132,6 +136,40 @@ try {
   await d.locator('aside h2 [aria-label="oxygen"]').waitFor();
   await button(d,"设置").click();
   await d.getByText("管理员 · 存储与活跃度").waitFor();
+  await d.getByText("记忆图管理与离线学习",{exact:true}).click();
+  await button(d,"管理公共图库").click();
+  const imagePath="public"+JSON.parse(readFileSync("src/data/memory-images.json","utf8")).hydrosphere.src;
+  const upload=async (page,action)=>{
+    const archive=new JSZip();
+    archive.file("chapter/hydrosphere.webp",readFileSync(imagePath));
+    await page.getByLabel("批量导入图片").setInputFiles(action==="确认公共发布"?{
+      name:"gallery.zip", mimeType:"application/zip", buffer:await archive.generateAsync({type:"nodebuffer"})
+    }:imagePath);
+    await page.locator('[aria-label="匹配单词 1"]').waitFor();
+    assert.equal(await page.locator('[aria-label="匹配单词 1"]').inputValue(),"hydrosphere");
+    page.once("dialog",dialog=>dialog.accept());
+    await button(page,action).click();
+    await page.getByText("图片已同步",{exact:true}).waitFor();
+  };
+  await upload(d,"确认公共发布");
+  await c.getByText("记忆图管理与离线学习",{exact:true}).click();
+  await button(c,"刷新图册").click();
+  const listRow=c.locator(".image-library li").filter({hasText:"hydrosphere"});
+  await listRow.getByText("公共",{exact:true}).waitFor();
+  assert.equal(await button(c,"管理公共图库").count(),0);
+  await upload(c,"保存我的图片");
+  await listRow.getByText("个人",{exact:true}).waitFor();
+  const otherDevice=await open("another",false);
+  await button(otherDevice,"设置").click();
+  await otherDevice.getByText("记忆图管理与离线学习",{exact:true}).click();
+  const remoteRow=otherDevice.locator(".image-library li").filter({hasText:"hydrosphere"});
+  await remoteRow.getByText("个人",{exact:true}).waitFor();
+  await remoteRow.locator("img[src^='data:image/webp']").waitFor();
+  otherDevice.once("dialog",dialog=>dialog.accept());
+  await remoteRow.getByText("恢复默认",{exact:true}).click();
+  await remoteRow.getByText("公共",{exact:true}).waitFor();
+  await otherDevice.close();
+  console.log("PASS publish, personal override, second device read and public fallback");
   const copy = await snapshot(d);
   assert.equal(copy.studyEvents.length,4);
   assert.deepEqual(copy.data.savedColors,["#CDDFEE"]);

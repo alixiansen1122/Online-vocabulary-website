@@ -23,6 +23,8 @@ export function HighlightedTerm({ text, term }) {
 }
 
 export function ExampleContent({ word, onPlayExample }) {
+  const [masked, setMasked] = useState(false);
+  const [shown, setShown] = useState(new Set());
   const localExamples = useMemo(() => staticBilingualExamples(word), [word]);
   const [lookup, setLookup] = useState({ term: word.term, loading: true, examples: [] });
 
@@ -81,7 +83,9 @@ export function ExampleContent({ word, onPlayExample }) {
 
   return (
     <div className="field-examples">
-      <p className="px-1 text-xs text-slate-400">双语例句 {examples.length} / {MAX_EXAMPLES}</p>
+      <div className="example-options"><span>双语例句 {examples.length} / {MAX_EXAMPLES}</span>
+        <button type="button" aria-pressed={masked} onClick={() => { setMasked(!masked); setShown(new Set()); }}>{masked ? "全部显示译文" : "隐藏译文"}</button>
+      </div>
       {examples.map((example, index) => (
         <div key={`${example.en}-${index}`} className="field-example">
           <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
@@ -94,7 +98,7 @@ export function ExampleContent({ word, onPlayExample }) {
           >
             <Volume2 size={17} />
           </button>
-          <p>{example.zh}</p>
+          <p>{masked && !shown.has(example.en) ? <button className="show-translation" type="button" onClick={() => setShown(current => new Set(current).add(example.en))}>查看译文</button> : example.zh}</p>
           {example.sourceUrl && (
             <a
               href={example.sourceUrl}

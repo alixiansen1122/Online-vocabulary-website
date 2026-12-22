@@ -6,6 +6,9 @@ export const BACKGROUND_PRESETS = [
   { label: "夜林", value: NIGHT_BACKGROUND_COLOR },
   { label: "纯白", value: "#FFFFFF" },
   { label: "黑灰", value: "#24272B" },
+  { label: "雾蓝", value: "#EDF3F8" },
+  { label: "鼠尾草", value: "#E8EFE5" },
+  { label: "墨黑", value: "#101214" },
   { label: "纸质黄", value: "#F3E8C8" },
 ];
 export function normalizeSavedColors(colors) {
@@ -29,12 +32,15 @@ export const DEFAULT_SHORTCUT_KEYS = Object.freeze({
   exampleRepeat: "?",
   memoryImage: "=",
   switchBook: "]",
+  focus: "F2", hint: "F4",
 });
 export const SHORTCUT_ACTIONS = [
   { id: "previous", label: "上一个单词", description: "向上切换" },
   { id: "next", label: "下一个单词", description: "向下切换" },
   { id: "tabPrevious", label: "上一个扩展页", description: "向左切换例句、派生等页面" },
   { id: "tabNext", label: "下一个扩展页", description: "向右切换例句、派生等页面" },
+  { id: "focus", label: "专注模式", description: "收起或还原侧栏与工具" },
+  { id: "hint", label: "下一条提示", description: "依次查看构词、记忆图、例句和释义" },
   { id: "switchBook", label: "快速切换词书", description: "在当前词书与指定词书之间往返，保留各自的位置" },
   { id: "spellingMode", label: "切换拼写分隔", description: "同步切换单词标题和拼写区的音节分隔" },
   { id: "favorite", label: "收藏 / 取消收藏", description: "切换当前单词收藏状态" },
@@ -90,14 +96,16 @@ export function readerThemeStyle(backgroundColor) {
   const muted = readable(dark ? "#AFC2B7" : "#596C63", text);
   // On mid-tones, shade controls away from the text instead of reducing contrast.
   const surfaceShade = muted === text ? (dark ? "#000000" : "#FFFFFF") : text;
+  const accent = ({ "#F3E8C8": "#594A30", "#EDF3F8": "#355D7A", "#E8EFE5": "#385D45", "#101214": "#D8DFE5" })[color];
   return {
+    "--active": accent || (dark ? "#A3D1B8" : "#235444"),
     colorScheme: dark ? "dark" : "light",
     "--reader-bg": color,
     "--surface-shade": surfaceShade,
     "--reader-text": text,
     "--reader-muted": muted,
     "--reader-faint": readable(dark ? "#ACC0B4" : "#627369", muted),
-    "--pine": readable(dark ? "#ACDBC4" : "#235C4E", text),
+    "--pine": accent || readable(dark ? "#ACDBC4" : "#235C4E", text),
     "--amber": readable(dark ? "#FFAD76" : "#A74721", text),
   };
 }
@@ -137,6 +145,8 @@ export function normalizeShortcutKeys(value) {
     exampleNext: normalizeShortcutKey(source.exampleNext, DEFAULT_SHORTCUT_KEYS.exampleNext),
     exampleRepeat: normalizeShortcutKey(source.exampleRepeat, DEFAULT_SHORTCUT_KEYS.exampleRepeat),
     memoryImage: normalizeShortcutKey(source.memoryImage, DEFAULT_SHORTCUT_KEYS.memoryImage),
+    focus: normalizeShortcutKey(source.focus, DEFAULT_SHORTCUT_KEYS.focus),
+    hint: normalizeShortcutKey(source.hint, DEFAULT_SHORTCUT_KEYS.hint),
     switchBook: normalizeShortcutKey(source.switchBook, DEFAULT_SHORTCUT_KEYS.switchBook),
   };
   const fallbackKeys = {
@@ -154,6 +164,7 @@ export function normalizeShortcutKeys(value) {
     memoryImage: [DEFAULT_SHORTCUT_KEYS.memoryImage, "]", "[", ";", "1", "2", "3", "4", "5", "6", "7"],
     switchBook: [DEFAULT_SHORTCUT_KEYS.switchBook, "[", ";", "1", "2", "3", "4", "5", "6", "7", "8", "9"],
   };
+  for (const key of ["focus", "hint"]) fallbackKeys[key] = [DEFAULT_SHORTCUT_KEYS[key], ..."1234567890;[]/.,"];
   const usedKeys = new Set();
   for (const actionId of Object.keys(fallbackKeys)) {
     if (usedKeys.has(normalized[actionId])) {

@@ -1,3 +1,4 @@
+import { artRequest } from "./art.js";
 import standalone from "./standalone.js";
 import { authenticate, current, logout, failure, json } from "./auth.js";
 import { append, history, maintain } from "./history.js";
@@ -40,6 +41,7 @@ async function api(request, env) {
   if (path === "/api/me" && method === "GET") return json({ user, siteKey: env.TURNSTILE_SITE_KEY });
   if (!user) return failure("请重新登录", 401);
   const db = env.DB;
+  if (path === "/api/art" && method === "POST") return artRequest(env, user, await payload(request, 185000));
   if (path === "/api/state") {
     const context = { user, db, bucket: env.BOOKS };
     if (method === "GET") return readState(context);

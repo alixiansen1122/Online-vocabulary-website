@@ -1,25 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { DEFAULT_BACKGROUND_COLOR, NIGHT_BACKGROUND_COLOR, readerThemeStyle } from "./core/readerSettings.js";
-import SpellingReviewPage from "./SpellingReviewPage.jsx";
+const SpellingReviewPage = lazy(() => import("./SpellingReviewPage.jsx"));
 import SpeechFeedback from "./SpeechFeedback.jsx";
-import StudyStatsPage from "./StudyStatsPage.jsx";
+const StudyStatsPage = lazy(() => import("./StudyStatsPage.jsx"));
+import { DEFAULT_DETAIL_TAB } from "./features/vocabulary/tabs.js";
 import { spellingPattern } from "./core/terms.js";
 import { WordListPage } from "./features/vocabulary/WordListPage.jsx";
 import { ShortcutHint } from "./features/vocabulary/ShortcutHint.jsx";
 import { DetailPane, DetailSheet } from "./features/vocabulary/WordDetail.jsx";
-import { DashboardPage } from "./features/dashboard/DashboardPage.jsx";
+const DashboardPage = lazy(() => import("./features/dashboard/DashboardPage.jsx").then(m => ({ default: m.DashboardPage })));
 import { SearchPage } from "./features/search/SearchPage.jsx";
+import { GalleryContext } from "./features/images/useGallery.js";
 import { useReader } from "./app/useReader.js";
 
 type Props = { currentUser?: { userId: string; email: string; displayName: string; localOnly?: boolean; cloudflare?: boolean } | null; signOutPath?: string };
 
-export default function App({ currentUser: initialCurrentUser = null, signOutPath = "/signout-with-chatgpt?return_to=%2F" }: Props) {
+export default function App(props: Props) {
+  return <Suspense fallback={<div role="status" className="p-6">正在加载…</div>}><Reader {...props} /></Suspense>;
+}
+
+function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signout-with-chatgpt?return_to=%2F" }: Props) {
   const {
     page, setPage, setDetailId, setReviewScope, reviewScope, search, setSearch, pendingScrollId, clearPendingScroll,
-    cloudReady, hintPreference, local, stored, setStored, installation, accountUser, syncStatus, syncMessage, flushCloudState, statsRevision, flushStudyEvents,
+    gallery, cloudReady, hintPreference, local, stored, setStored, installation, accountUser, syncStatus, syncMessage, flushCloudState, statsRevision, flushStudyEvents,
     wordBooks, wordById, activeBook, selectedWord, detailWord, listIndexes, selectedWordIndex, favoriteSet, detailTab, setDetailTab,
     quickBook, nextBook, setQuickBook, switchBook,
     memoryImage, shortcutKeys, changeShortcut, resetShortcuts, changeSentenceRate, changeBook, importBook, exportData, importData, recordAttempt,
@@ -30,10 +36,48 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
 
   // Quick day/night switching leaves the saved preset or custom HEX untouched.
   const [temporaryColor, setTemporaryColor] = useState<string | null>(null);
-  const cloud = initialCurrentUser?.cloudflare;
+  const cloud = initialCurrentUser?.cloudflare || initialCurrentUser?.userId.startsWith("cloudbase:");
+  const [focusMode, setFocusMode] = useState(false);
+  const [directReview, setDirectReview] = useState(false);
+  const toggleFocus = useCallback(() => setFocusMode(v => !v), []);
+  const advance = useCallback(() => {
+    const mobile = !window.matchMedia("(min-width:1024px)").matches;
+    const keepKeyboard = mobile && document.activeElement?.matches("[data-spelling-input]");
+    moveWordSelection(1);
+    if (keepKeyboard) requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".reader-detail-sheet [data-spelling-input]")?.focus({ preventScroll: true }));
+  }, [moveWordSelection]);
+  const readyForNext = page === "words" && stored.autoAdvance && selectedWordIndex < activeBook.words.length - 1;
+  const preference = (key: string, value: number | boolean | string) =>
+    setStored((prev: import("./core/model.ts").ReaderState) => ({ ...prev, [key]: value, ...(key === "backgroundColor" ? { quickTheme: false } : {}) }));
+  useEffect(() => {
+    if (page !== "words") return;
+    const handle = (event: KeyboardEvent) => {
+      if (event.isComposing || event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented ||
+        document.querySelector('[aria-label="关闭大图"], .rich-note-editor.fixed, [data-imagery-editor], .theme-color-popover, #chapter-jump-menu') ||
+        (event.target instanceof Element && event.target.closest('input,textarea,select,[contenteditable=true]'))) return;
+      if (event.key === "Escape" && focusMode) { event.preventDefault(); setFocusMode(false); }
+    };
+    window.addEventListener("keydown", handle, true);
+    return () => window.removeEventListener("keydown", handle, true);
+  }, [focusMode, page]);
+  useEffect(() => {
+    if (page !== "words" || !selectedWord || !focusMode || !stored.focusReveal || !stored.meaningsHidden || detailTab !== DEFAULT_DETAIL_TAB) return;
+    const timer = setTimeout(() => {
+      if (!document.hidden && !document.querySelector("[data-imagery-editor], .theme-color-popover") &&
+          (window.matchMedia("(min-width:1024px)").matches || detailWord)) {
+        setStored((current: import("./core/model.ts").ReaderState) => ({ ...current, meaningsHidden:false }));
+      }
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [focusMode, page, selectedWord, detailWord, stored.focusReveal, stored.meaningsHidden, detailTab, setStored]);
   const opposite = readerThemeStyle(stored.backgroundColor).colorScheme === "dark" ? DEFAULT_BACKGROUND_COLOR : NIGHT_BACKGROUND_COLOR;
   const backgroundColor = (cloud ? stored.quickTheme && opposite : temporaryColor) || stored.backgroundColor;
-  const themeStyle = readerThemeStyle(backgroundColor);
+  const themeStyle = {
+    ...readerThemeStyle(backgroundColor),
+    "--term-scale": stored.termScale / 100, "--meaning-scale": stored.meaningScale / 100,
+    "--example-scale": stored.exampleScale / 100, "--spelling-scale": stored.spellingScale / 100,
+    "--art-scale": stored.artScale / 100, "--term-font": stored.plainTerm ? "Arial, sans-serif" : "var(--serif)",
+  };
   const dark = themeStyle.colorScheme === "dark";
   const paper = themeStyle["--reader-bg"];
   useEffect(() => {
@@ -51,6 +95,9 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
   }, [paper]);
 
   const readerTools = {
+    focusMode: focusMode && page === "words", toggleFocus: page === "words" ? toggleFocus : undefined,
+    autoNext: readyForNext ? advance : undefined,
+    syncMessage, syncStatus, retry: flushCloudState,
     dark,
     onToggleNight: () => cloud ? setStored((current: import("./core/model.ts").ReaderState) => ({ ...current, quickTheme: !current.quickTheme })) : setTemporaryColor(temporaryColor ? null : dark ? DEFAULT_BACKGROUND_COLOR : NIGHT_BACKGROUND_COLOR),
     position: stored.showWordPosition ? listIndexes.items[listIndexes.byWordId.get(selectedWord?.id)]?.position : null,
@@ -63,16 +110,18 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
   }
 
   if (page === "spelling") {
-    return <div className="reader-theme min-h-screen" data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}><SpellingReviewPage book={activeBook} records={stored.spellingRecords} accent={stored.accent} separated={stored.spellingSeparated} getPattern={spellingPattern} onAttempt={recordAttempt} onBack={() => setPage("dashboard")} initialScope={reviewScope} /></div>;
+    return <div className="reader-theme min-h-screen" data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}><SpellingReviewPage autoAdvance={stored.autoAdvance} book={activeBook} records={stored.spellingRecords} accent={stored.accent} separated={stored.spellingSeparated} getPattern={spellingPattern} onAttempt={recordAttempt} onBack={() => setPage(directReview ? "words" : "dashboard")} initialScope={reviewScope} /></div>;
   }
 
   return (
     <div className="reader-theme min-h-screen" data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
       <SpeechFeedback />
-      <div className={`reader-layout reader-${page} lg:grid lg:h-screen lg:overflow-hidden`}>
+      <div className={`reader-layout reader-${page} ${readerTools.focusMode ? "is-focused" : ""} lg:grid lg:h-screen lg:overflow-hidden`}>
         <div className="lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-slate-200">
           {page === "dashboard" ? (
+            <GalleryContext.Provider value={gallery}>
             <DashboardPage
+              preferences={stored} onPreference={preference}
               local={local}
               installation={installation}
               favorites={stored.favorites}
@@ -101,9 +150,10 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
               syncMessage={syncMessage}
               onRetrySync={flushCloudState}
               spellingRecords={stored.spellingRecords}
-              onReviewSpelling={(scope: string) => { setDetailId(null); setReviewScope(scope); setPage("spelling"); }}
+              onReviewSpelling={(scope: string) => { setDetailId(null); setDirectReview(false); setReviewScope(scope); setPage("spelling"); }}
               onOpenStats={() => { setDetailId(null); setPage("stats"); flushStudyEvents(); }}
             />
+            </GalleryContext.Provider>
           ) : page === "search" ? (
             <SearchPage
               book={activeBook}
@@ -118,6 +168,8 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
             />
           ) : (
             <WordListPage
+              onReview={() => { setDirectReview(true); setReviewScope("due"); setPage("spelling"); }}
+              syncMessage={syncMessage} syncStatus={syncStatus} onRetry={flushCloudState}
               key={activeBook.id}
               nextBook={nextBook}
               onSwitchBook={switchBook}
@@ -190,7 +242,7 @@ export default function App({ currentUser: initialCurrentUser = null, signOutPat
               <button type="button" disabled={!selectedWordIndex} onClick={() => moveWordSelection(-1)}>
                 <ArrowLeft size={17} />上一词
               </button>
-              <ShortcutHint preference={hintPreference} keys={shortcutKeys} memoryImage={memoryImage} nextBook={nextBook} onSwitchBook={switchBook} />
+              {!readerTools.focusMode && <ShortcutHint preference={hintPreference} keys={shortcutKeys} memoryImage={memoryImage} nextBook={nextBook} onSwitchBook={switchBook} />}
               <button type="button" disabled={!selectedWord || selectedWordIndex >= activeBook.words.length - 1} onClick={() => moveWordSelection(1)}>
                 下一词<ArrowRight size={17} />
               </button>

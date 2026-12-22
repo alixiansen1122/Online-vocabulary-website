@@ -11,6 +11,8 @@ import { NOTE_TAB, DEFAULT_DETAIL_TAB, EXAMPLE_TAB } from "../features/vocabular
 import { useReaderState } from "../services/useReaderState.js";
 import { useWordBooks } from "../features/vocabulary/useWordBooks.js";
 import { leaveBook, rememberWord, switchDestination } from "../features/vocabulary/bookNavigation.js";
+import { useGallery, useCustomArt } from "../features/images/useGallery.js";
+import { original } from "../features/images/catalog.js";
 import { useMemoryImage } from "../features/vocabulary/useMemoryImage.js";
 import { useReaderShortcuts } from "../features/vocabulary/useReaderShortcuts.js";
 
@@ -28,7 +30,7 @@ export function useReader(initialCurrentUser) {
   const selectedId = selectedWord?.id;
   const resumed = useRef(false);
   useEffect(() => {
-    if (!cloudReady || !accountUser?.cloudflare || resumed.current) return;
+    if (!cloudReady || !accountUser?.transport || resumed.current) return;
     resumed.current = true;
     if (!selectedId || stored.bookNavigation.positions[activeBook.id] !== selectedId) return;
     setPendingScrollId(selectedId);
@@ -120,10 +122,11 @@ export function useReader(initialCurrentUser) {
     markViewed(id);
     const word = wordById.get(id);
     if (word) {
+      if (speechMode === "navigation" && document.querySelector(".reader-layout.is-focused") && !stored.focusSpeech) return;
       if (speechMode === "navigation") speakNavigationWord(word.term, stored.accent);
       else speakWord(word.term, stored.accent);
     }
-  }, [markViewed, selectedId, setDetailTab, stored.accent, wordById]);
+  }, [markViewed, selectedId, setDetailTab, stored.accent, stored.focusSpeech, wordById]);
 
   const moveWordSelection = useCallback((direction) => {
     if (page !== "words" || activeBook.words.length === 0) return;
@@ -159,10 +162,24 @@ export function useReader(initialCurrentUser) {
     });
   }, [setStored, wordById]);
 
-  const flag = key => accountUser?.cloudflare
+  const flag = key => accountUser?.transport
     ? [stored[key], () => setStored(current => ({ ...current, [key]: !current[key] }))]
     : null;
-  const memoryImage = useMemoryImage(detailWord || selectedWord, stored.meaningsHidden, flag("expandMemoryImages"));
+  useEffect(() => {
+    if (page !== "words" || !navigator.onLine || navigator.connection?.saveData || !stored.expandMemoryImages) return;
+    const next = activeBook.words[selectedWordIndex + 1];
+    const src = next && original(next)?.src;
+    if (!src) return;
+    const timer = window.setTimeout(() => {
+      const image = new Image();
+      image.fetchPriority = "low";
+      image.src = src;
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [activeBook.words, selectedWordIndex, stored.expandMemoryImages, page]);
+  const gallery = useGallery(accountUser);
+  const customArt = useCustomArt(gallery, detailWord || selectedWord);
+  const memoryImage = useMemoryImage(detailWord || selectedWord, stored.meaningsHidden, flag("expandMemoryImages"), customArt);
   const { shortcutKeys, changeShortcut, resetShortcuts, toggleMeanings, playExampleAtIndex } = useReaderShortcuts({
     stored, setStored, setDetailTab, selectedWord, page, moveWordSelection, toggleFavorite, toggleMemoryImage: memoryImage.toggle, switchBook,
   });
@@ -260,7 +277,7 @@ export function useReader(initialCurrentUser) {
 
   return {
     page, setPage, setDetailId, setReviewScope, reviewScope, search, setSearch, pendingScrollId, clearPendingScroll,
-    cloudReady, hintPreference: flag("hideShortcutHints"), local, stored, setStored, installation, accountUser, syncStatus, syncMessage, flushCloudState, statsRevision, flushStudyEvents,
+    gallery, cloudReady, hintPreference: flag("hideShortcutHints"), local, stored, setStored, installation, accountUser, syncStatus, syncMessage, flushCloudState, statsRevision, flushStudyEvents,
     wordBooks, wordById, activeBook, selectedWord, detailWord, listIndexes, selectedWordIndex, favoriteSet, detailTab, setDetailTab,
     quickBook, nextBook, setQuickBook, switchBook,
     memoryImage, shortcutKeys, changeShortcut, resetShortcuts, changeSentenceRate, changeBook, importBook, exportData, importData, recordAttempt,

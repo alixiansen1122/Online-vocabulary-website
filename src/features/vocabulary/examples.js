@@ -31,7 +31,8 @@ export function loadCorpusExamples(term, signal) {
   if (cached && cached.expires > Date.now()) return Promise.resolve(cached.examples);
   exampleLookupCache.delete(key);
 
-  return fetch(`/api/examples?word=${encodeURIComponent(term)}`, { signal })
+  const endpoint = import.meta.env?.VITE_EXAMPLES_URL || "/api/examples";
+  return fetch(`${endpoint}?word=${encodeURIComponent(term)}`, { signal })
     .then(async (response) => {
       if (!response.ok) throw new Error("例句查询失败");
       const payload = await response.json();

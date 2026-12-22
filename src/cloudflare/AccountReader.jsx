@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, BookOpen } from "lucide-react";
+import { Usage } from "./Usage.jsx";
 import App from "../App.tsx";
 import { ReaderMark } from "../shared/ReaderMark.jsx";
 
@@ -139,6 +140,6 @@ export function AccountReader() {
   if (!user) return <Entry siteKey={session.siteKey} message={session.message}
     enter={next => { setUser(next); channel.current?.postMessage("login"); }}
     guest={() => setUser({ userId: "portable", localOnly: true, displayName: "本机用户", email: "" })} />;
-  const identity = user.localOnly ? { ...user, showLogin: () => setUser(null) } : { ...user, cloudflare: true, signOut, transport };
+  const identity = user.localOnly ? { ...user, showLogin: () => setUser(null) } : { ...user, cloudflare: true, Usage, signOut, transport };
   return <App key={user.userId} currentUser={identity} signOutPath="#logout" />;
 }

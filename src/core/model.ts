@@ -19,6 +19,15 @@ export interface Settings {
   showWordPosition: boolean;
   meaningsHidden: boolean;
   spellingSeparated: boolean;
+  autoAdvance: boolean;
+  termScale: number;
+  meaningScale: number;
+  exampleScale: number;
+  spellingScale: number;
+  artScale: number;
+  plainTerm: boolean;
+  focusSpeech: boolean;
+  focusReveal: boolean;
   backgroundColor: string;
   savedColors: string[];
   quickTheme: boolean;

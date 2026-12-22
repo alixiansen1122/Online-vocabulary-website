@@ -340,7 +340,7 @@ export class LearningDB extends Dexie {
       if (through) await this.syncQueue.where("seq").belowOrEqual(through).delete();
       const pending = await this.syncQueue.orderBy("seq").toArray();
       const state = replay(remote.state ? structuredClone(remote.state) : blankState(), compactNotes(pending), structuredClone(remote.meta));
-      if (!this.owner.startsWith("cf:")) state.meaningsHidden = local.meaningsHidden;
+      if (!(/^(cf|cloudbase):/.test(this.owner))) state.meaningsHidden = local.meaningsHidden;
       if (header.version !== remote.version) header.revision = (header.revision ?? 0) + 1;
       header.version = remote.version;
       header.seedThrough = 0;

@@ -4,6 +4,7 @@ import { normalizeFamilyWords } from "../wordFamilies.js";
 import { normalizeNotes } from "../notes.js";
 import { normalizeImageries } from "../imagery.js";
 import { DEFAULT_BACKGROUND_COLOR, DEFAULT_SENTENCE_RATE, DEFAULT_SHORTCUT_KEYS, VOICE_OPTIONS, isRecord, normalizeShortcutKeys, normalizeSavedColors, normalizeBackgroundColor, normalizeSentenceRate } from "../core/readerSettings.js";
+const scale = value => Number.isFinite(value) ? Math.max(80, Math.min(140, Math.round(value))) : 100;
 const MAIN_BOOK_ID = "main";
 
 export const STORAGE_KEY = "offline_vocab_reader_v1";
@@ -25,6 +26,8 @@ export function defaultState() {
     showWordPosition: true,
     meaningsHidden: true,
     spellingSeparated: true,
+    autoAdvance: false, plainTerm: false, focusSpeech: true, focusReveal: false,
+    termScale: 100, meaningScale: 100, exampleScale: 100, spellingScale: 100, artScale: 100,
     backgroundColor: DEFAULT_BACKGROUND_COLOR,
     savedColors: [],
     quickTheme: false, expandMemoryImages: true, hideShortcutHints: false,
@@ -55,6 +58,12 @@ export function normalizeBackupState(value) {
     meaningsHidden: true,
     showWordPosition: value.showWordPosition !== false,
     spellingSeparated: value.spellingSeparated !== false,
+    autoAdvance: value.autoAdvance === true, plainTerm: value.plainTerm === true, focusSpeech: value.focusSpeech !== false, focusReveal: value.focusReveal === true,
+    termScale: scale(value.termScale),
+    meaningScale: scale(value.meaningScale),
+    exampleScale: scale(value.exampleScale),
+    spellingScale: scale(value.spellingScale),
+    artScale: scale(value.artScale),
     backgroundColor: normalizeBackgroundColor(value.backgroundColor),
     savedColors: normalizeSavedColors(value.savedColors),
     quickTheme: value.quickTheme === true,
@@ -105,7 +114,7 @@ export function validateBackup(parsed, fallback = {}) {
   if (!isRecord(parsed.data) || !fields.some(key => Object.hasOwn(parsed.data, key))) throw new Error("备份数据不完整");
   if (parsed.version === 2) {
     // Existing v2 backups predate the optional per-book reading positions.
-    if (fields.some(key => !["bookNavigation", "savedColors", "quickTheme", "expandMemoryImages", "hideShortcutHints"].includes(key) && !Object.hasOwn(parsed.data, key))) throw new Error("备份缺少学习数据");
+    if (fields.some(key => !["autoAdvance", "termScale", "meaningScale", "exampleScale", "spellingScale", "artScale", "plainTerm", "focusSpeech", "focusReveal", "bookNavigation", "savedColors", "quickTheme", "expandMemoryImages", "hideShortcutHints"].includes(key) && !Object.hasOwn(parsed.data, key))) throw new Error("备份缺少学习数据");
     const events = parsed.studyEvents;
     if (!Array.isArray(events) || events.some(e => !eventSchema.safeParse(e).success) ||
         new Set(events.map(e => e.id)).size !== events.length) throw new Error("学习事件不完整或重复");

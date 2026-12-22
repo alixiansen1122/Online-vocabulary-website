@@ -6,6 +6,7 @@ import { mergeSpellingRecords } from "../spellingRecords.js";
 
 export const rows = ["favorites", "viewed", "notes", "noteConflicts", "imageries", "spellingRecords", "familyWords", "customBooks"] as const;
 export const preferences = ["showWordPosition", "meaningsHidden", "spellingSeparated", "backgroundColor", "accent",
+  "autoAdvance", "termScale", "meaningScale", "exampleScale", "spellingScale", "artScale", "plainTerm", "focusSpeech", "focusReveal",
   "savedColors", "quickTheme", "expandMemoryImages", "hideShortcutHints",
   "sentenceRate", "activeBookId", "bookNavigation", "searchHistory", "shortcutKeys"] as const satisfies readonly (keyof Settings)[];
 export type Row = typeof rows[number];

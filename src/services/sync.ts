@@ -29,7 +29,7 @@ async function fetchRemote(owner: string, request: Requester): Promise<Remote> {
   if (data.hasState !== (data.version > 0) || (data.hasState ? !data.state : data.state !== null)) {
     throw new Error("云端状态不完整，已保留本机数据");
   }
-  return { state: data.hasState ? checked(data.state, owner.startsWith("cf:")) : null, version: data.version, meta: data.meta };
+  return { state: data.hasState ? checked(data.state, (/^(cf|cloudbase):/.test(owner))) : null, version: data.version, meta: data.meta };
 }
 
 export async function syncState(

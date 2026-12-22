@@ -34,7 +34,9 @@ function refreshVoices() {
 }
 
 function voiceFor(accent) {
-  if (selectedVoices.has(accent)) return selectedVoices.get(accent);
+  const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+  const cacheKey = accent + (offline ? ":offline" : "");
+  if (selectedVoices.has(cacheKey)) return selectedVoices.get(cacheKey);
 
   const language = accent === "uk" ? "en-GB" : "en-US";
   const sameLanguage = (voice) => voice.lang.toLowerCase() === language.toLowerCase();
@@ -42,12 +44,13 @@ function voiceFor(accent) {
 
   const voice = (
     cachedVoices.find((voice) => sameLanguage(voice) && voice.localService) ||
+    (offline && cachedVoices.find(voice => sameFamily(voice) && voice.localService)) ||
     cachedVoices.find(sameLanguage) ||
     cachedVoices.find((voice) => sameFamily(voice) && voice.localService) ||
     cachedVoices.find(sameFamily) ||
     null
   );
-  selectedVoices.set(accent, voice);
+  selectedVoices.set(cacheKey, voice);
   return voice;
 }
 

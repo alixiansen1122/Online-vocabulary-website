@@ -2,7 +2,7 @@ import { ReaderMark } from "../../shared/ReaderMark.jsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowLeftRight, Star, Settings, BookOpen, CalendarDays, Eye, EyeOff, Palette, Search } from "lucide-react";
+import { RotateCcw, ArrowLeftRight, Star, Settings, BookOpen, CalendarDays, Eye, EyeOff, Palette, Search } from "lucide-react";
 import { BackgroundPalette } from "./BackgroundPalette.jsx";
 import { VOICE_OPTIONS } from "../../core/readerSettings.js";
 import { IconButton } from "../../shared/IconButton.jsx";
@@ -29,7 +29,7 @@ export function WordListPage({
   backgroundColor, savedColors, onRemoveColor,
   onBackgroundColorChange,
   onOpenSearch,
-  onOpenStats,
+  onOpenStats, onReview, syncMessage, syncStatus, onRetry,
   onOpenDashboard,
   pendingScrollId,
   onPendingScrollHandled,
@@ -100,6 +100,10 @@ export function WordListPage({
           </button>
           <h1 className="min-w-0 truncate" title={book.title}>{book.title}</h1>
           <span>{book.total.toLocaleString()} 词</span>
+          <button type="button" className="reader-sync" data-status={syncStatus} aria-label={syncMessage} title={syncMessage}
+            onClick={syncStatus === "error" || syncStatus === "offline" ? onRetry : onOpenDashboard}>
+            {syncStatus === "error" || syncStatus === "offline" ? "重试" : syncStatus === "saved" ? (syncMessage?.includes("本机") ? "本机" : "已同步") : "同步中"}
+          </button>
           <button type="button" className="grid shrink-0 place-items-center lg:hidden" aria-label={`切换到${nextBook.title}`} title={`切换到「${nextBook.title}」`} onClick={onSwitchBook}>
             <ArrowLeftRight size={18} />
           </button>
@@ -267,13 +271,15 @@ export function WordListPage({
       </section>
 
       <nav className="reader-bottom-nav z-30 shrink-0 border-t border-slate-100">
-        <div className="mx-auto grid h-14 max-w-3xl grid-cols-3 sm:h-16">
+        <div className="mx-auto grid h-14 max-w-3xl grid-cols-4 sm:h-16">
           <button type="button" onClick={() => rowVirtualizer.scrollToIndex(listIndexes.byWordId.get(selectedId) ?? 0, { align: "center" })} className="flex flex-col items-center justify-center gap-1 text-orange-600">
             <BookOpen className="h-5 w-5 sm:h-6 sm:w-6" />
             <span className="text-xs font-semibold">词汇</span>
           </button>
           <button
             type="button"
+            onClick={onReview} className="flex items-center justify-center text-xs font-semibold" aria-label="今日复习"><RotateCcw />复习</button>
+          <button type="button"
             onClick={onOpenStats}
             className="flex flex-col items-center justify-center gap-1 text-slate-500"
           >

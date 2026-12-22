@@ -62,7 +62,7 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
       if (!started) {
         const local = await writer.start();
         if (closed) return;
-        hydrate(owner.startsWith("cf:") ? local : { ...local, meaningsHidden: true });
+        hydrate((/^(cf|cloudbase):/.test(owner)) ? local : { ...local, meaningsHidden: true });
         started = true;
         if (localOnly) pull = false;
       }

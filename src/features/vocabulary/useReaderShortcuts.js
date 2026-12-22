@@ -91,6 +91,12 @@ export function useReaderShortcuts({ stored, setStored, setDetailTab, selectedWo
       if (actionId === "switchBook" && isSpellingInput) return;
       if (!actionId || (actionId === "memoryImage" && (!toggleMemoryImage || isSpellingInput))) return;
 
+      if (actionId === "hint" || actionId === "focus") {
+        if (isSpellingInput || event.repeat) return;
+        const button = Array.from(document.querySelectorAll("[data-reader-action=" + actionId + "]")).find(el => el.getClientRects().length);
+        if (!button) return;
+        button.click();
+      }
       event.preventDefault();
       event.stopImmediatePropagation();
       if (actionId === "previous") moveWordSelection(-1);
