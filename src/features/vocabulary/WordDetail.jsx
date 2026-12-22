@@ -98,6 +98,7 @@ export function DetailPane({
           <Star size={19} className={favorite ? "reader-favorite field-star" : ""} />
         </IconButton>
       </header>
+      {position && <progress className="chapter-meter" value={position.wordNumber} max={position.chapterTotal} aria-label="本章位置" />}
 
       <div className="reader-detail-header">
         <div className="field-entry">
@@ -123,11 +124,14 @@ export function DetailPane({
             <button type="button" className="field-reveal" onClick={onToggleMeanings}>查看释义</button>
           ) : (
             <button type="button" className="field-meaning" data-long={word.meaning?.length > 3 || word.term.length > 10 || undefined} title="点击隐藏释义" onClick={onToggleMeanings}>
-              <em>{word.pos}</em> {word.meaning}
+              {String(word.meaning || "").split(/\n+/).map((line,i) => {
+                const match=line.match(/^((?:adj|adv|aux|conj|det|int|n|num|phr|pl|prep|pron|v|vi|vt)\.)\s*(.*)$/i);
+                return <span key={i} className="block"><em>{match?.[1] || (!i && word.pos)}</em> {match?.[2] ?? line}</span>;
+              })}
             </button>
           )}
         </div>
-        {!meaningsHidden && <MemoryImageCard key={word.id} word={word} image={memoryImage} />}
+        {!meaningsHidden && <MemoryImageCard tools={readerTools} key={word.id} word={word} image={memoryImage} />}
       </div>
       {!meaningsHidden && (
         <Imagery key={word.id} word={word} imageries={imageries} onSave={(value) => onChangeImagery?.(word.id, value)} />
@@ -174,7 +178,7 @@ export function DetailPane({
             <button type="button" onClick={() => onTabChange(EXAMPLE_TAB)}>查看例句</button>
           </div>
         ) : (
-          <DetailContent tab={activeTab} word={word} accent={accent} note={note} onPlayExample={onPlayExample} onChangeNote={onChangeNote} favorites={favorites} onFamilyFavorite={onFamilyFavorite} />
+          <DetailContent learning={readerTools.learning} tab={activeTab} word={word} accent={accent} note={note} onPlayExample={onPlayExample} onChangeNote={onChangeNote} favorites={favorites} onFamilyFavorite={onFamilyFavorite} />
         )}
       </div>
     </div>

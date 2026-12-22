@@ -1,3 +1,5 @@
+import { levelOf, levels } from "../studio/learning.js";
+import { Sprout, ListChecks } from "lucide-react";
 import { ReaderMark } from "../../shared/ReaderMark.jsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -11,7 +13,7 @@ import { WordRow } from "./WordRow.jsx";
 
 export function WordListPage({
   book,
-  listIndexes,
+  listIndexes, stored, onStudio,
   onOpenFavorites,
   nextBook,
   onSwitchBook,
@@ -35,6 +37,7 @@ export function WordListPage({
   onPendingScrollHandled,
 }) {
   const favoriteSet = useMemo(() => new Set(favorites), [favorites]);
+  const MobileAction={stats:CalendarDays,home:Sprout,reading:BookOpen,quiz:ListChecks}[stored.mobileAction] || CalendarDays;
   const chapters = book.chapters;
   const [chapterPickerOpen, setChapterPickerOpen] = useState(false);
   const [colorPickerOpen, setColorPickerOpen] = useState(false);
@@ -100,6 +103,7 @@ export function WordListPage({
           </button>
           <h1 className="min-w-0 truncate" title={book.title}>{book.title}</h1>
           <span>{book.total.toLocaleString()} 词</span>
+          <button type="button" title="学习中心" aria-label="学习中心" className="shrink-0 p-1" onClick={() => onStudio()}><Sprout size={19}/></button>
           <button type="button" className="reader-sync" data-status={syncStatus} aria-label={syncMessage} title={syncMessage}
             onClick={syncStatus === "error" || syncStatus === "offline" ? onRetry : onOpenDashboard}>
             {syncStatus === "error" || syncStatus === "offline" ? "重试" : syncStatus === "saved" ? (syncMessage?.includes("本机") ? "本机" : "已同步") : "同步中"}
@@ -244,7 +248,7 @@ export function WordListPage({
                       {chapterLabel(item.chapter, item.chapterIndex)}
                     </div>
                   ) : (
-                    <WordRow
+                    <WordRow level={levels[levelOf(stored,item.word.id)]}
                       word={item.word}
                       selected={selectedId === item.word.id}
                       favorite={favoriteSet.has(item.word.id)}
@@ -280,11 +284,11 @@ export function WordListPage({
             type="button"
             onClick={onReview} className="flex items-center justify-center text-xs font-semibold" aria-label="今日复习"><RotateCcw />复习</button>
           <button type="button"
-            onClick={onOpenStats}
+            onClick={stored.mobileAction === "stats" ? onOpenStats : () => onStudio(stored.mobileAction)}
             className="flex flex-col items-center justify-center gap-1 text-slate-500"
           >
-            <CalendarDays className="h-5 w-5 sm:h-6 sm:w-6" />
-            <span className="text-xs font-semibold">统计</span>
+            <MobileAction className="h-5 w-5 sm:h-6 sm:w-6" />
+            <span className="text-xs font-semibold">{{stats:"统计",home:"学习",reading:"阅读",quiz:"测验"}[stored.mobileAction]}</span>
           </button>
           <button
             type="button"

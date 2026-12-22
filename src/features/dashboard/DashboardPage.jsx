@@ -10,7 +10,7 @@ import { IconButton } from "../../shared/IconButton.jsx";
 import { MAIN_BOOK_ID, FAVORITES_BOOK_ID, chapterLabel } from "../../core/vocabulary.js";
 
 export function DashboardPage({
-  preferences, onPreference,
+  preferences, onPreference, onStudio,
   local,
   installation,
   favorites,
@@ -99,6 +99,15 @@ export function DashboardPage({
       </header>
 
       <section className="mx-auto max-w-3xl px-4 sm:px-5">
+        <div className="studio-row settings-find"><input type="search" placeholder="搜索设置，如快捷键、字号" aria-label="搜索设置" onChange={event => {
+          const query=event.target.value.trim().toLowerCase();
+          for (const part of event.target.closest("section").querySelectorAll("details")) {
+            if (query && !part.hasAttribute("data-before")) part.dataset.before=String(part.open);
+            part.hidden=!!query && !part.textContent.toLowerCase().includes(query);
+            if(query) part.open=!part.hidden;
+            else if(part.hasAttribute("data-before")) {part.open=part.dataset.before==="true"; delete part.dataset.before;}
+          }
+        }} /><button type="button" onClick={() => onStudio()}>学习中心</button></div>
         <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-2xl font-bold leading-tight sm:text-3xl">正在学习</h2>
           <div className="flex items-center gap-2">
@@ -311,6 +320,8 @@ export function DashboardPage({
         </details>
         <details className="mb-4 rounded-lg border border-slate-100 bg-white shadow-sm">
           <summary className="cursor-pointer px-4 py-3.5 text-base font-bold sm:px-5">学习设置</summary>
+          <ReadingSwitch label="打开时先显示学习中心" checked={preferences.startHome} onChange={value=>onPreference("startHome",value)} />
+          <label className="studio-row px-4 py-2">手机底栏快捷入口<select value={preferences.mobileAction} onChange={e=>onPreference("mobileAction",e.target.value)}><option value="stats">统计</option><option value="home">学习中心</option><option value="reading">阅读</option><option value="quiz">测验</option></select></label>
           <ReadingSwitch label="拼对后自动切到下一个词" checked={preferences.autoAdvance} onChange={value => onPreference("autoAdvance", value)} />
           <p className="px-4 pb-3 text-sm text-slate-500">适用于词汇页和拼写复习。答对后等待 0.9 秒，答错停留。</p>
           <ReadingSwitch label="专注时 3 秒后自动显示释义" checked={preferences.focusReveal} onChange={value => onPreference("focusReveal", value)} />

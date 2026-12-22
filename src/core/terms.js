@@ -1,7 +1,7 @@
 import Hypher from "hypher";
 import hyphenationPatterns from "hyphenation.en-us";
-import syllableExceptions from "../data/syllable-exceptions.json";
-import morphemes from "../data/morphemes.json";
+import syllableExceptions from "../data/syllable-exceptions.json" with { type:"json" };
+import morphemes from "../data/morphemes.json" with { type:"json" };
 
 const VOWELS = new Set(["a", "e", "i", "o", "u"]);
 const hyphenator = new Hypher(hyphenationPatterns);

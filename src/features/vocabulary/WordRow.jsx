@@ -5,7 +5,7 @@ import { IconButton } from "../../shared/IconButton.jsx";
 import { phoneticFor } from "../../core/vocabulary.js";
 import { WordSplits } from "./Term.jsx";
 
-function WordRowBase({ word, selected, favorite, meaningsHidden, accent, wordPosition, showWordPosition, onToggleWordPosition, onToggleMeanings, onSelect, onToggleFavorite, onOpenDetail }) {
+function WordRowBase({ level, word, selected, favorite, meaningsHidden, accent, wordPosition, showWordPosition, onToggleWordPosition, onToggleMeanings, onSelect, onToggleFavorite, onOpenDetail }) {
   const [menu, setMenu] = useState(false);
   const [message, setMessage] = useState("");
   const row = useRef(null);
@@ -65,7 +65,7 @@ function WordRowBase({ word, selected, favorite, meaningsHidden, accent, wordPos
       <div className="reader-word-content">
         <div className="field-row-title">
           {showWordPosition && wordPosition && <small>{String(wordPosition.wordNumber).padStart(2, "0")}</small>}
-          <span className="reader-term">{word.term}</span>
+          <span className="reader-term"><i className="study-dot" data-level={level} title={level} />{word.term}</span>
           {!selected && favorite && <Star size={16} className="field-star" aria-label="已收藏" />}
           {selected && (
             <div className="reader-word-actions" onClick={event => event.stopPropagation()}>
@@ -118,6 +118,7 @@ function WordRowBase({ word, selected, favorite, meaningsHidden, accent, wordPos
 export const WordRow = memo(
   WordRowBase,
   (previous, next) =>
+    previous.level === next.level &&
     previous.word === next.word &&
     previous.selected === next.selected &&
     previous.favorite === next.favorite &&

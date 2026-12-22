@@ -30,12 +30,14 @@ export function useReader(initialCurrentUser) {
   const selectedId = selectedWord?.id;
   const resumed = useRef(false);
   useEffect(() => {
-    if (!cloudReady || !accountUser?.transport || resumed.current) return;
+    if (!cloudReady || resumed.current) return;
     resumed.current = true;
+    if (stored.startHome) { setPage("studio"); return; }
+    if (!accountUser?.transport) return;
     if (!selectedId || stored.bookNavigation.positions[activeBook.id] !== selectedId) return;
     setPendingScrollId(selectedId);
     if (!window.matchMedia("(min-width: 1024px)").matches) setDetailId(selectedId);
-  }, [cloudReady, accountUser, activeBook.id, selectedId, stored.bookNavigation, setDetailId, setPendingScrollId]);
+  }, [cloudReady, accountUser, stored.startHome, setPage, activeBook.id, selectedId, stored.bookNavigation, setDetailId, setPendingScrollId]);
 
   const { target: quickBook, next: nextBook } = switchDestination(wordBooks, activeBook.id, stored.bookNavigation);
   const setQuickBook = useCallback(targetId => {

@@ -19,6 +19,10 @@ export interface Settings {
   showWordPosition: boolean;
   meaningsHidden: boolean;
   spellingSeparated: boolean;
+  dailyNew: number;
+  dailyReview: number;
+  startHome: boolean;
+  mobileAction: string;
   autoAdvance: boolean;
   termScale: number;
   meaningScale: number;
@@ -42,6 +46,7 @@ export interface Settings {
 }
 export interface ReaderState extends Settings {
   favorites: string[];
+  cards: Record<string, Record<string, number>>;
   viewed: Record<string, number>;
   spellingRecords: Record<string, ReviewRecord>;
   notes: Record<string, Note>;

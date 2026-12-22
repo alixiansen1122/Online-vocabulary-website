@@ -4,9 +4,9 @@ import type { ReaderState, Settings, Note, Word, Book, Imagery } from "./model.t
 import { recordSpellingAttempt, type ReviewRecord } from "./reviewScheduler.ts";
 import { mergeSpellingRecords } from "../spellingRecords.js";
 
-export const rows = ["favorites", "viewed", "notes", "noteConflicts", "imageries", "spellingRecords", "familyWords", "customBooks"] as const;
+export const rows = ["favorites", "cards", "viewed", "notes", "noteConflicts", "imageries", "spellingRecords", "familyWords", "customBooks"] as const;
 export const preferences = ["showWordPosition", "meaningsHidden", "spellingSeparated", "backgroundColor", "accent",
-  "autoAdvance", "termScale", "meaningScale", "exampleScale", "spellingScale", "artScale", "plainTerm", "focusSpeech", "focusReveal",
+  "dailyNew", "dailyReview", "startHome", "mobileAction", "autoAdvance", "termScale", "meaningScale", "exampleScale", "spellingScale", "artScale", "plainTerm", "focusSpeech", "focusReveal",
   "savedColors", "quickTheme", "expandMemoryImages", "hideShortcutHints",
   "sentenceRate", "activeBookId", "bookNavigation", "searchHistory", "shortcutKeys"] as const satisfies readonly (keyof Settings)[];
 export type Row = typeof rows[number];
@@ -160,6 +160,9 @@ export function replay(state: ReaderState, changes: Change[], meta: SyncMeta = e
       state.spellingRecords[key] = record[key];
     } else if (value === null) {
       delete state[section][key];
+    } else if (section === "cards") {
+      const card = value as ReaderState["cards"][string];
+      if (!state.cards[key] || card.last_review >= state.cards[key].last_review) state.cards[key] = card;
     } else if (section === "viewed") {
       state.viewed[key] = Math.max(state.viewed[key] || 0, Number(value));
     } else if (section === "imageries") {

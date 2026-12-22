@@ -21,7 +21,7 @@ const mock = new Miniflare({
 });
 const origin = (await mock.ready).origin;
 const db = await mock.getD1Database("DB");
-for (const sql of ["0001_reader","0002_memory_art"].flatMap(file => readFileSync("cloudflare/migrations/"+file+".sql", "utf8").split(";"))) {
+for (const sql of ["0001_reader","0002_memory_art","0003_studio"].flatMap(file => readFileSync("cloudflare/migrations/"+file+".sql", "utf8").split(";"))) {
   if (sql.trim()) await db.prepare(sql).run();
 }
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
@@ -132,8 +132,22 @@ try {
   const archived = await db.prepare("SELECT * FROM history WHERE user_id=?").bind(cloud.owner).first();
   assert.ok(archived.object_key && !archived.events);
   await db.prepare("UPDATE accounts SET admin=1 WHERE user_id=?").bind(cloud.owner).run();
+  await db.prepare("INSERT INTO studio_operators VALUES (?)").bind(cloud.owner).run();
   const d = await open("reader",false);
   await d.locator('aside h2 [aria-label="oxygen"]').waitFor();
+  await button(d,"学习中心").click();
+  await button(d,"备份").click();
+  await button(d,"查询历史版本").click();
+  await button(d,"合并此版").waitFor();
+  await button(d,"运营管理").click();
+  await d.getByText("本站概况",{exact:true}).waitFor();
+  await d.getByPlaceholder("标题").fill("studio fixture");
+  await d.getByPlaceholder("正文").fill("notice content");
+  d.once("dialog",dlg=>dlg.accept());
+  await button(d,"确认发布").click();
+  await d.getByText("已发布",{exact:true}).waitFor();
+  await button(d,"返回词汇").click();
+  console.log("PASS signed studio admin and publication");
   await button(d,"设置").click();
   await d.getByText("管理员 · 存储与活跃度").waitFor();
   await d.getByText("记忆图管理与离线学习",{exact:true}).click();
@@ -147,6 +161,11 @@ try {
     }:imagePath);
     await page.locator('[aria-label="匹配单词 1"]').waitFor();
     assert.equal(await page.locator('[aria-label="匹配单词 1"]').inputValue(),"hydrosphere");
+    if(action==="确认公共发布"){
+      await button(page,"OCR 核对英文与释义").click();
+      await page.getByText(/文字识别完成/).waitFor({timeout:30000});
+      console.log("PASS OCR in local worker");
+    }
     page.once("dialog",dialog=>dialog.accept());
     await button(page,action).click();
     await page.getByText("图片已同步",{exact:true}).waitFor();

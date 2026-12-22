@@ -1,3 +1,7 @@
+import { Image } from "@tiptap/extension-image";
+import { Markdown } from "@tiptap/markdown";
+import { sanitizeNoteDocument } from "./notes.js";
+import { noteThumbnail } from "./features/studio/thumbnail.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -86,6 +90,8 @@ export default function RichNoteEditor({ value, onChange, word }) {
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
+      Markdown,
+      Image.extend({ parseHTML() { return []; } }).configure({ allowBase64: true }),
       StarterKit.configure({
         heading: { levels: [2, 3] },
         link: { openOnClick: false, autolink: true, defaultProtocol: "https" },
@@ -162,6 +168,20 @@ export default function RichNoteEditor({ value, onChange, word }) {
       <div className={`overflow-hidden border border-slate-200 bg-white shadow-sm ${fullscreen ? "flex min-h-0 flex-1 flex-col rounded-2xl" : "rounded-xl"}`}>
         <div className="flex items-center gap-1 border-b border-slate-200 bg-slate-50 px-2 py-2">
           <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <label className="cursor-pointer shrink-0 text-sm">图片 / MD<input className="sr-only" type="file" accept=".md,.markdown,.png,.webp,.jpg,.jpeg" disabled={!editor} onChange={async e=>{
+              const file=e.target.files[0];e.target.value=""; if(!file)return;
+              try {
+                if(/\.md|\.markdown$/i.test(file.name)) {
+                  const source=await file.text();
+                  if(source.length+characterCount>49000) throw Error("笔记过长，请分段导入");
+                  const parsed=sanitizeNoteDocument(editor.markdown.parse(source));
+                  if(!editor.isDestroyed)editor.chain().focus().insertContent(parsed.content).run();
+                } else {
+                  const src=await noteThumbnail(file);
+                  if(!editor.isDestroyed)editor.chain().focus().setImage({src}).run();
+                }
+              } catch(error) { window.alert(error.message); }
+            }}/></label>
             <ToolButton label="粗体" active={editor?.isActive("bold")} disabled={!editor} onClick={() => editor?.chain().focus().toggleBold().run()}><Bold className="h-4 w-4" /></ToolButton>
             <ToolButton label="斜体" active={editor?.isActive("italic")} disabled={!editor} onClick={() => editor?.chain().focus().toggleItalic().run()}><Italic className="h-4 w-4" /></ToolButton>
             <ToolButton label="下划线" active={editor?.isActive("underline")} disabled={!editor} onClick={() => editor?.chain().focus().toggleUnderline().run()}><Underline className="h-4 w-4" /></ToolButton>

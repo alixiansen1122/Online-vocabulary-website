@@ -87,7 +87,7 @@ export async function writeState({ db, bucket, user }, payload) {
     } else {
       // Older clients still send a full snapshot. Only accept it at the exact version they read.
       if (!payload.state || !Array.isArray(payload.state.favorites)) throw new Error("学习数据不完整");
-      state = checkedState({ ...payload.state, noteConflicts: previous.noteConflicts }, { resume: true });
+      state = checkedState({ ...previous, ...payload.state, noteConflicts: previous.noteConflicts }, { resume: true });
       if (payload.syncBooks === true) {
         if (!Array.isArray(payload.customBooks)) throw new Error("词书不完整");
         for (const book of books) updates.set(book.id, null);

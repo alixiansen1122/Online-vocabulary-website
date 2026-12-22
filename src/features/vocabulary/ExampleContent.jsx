@@ -1,3 +1,4 @@
+import { InteractiveText } from "../studio/InteractiveText.jsx";
 import { MAX_EXAMPLES, MIN_EXAMPLES, mergeBilingualExamples } from "../../examples.js";
 import { useEffect, useMemo, useState } from "react";
 import { Volume2 } from "lucide-react";
@@ -22,7 +23,7 @@ export function HighlightedTerm({ text, term }) {
   );
 }
 
-export function ExampleContent({ word, onPlayExample }) {
+export function ExampleContent({ learning, word, onPlayExample }) {
   const [masked, setMasked] = useState(false);
   const [shown, setShown] = useState(new Set());
   const localExamples = useMemo(() => staticBilingualExamples(word), [word]);
@@ -89,7 +90,7 @@ export function ExampleContent({ word, onPlayExample }) {
       {examples.map((example, index) => (
         <div key={`${example.en}-${index}`} className="field-example">
           <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-          <p lang="en"><HighlightedTerm text={example.en} term={word.term} /></p>
+          <InteractiveText learning={learning} text={example.en} term={word.term} />
           <button
             type="button"
             aria-label={`朗读例句 ${index + 1}`}

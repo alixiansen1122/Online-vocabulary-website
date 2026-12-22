@@ -3,6 +3,10 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { DEFAULT_BACKGROUND_COLOR, NIGHT_BACKGROUND_COLOR, readerThemeStyle } from "./core/readerSettings.js";
+import { dictionary } from "./features/studio/learning.js";
+import { useMemo } from "react";
+import "./features/studio/studio.css";
+const Studio = lazy(() => import("./features/studio/Studio.jsx"));
 const SpellingReviewPage = lazy(() => import("./SpellingReviewPage.jsx"));
 import SpeechFeedback from "./SpeechFeedback.jsx";
 const StudyStatsPage = lazy(() => import("./StudyStatsPage.jsx"));
@@ -94,7 +98,12 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
     };
   }, [paper]);
 
+  const [area, setArea] = useState("home");
+  const onStudio = (area = "home") => { setDetailId(null); setArea(area); setPage("studio"); flushStudyEvents(); };
+  const lexicon = useMemo(() => dictionary(wordById.values()), [wordById]);
+  const learning = { stored, lexicon, toggleFavorite, open:openWordFromDashboard, onStudio };
   const readerTools = {
+    learning, setScale: (n: number) => preference("artScale", n), artScale: stored.artScale,
     focusMode: focusMode && page === "words", toggleFocus: page === "words" ? toggleFocus : undefined,
     autoNext: readyForNext ? advance : undefined,
     syncMessage, syncStatus, retry: flushCloudState,
@@ -104,6 +113,10 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   };
 
   if (cloud && !cloudReady) return <div className="account-loading">{syncMessage}</div>;
+
+  if (page === "studio") return <div className="reader-theme min-h-screen" data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
+    <Studio {...learning} area={area} setArea={setArea} setStored={setStored} wordById={wordById} selectedWord={selectedWord} book={activeBook} local={local} user={accountUser} gallery={gallery} back={() => setPage("words")} settings={() => setPage("dashboard")} />
+  </div>;
 
   if (page === "stats") {
     return <div className="reader-theme" data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}><StudyStatsPage localStats={local?.stats} viewed={stored.viewed} spellingRecords={stored.spellingRecords} wordById={wordById} onOpenWord={openWordFromDashboard} onBack={() => setPage("dashboard")} statsRevision={statsRevision} /></div>;
@@ -120,7 +133,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
         <div className="lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-slate-200">
           {page === "dashboard" ? (
             <GalleryContext.Provider value={gallery}>
-            <DashboardPage
+            <DashboardPage onStudio={onStudio}
               preferences={stored} onPreference={preference}
               local={local}
               installation={installation}
@@ -167,7 +180,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
               onClearHistory={clearSearchHistory}
             />
           ) : (
-            <WordListPage
+            <WordListPage onStudio={onStudio} stored={stored}
               onReview={() => { setDirectReview(true); setReviewScope("due"); setPage("spelling"); }}
               syncMessage={syncMessage} syncStatus={syncStatus} onRetry={flushCloudState}
               key={activeBook.id}
