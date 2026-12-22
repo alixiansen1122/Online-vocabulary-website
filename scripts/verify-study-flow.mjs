@@ -100,7 +100,13 @@ try {
     assert.ok(archive.file("art/2.webp"));
     assert.ok(!Object.keys(archive.files).some(name=>name.endsWith(".mp3")));
     assert.ok(html.includes("speechSynthesis.speak"));
-    console.log("PASS offline chapter HTML, 241 words, browser speech and WebP");
+    await page.getByLabel(/附带 Leda/).check();
+    const withVoice=page.waitForEvent("download",{timeout:60000});
+    await click("下载本章离线包");
+    const audioZip=await JSZip.loadAsync(await readFile(await (await withVoice).path()));
+    assert.equal(Object.keys(audioZip.files).filter(name=>name.endsWith(".mp3")).length,241);
+    assert.ok((await audioZip.file("index.html").async("string")).includes('data-audio="audio/1.mp3"'));
+    console.log("PASS offline chapter HTML, 241 words, browser and optional Leda MP3s");
   }
   await click("全书查重");
   await page.locator(".image-library [role=status]").getByText(/人工核对/).waitFor();

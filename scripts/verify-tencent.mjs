@@ -196,6 +196,10 @@ try {
   await devicePage.getByRole("button",{name:"已加入",exact:true}).waitFor();
   await clickLookup("设置");
   await p.getByText("学习设置",{exact:true}).click();
+  await p.locator(".voice-settings summary").click();
+  await p.getByLabel("美音来源").selectOption("leda");
+  await p.getByLabel("英音来源").selectOption("browser");
+  await p.locator(".voice-settings summary").click();
   await p.getByRole("switch",{name:"直接显示释义"}).click();
   await p.getByRole("switch",{name:"拼写分隔",exact:true}).click();
   await click(p, "返回词汇");
@@ -217,6 +221,8 @@ try {
   assert.equal(resumed.data.lookupWords["lookup:zzztestword"].meaning,"跨端核验");
   assert.equal(resumed.data.bookMarks[JSON.stringify([notebookId,"lookup:zzztestword"])],true);
   assert.equal(resumed.data.directMeanings,true);
+  assert.equal(resumed.data.usWordVoice,"leda");
+  assert.equal(resumed.data.ukWordVoice,"browser");
   assert.equal(resumed.data.spellingSeparated,false);
   assert.ok(resumed.studyEvents.length > onPhone.studyEvents.length);
   await phone.getByRole("link", { name: "退出" }).click();

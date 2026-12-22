@@ -1,4 +1,4 @@
-const CACHE = "ielts-offline-v4";
+const CACHE = "ielts-offline-v5";
 const ART = "reader-public-art-v1";
 const OFFLINE = "/offline.html";
 self.addEventListener("install", (event) => {

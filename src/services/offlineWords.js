@@ -18,7 +18,7 @@ export async function savedTerms() {
 
 export async function saveTerms(words) {
   const terms = [...new Set([...(await savedTerms()), ...publicTerms(words)])];
-  const shell = await caches.match("/offline.html", {cacheName:"ielts-offline-v4"});
+  const shell = await caches.match("/offline.html", {cacheName:"ielts-offline-v5"});
   if (!shell || !navigator.serviceWorker.controller) throw Error("离线页面尚未准备好，请联网刷新后重试。");
   await (await caches.open(CACHE)).put(KEY, Response.json(terms));
   return terms;

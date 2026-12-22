@@ -2,6 +2,7 @@ import { changeMark, saveLookup } from "../features/vocabulary/notebooks.js";
 import { useReaderUI } from "../stores/uiStore.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cancelSpeech, configurePronunciation, speakNavigationWord, speakWord } from "../offlineTts.js";
+import { readRecording, sourceKey } from "../services/leda.js";
 import { useAppInstall } from "../appInstall.js";
 import { normalizeFamilyWords, termKey } from "../wordFamilies.js";
 import { recordSpellingAttempt } from "../spellingRecords.js";
@@ -29,11 +30,23 @@ export function useReader(initialCurrentUser) {
 
   const { wordBooks, listFavorites, favoriteBook, activeBook, wordById, wordBookById, activeWordIndexById, selectedWord, detailWord, favoriteSet, listIndexes, selectedWordIndex } = useWordBooks(stored, detailId);
   const selectedId = selectedWord?.id;
-  const { wordRate, wordRepeat, accent } = stored;
+  const { wordRate, wordRepeat, accent, usWordVoice, ukWordVoice } = stored;
   useEffect(() => {
-    configurePronunciation({ wordRate, wordRepeat });
+    configurePronunciation({ wordRate, wordRepeat, usWordVoice, ukWordVoice });
     return cancelSpeech;
-  }, [wordRate, wordRepeat, accent]);
+  }, [wordRate, wordRepeat, accent, usWordVoice, ukWordVoice]);
+  const activeSource = stored[sourceKey(accent)];
+  useEffect(() => {
+    if (!cloudReady || page !== "words" || activeSource !== "leda" || selectedWordIndex == null) return;
+    if (navigator.onLine === false || navigator.connection?.saveData) return;
+    const timer = setTimeout(() => {
+      if (document.hidden) return;
+      for (const word of activeBook.words.slice(selectedWordIndex, selectedWordIndex + 2)) {
+        readRecording(word.term, accent).catch(() => {});
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [activeSource, accent, activeBook.words, selectedWordIndex, cloudReady, page]);
   const resumed = useRef(false);
   useEffect(() => {
     if (!cloudReady || resumed.current) return;

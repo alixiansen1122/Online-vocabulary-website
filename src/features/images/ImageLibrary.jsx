@@ -21,6 +21,7 @@ function Thumbnail({ row, base }) {
 }
 
 export default function ImageLibrary({ book, accent }) {
+  const [includeLeda, setIncludeLeda] = useState(false);
   const gallery=useContext(GalleryContext);
   const [chapter,select]=useState(0);
   const [query,setQuery]=useState("");
@@ -152,11 +153,12 @@ export default function ImageLibrary({ book, accent }) {
       </div>
       <p>当前范围有图 {selected.length-missing} · 缺图 {missing} · 匹配 {visible.length}</p>
       {section && <><div className="image-actions">
+        <label><input type="checkbox" checked={includeLeda} onChange={e=>setIncludeLeda(e.target.checked)}/> 附带 Leda {accent==="uk"?"英音":"美音"}录音</label>
         <button type="button" disabled={!selected.length||selected.length>350} onClick={()=>run(async()=>{
-          await downloadChapter(section.title||book.title,selected,gallery.load,n=>report("正在打包 "+n+" / "+selected.length),accent);
+          await downloadChapter(section.title||book.title,selected,gallery.load,n=>report("正在打包 "+n+" / "+selected.length),accent,includeLeda);
           report("下载已开始，解压后打开 index.html");
         })}>下载本章离线包</button>
-      </div><p>每章最多 350 词。含释义和当前配图。离线发音需要本机英语语音包。离线阅读不会写入学习进度。</p></>}
+      </div><p>每章最多 350 词。含释义和当前配图。未附带录音的词使用本机英语语音。离线阅读不会写入学习进度。</p></>}
       <ul>{visible.slice(0,limit).map(({word,term,row,base})=><li key={word.id}>
         <Thumbnail row={row} base={base}/><strong>{word.term}</strong>
         <small>{row?(row.shared?"公共":"个人"):base?"原图":""}</small>
