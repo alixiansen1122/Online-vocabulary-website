@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { speakWord } from "../../offlineTts.js";
+import { speakSentence } from "../../offlineTts.js";
 import { DEFAULT_SHORTCUT_KEYS, canonicalShortcutKey, normalizeShortcutKey, normalizeShortcutKeys } from "../../core/readerSettings.js";
 import { EXAMPLE_TAB, DETAIL_TABS } from "./tabs.js";
 import { examplesForPlayback } from "./examples.js";
@@ -43,7 +43,7 @@ export function useReaderShortcuts({ stored, setStored, setDetailTab, selectedWo
     const example = examples[safeIndex];
     if (!example?.en) return;
     examplePlaybackRef.current = { wordId: word.id, index: safeIndex, examples };
-    speakWord(example.en, stored.accent, { rate: stored.sentenceRate });
+    speakSentence(example.en, stored.accent, stored.sentenceRate);
   }, [stored.accent, stored.sentenceRate]);
 
   const playExampleShortcut = useCallback(async (direction) => {

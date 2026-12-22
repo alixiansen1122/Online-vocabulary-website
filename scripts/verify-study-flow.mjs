@@ -91,14 +91,17 @@ try {
   await click("雾蓝");
   await page.getByText("记忆图管理与离线学习",{exact:true}).click();
   if(!mobile){
-    const download=page.waitForEvent("download",{timeout:30000});
+    await page.getByLabel(/附带.*录音/).check();
+      const download=page.waitForEvent("download",{timeout:60000});
     await click("下载本章离线包");
     const archive=await JSZip.loadAsync(await readFile(await (await download).path()));
     const html=await archive.file("index.html").async("string");
     assert.equal((html.match(/<article>/g)||[]).length,241);
     assert.ok(html.includes("hydrosphere"));
     assert.ok(archive.file("art/2.webp"));
-    console.log("PASS offline chapter HTML, 241 words and WebP");
+    assert.equal(Object.keys(archive.files).filter(name=>name.endsWith(".mp3")).length,241);
+      assert.ok(html.includes('data-audio="audio/1.mp3"'));
+      console.log("PASS offline chapter HTML, 241 MP3s and WebP");
   }
   await click("全书查重");
   await page.locator(".image-library [role=status]").getByText(/人工核对/).waitFor();

@@ -1,3 +1,4 @@
+import { PronunciationSettings } from "./PronunciationSettings.jsx";
 import { NotebookSettings } from "./NotebookSettings.jsx";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -11,7 +12,7 @@ import { IconButton } from "../../shared/IconButton.jsx";
 import { MAIN_BOOK_ID, FAVORITES_BOOK_ID, chapterLabel } from "../../core/vocabulary.js";
 
 export function DashboardPage({
-  preferences, onPreference, onStudio, onCreateNotebook,
+  preferences, onPreference, onStudio, onCreateNotebook, selectedWord,
   local,
   installation,
   favorites,
@@ -326,7 +327,7 @@ export function DashboardPage({
           <ReadingSwitch label="拼对后自动切到下一个词" checked={preferences.autoAdvance} onChange={value => onPreference("autoAdvance", value)} />
           <p className="px-4 pb-3 text-sm text-slate-500">适用于词汇页和拼写复习。答对后等待 0.9 秒，答错停留。</p>
           <ReadingSwitch label="专注时 3 秒后自动显示释义" checked={preferences.focusReveal} onChange={value => onPreference("focusReveal", value)} />
-          <ReadingSwitch label="专注模式切词时自动发音" checked={preferences.focusSpeech} onChange={value => onPreference("focusSpeech", value)} />
+          <PronunciationSettings preferences={preferences} set={onPreference} book={activeBook} word={selectedWord} />
           <div className="border-t border-slate-100 p-4 sm:p-5">
             <div className="flex items-center gap-3">
               <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-600">

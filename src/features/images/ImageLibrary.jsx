@@ -20,7 +20,8 @@ function Thumbnail({ row, base }) {
   return src ? <img loading="lazy" alt="" src={src}/> : <small>{row?"读取中":"缺图"}</small>;
 }
 
-export default function ImageLibrary({ book }) {
+export default function ImageLibrary({ book, accent }) {
+  const [includeAudio, setIncludeAudio] = useState(false);
   const gallery=useContext(GalleryContext);
   const [chapter,select]=useState(0);
   const [query,setQuery]=useState("");
@@ -152,11 +153,12 @@ export default function ImageLibrary({ book }) {
       </div>
       <p>当前范围有图 {selected.length-missing} · 缺图 {missing} · 匹配 {visible.length}</p>
       {section && <><div className="image-actions">
+        <label><input type="checkbox" checked={includeAudio} onChange={e=>setIncludeAudio(e.target.checked)}/>附带{accent === "uk" ? "英音 Emma" : "美音 Heart"} 录音</label>
         <button type="button" disabled={!selected.length||selected.length>350} onClick={()=>run(async()=>{
-          await downloadChapter(section.title||book.title,selected,gallery.load,n=>report("正在打包 "+n+" / "+selected.length));
+          await downloadChapter(section.title||book.title,selected,gallery.load,n=>report("正在打包 "+n+" / "+selected.length),includeAudio ? accent : null);
           report("下载已开始，解压后打开 index.html");
         })}>下载本章离线包</button>
-      </div><p>每章最多 350 词。含释义和当前配图，发音需要本机英语语音包。离线阅读不会写入学习进度。</p></>}
+      </div><p>每章最多 350 词。含释义和当前配图。未附带录音或词库外的词使用系统语音。离线阅读不会写入学习进度。</p></>}
       <ul>{visible.slice(0,limit).map(({word,term,row,base})=><li key={word.id}>
         <Thumbnail row={row} base={base}/><strong>{word.term}</strong>
         <small>{row?(row.shared?"公共":"个人"):base?"原图":""}</small>

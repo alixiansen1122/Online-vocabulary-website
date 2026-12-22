@@ -1,7 +1,7 @@
 import { changeMark, saveLookup } from "../features/vocabulary/notebooks.js";
 import { useReaderUI } from "../stores/uiStore.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { speakNavigationWord, speakWord } from "../offlineTts.js";
+import { cancelSpeech, configurePronunciation, preloadWords, speakNavigationWord, speakWord } from "../offlineTts.js";
 import { useAppInstall } from "../appInstall.js";
 import { normalizeFamilyWords, termKey } from "../wordFamilies.js";
 import { recordSpellingAttempt } from "../spellingRecords.js";
@@ -29,6 +29,18 @@ export function useReader(initialCurrentUser) {
 
   const { wordBooks, listFavorites, favoriteBook, activeBook, wordById, wordBookById, activeWordIndexById, selectedWord, detailWord, favoriteSet, listIndexes, selectedWordIndex } = useWordBooks(stored, detailId);
   const selectedId = selectedWord?.id;
+  const { wordRate, wordRepeat, wordAudioSource, wordCache, wordPreload, accent } = stored;
+  useEffect(() => {
+    configurePronunciation({ wordRate, wordRepeat, wordAudioSource, wordCache });
+    return cancelSpeech;
+  }, [wordRate, wordRepeat, wordAudioSource, wordCache, accent]);
+  useEffect(() => {
+    if (!cloudReady || page !== "words" || !wordPreload || wordAudioSource !== "kokoro" || selectedWordIndex == null) return;
+    const timer = setTimeout(() => {
+      if (!document.hidden) preloadWords(activeBook.words.slice(selectedWordIndex, selectedWordIndex + 2), accent, wordCache);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [cloudReady, page, activeBook.words, selectedWordIndex, accent, wordPreload, wordAudioSource, wordCache]);
   const resumed = useRef(false);
   useEffect(() => {
     if (!cloudReady || resumed.current) return;
@@ -48,6 +60,7 @@ export function useReader(initialCurrentUser) {
   const changeBook = useCallback((id) => {
     if (id === activeBook.id || !wordBooks.some(book => book.id === id)) return;
     if (document.querySelector("[data-imagery-editor]") && !window.confirm("联想内容尚未保存，确定放弃修改并切换词书？")) return;
+    cancelSpeech();
     setStored(current => leaveBook(current, activeBook.id, selectedId, id));
     setSearch("");
     setDetailId(null);
@@ -125,11 +138,15 @@ export function useReader(initialCurrentUser) {
     markViewed(id);
     const word = wordById.get(id);
     if (word) {
-      if (speechMode === "navigation" && document.querySelector(".reader-layout.is-focused") && !stored.focusSpeech) return;
+      if ((!stored.wordAutoPlay && id !== selectedId) ||
+          (speechMode === "navigation" && document.querySelector(".reader-layout.is-focused") && !stored.focusSpeech)) {
+        cancelSpeech();
+        return;
+      }
       if (speechMode === "navigation") speakNavigationWord(word.term, stored.accent);
       else speakWord(word.term, stored.accent);
     }
-  }, [markViewed, selectedId, setDetailTab, stored.accent, stored.focusSpeech, wordById]);
+  }, [markViewed, selectedId, setDetailTab, stored.accent, stored.focusSpeech, stored.wordAutoPlay, wordById]);
 
   const moveWordSelection = useCallback((direction) => {
     if (page !== "words" || activeBook.words.length === 0) return;
@@ -211,9 +228,10 @@ export function useReader(initialCurrentUser) {
     setPage("words");
     setPendingScrollId(id);
     const word = wordById.get(id);
-    if (word) speakWord(word.term, stored.accent);
+    if (word && stored.wordAutoPlay) speakWord(word.term, stored.accent);
+    else cancelSpeech();
     openDetail(id);
-  }, [openDetail, setPage, setPendingScrollId, stored.accent, wordById]);
+  }, [openDetail, setPage, setPendingScrollId, stored.accent, stored.wordAutoPlay, wordById]);
 
   const openWordFromSearch = useCallback((id) => {
     setPage("words");

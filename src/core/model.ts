@@ -42,6 +42,12 @@ export interface Settings {
   hideShortcutHints: boolean;
   accent: "uk" | "us";
   sentenceRate: number;
+  wordRate: number;
+  wordRepeat: number;
+  wordAudioSource: "kokoro" | "browser";
+  wordAutoPlay: boolean;
+  wordCache: boolean;
+  wordPreload: boolean;
   activeBookId: string;
   bookNavigation: { targetId: string; returnId: string; positions: Record<string, string> };
   searchHistory: string[];

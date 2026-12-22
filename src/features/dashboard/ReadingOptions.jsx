@@ -32,7 +32,7 @@ export function ReadingOptions({ preferences, set, book }) {
     </details>
     <details className="reading-settings" onToggle={event => open(event.currentTarget.open)}>
       <summary>记忆图管理与离线学习</summary>
-      {opened && <Suspense fallback={<p>正在读取图册…</p>}><ImageLibrary book={book} key={book.id} /></Suspense>}
+      {opened && <Suspense fallback={<p>正在读取图册…</p>}><ImageLibrary book={book} accent={preferences.accent} key={book.id} /></Suspense>}
     </details>
   </>;
 }
