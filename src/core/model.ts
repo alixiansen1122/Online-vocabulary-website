@@ -18,6 +18,7 @@ export type Imagery = { core: string; detail: string; updatedAt: number };
 export interface Settings {
   showWordPosition: boolean;
   meaningsHidden: boolean;
+  directMeanings: boolean;
   spellingSeparated: boolean;
   dailyNew: number;
   dailyReview: number;

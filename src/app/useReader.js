@@ -1,5 +1,5 @@
 import { useReaderUI } from "../stores/uiStore.ts";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { speakNavigationWord, speakWord } from "../offlineTts.js";
 import { useAppInstall } from "../appInstall.js";
 import { normalizeFamilyWords, termKey } from "../wordFamilies.js";
@@ -181,9 +181,22 @@ export function useReader(initialCurrentUser) {
   }, [activeBook.words, selectedWordIndex, stored.expandMemoryImages, page]);
   const gallery = useGallery(accountUser);
   const customArt = useCustomArt(gallery, detailWord || selectedWord);
-  const memoryImage = useMemoryImage(detailWord || selectedWord, stored.meaningsHidden, flag("expandMemoryImages"), customArt);
-  const { shortcutKeys, changeShortcut, resetShortcuts, toggleMeanings, playExampleAtIndex } = useReaderShortcuts({
-    stored, setStored, setDetailTab, selectedWord, page, moveWordSelection, toggleFavorite, toggleMemoryImage: memoryImage.toggle, switchBook,
+  // In direct mode, hiding a definition is a temporary action for this word on this device.
+  const [hiddenFor, setHiddenFor] = useState(null);
+  const wordId = detailWord?.id ?? selectedId;
+  const bookId = activeBook.id;
+  const direct = stored.directMeanings;
+  const hiddenHere = hiddenFor?.bookId === bookId && hiddenFor?.wordId === wordId;
+  if (hiddenFor && (!direct || !hiddenHere)) setHiddenFor(null);
+  const meaningsHidden = direct ? hiddenHere : stored.meaningsHidden;
+  const toggleMeanings = useCallback(() => {
+    setDetailTab(current => current === EXAMPLE_TAB ? DEFAULT_DETAIL_TAB : current);
+    if (direct) setHiddenFor(current => current ? null : { bookId, wordId });
+    else setStored(current => ({ ...current, meaningsHidden: !current.meaningsHidden }));
+  }, [direct, bookId, wordId, setDetailTab, setStored]);
+  const memoryImage = useMemoryImage(detailWord || selectedWord, meaningsHidden, flag("expandMemoryImages"), customArt);
+  const { shortcutKeys, changeShortcut, resetShortcuts, playExampleAtIndex } = useReaderShortcuts({
+    stored, setStored, setDetailTab, selectedWord, page, moveWordSelection, toggleFavorite, toggleMeanings, toggleMemoryImage: memoryImage.toggle, switchBook,
   });
 
   const openDetail = useCallback((id) => {
@@ -285,7 +298,7 @@ export function useReader(initialCurrentUser) {
     memoryImage, shortcutKeys, changeShortcut, resetShortcuts, changeSentenceRate, changeBook, importBook, exportData, importData, recordAttempt,
     addSearchHistory, removeSearchHistory, clearSearchHistory, openWordFromDashboard, openWordFromSearch,
     moveWordSelection, detailIndex: activeWordIndexById.get(detailId) ?? -1,
-    selectWord, toggleFavorite, toggleFamilyFavorite, toggleMeanings, toggleAccent, toggleWordPosition, openDetail,
+    selectWord, toggleFavorite, toggleFamilyFavorite, meaningsHidden, toggleMeanings, toggleAccent, toggleWordPosition, openDetail,
     changeNote, changeImagery, playExampleAtIndex,
   };
 }

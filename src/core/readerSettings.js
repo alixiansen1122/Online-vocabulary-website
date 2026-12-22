@@ -24,7 +24,6 @@ export const DEFAULT_SHORTCUT_KEYS = Object.freeze({
   next: "ArrowDown",
   tabPrevious: "ArrowLeft",
   tabNext: "ArrowRight",
-  spellingMode: "_",
   favorite: "/",
   meaning: " ",
   examplePrevious: "<",
@@ -42,7 +41,6 @@ export const SHORTCUT_ACTIONS = [
   { id: "focus", label: "专注模式", description: "收起或还原侧栏与工具" },
   { id: "hint", label: "下一条提示", description: "依次查看构词、记忆图、例句和释义" },
   { id: "switchBook", label: "快速切换词书", description: "在当前词书与指定词书之间往返，保留各自的位置" },
-  { id: "spellingMode", label: "切换拼写分隔", description: "同步切换单词标题和拼写区的音节分隔" },
   { id: "favorite", label: "收藏 / 取消收藏", description: "切换当前单词收藏状态" },
   { id: "meaning", label: "显示 / 隐藏释义", description: "切换当前单词中文意思" },
   { id: "memoryImage", label: "展开 / 收起记忆图", description: "切换当前单词的联想记忆图" },
@@ -123,6 +121,7 @@ export function isLegacyDefaultFavoriteShortcut(source) {
     (!source.next || canonicalShortcutKey(source.next) === "ArrowDown") &&
     (!source.tabPrevious || canonicalShortcutKey(source.tabPrevious) === "ArrowLeft") &&
     (!source.tabNext || canonicalShortcutKey(source.tabNext) === "ArrowRight") &&
+    // Only inspect the retired binding to recognize the old default shortcut set.
     (!source.spellingMode || canonicalShortcutKey(source.spellingMode) === "_") &&
     (!source.meaning || canonicalShortcutKey(source.meaning) === " ")
   );
@@ -138,7 +137,6 @@ export function normalizeShortcutKeys(value) {
     next: normalizeShortcutKey(source.next, DEFAULT_SHORTCUT_KEYS.next),
     tabPrevious: normalizeShortcutKey(source.tabPrevious, DEFAULT_SHORTCUT_KEYS.tabPrevious),
     tabNext: normalizeShortcutKey(source.tabNext, DEFAULT_SHORTCUT_KEYS.tabNext),
-    spellingMode: normalizeShortcutKey(source.spellingMode, DEFAULT_SHORTCUT_KEYS.spellingMode),
     favorite: normalizeShortcutKey(source.favorite, DEFAULT_SHORTCUT_KEYS.favorite),
     meaning: normalizeShortcutKey(source.meaning, DEFAULT_SHORTCUT_KEYS.meaning),
     examplePrevious: normalizeShortcutKey(source.examplePrevious, DEFAULT_SHORTCUT_KEYS.examplePrevious),
@@ -153,7 +151,6 @@ export function normalizeShortcutKeys(value) {
     meaning: [DEFAULT_SHORTCUT_KEYS.meaning, "="],
     tabPrevious: [DEFAULT_SHORTCUT_KEYS.tabPrevious, "["],
     tabNext: [DEFAULT_SHORTCUT_KEYS.tabNext, "]"],
-    spellingMode: [DEFAULT_SHORTCUT_KEYS.spellingMode, "Enter"],
     previous: [DEFAULT_SHORTCUT_KEYS.previous, "PageUp"],
     next: [DEFAULT_SHORTCUT_KEYS.next, "PageDown"],
     favorite: [DEFAULT_SHORTCUT_KEYS.favorite, "'"],

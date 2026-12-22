@@ -34,7 +34,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
     quickBook, nextBook, setQuickBook, switchBook,
     memoryImage, shortcutKeys, changeShortcut, resetShortcuts, changeSentenceRate, changeBook, importBook, exportData, importData, recordAttempt,
     addSearchHistory, removeSearchHistory, clearSearchHistory, openWordFromDashboard, openWordFromSearch,
-    moveWordSelection, detailIndex, selectWord, toggleFavorite, toggleFamilyFavorite, toggleMeanings, toggleAccent, toggleWordPosition, openDetail,
+    moveWordSelection, detailIndex, selectWord, toggleFavorite, toggleFamilyFavorite, meaningsHidden, toggleMeanings, toggleAccent, toggleWordPosition, openDetail,
     changeNote, changeImagery, playExampleAtIndex,
   } = useReader(initialCurrentUser);
 
@@ -52,7 +52,11 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   }, [moveWordSelection]);
   const readyForNext = page === "words" && stored.autoAdvance && selectedWordIndex < activeBook.words.length - 1;
   const preference = (key: string, value: number | boolean | string) =>
-    setStored((prev: import("./core/model.ts").ReaderState) => ({ ...prev, [key]: value, ...(key === "backgroundColor" ? { quickTheme: false } : {}) }));
+    setStored((prev: import("./core/model.ts").ReaderState) => ({
+      ...prev, [key]: value,
+      ...(key === "backgroundColor" ? { quickTheme: false } : {}),
+      ...(key === "directMeanings" && !value ? { meaningsHidden: true } : {}),
+    }));
   useEffect(() => {
     if (page !== "words") return;
     const handle = (event: KeyboardEvent) => {
@@ -65,7 +69,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
     return () => window.removeEventListener("keydown", handle, true);
   }, [focusMode, page]);
   useEffect(() => {
-    if (page !== "words" || !selectedWord || !focusMode || !stored.focusReveal || !stored.meaningsHidden || detailTab !== DEFAULT_DETAIL_TAB) return;
+    if (page !== "words" || !selectedWord || !focusMode || stored.directMeanings || !stored.focusReveal || !stored.meaningsHidden || detailTab !== DEFAULT_DETAIL_TAB) return;
     const timer = setTimeout(() => {
       if (!document.hidden && !document.querySelector("[data-imagery-editor], .theme-color-popover") &&
           (window.matchMedia("(min-width:1024px)").matches || detailWord)) {
@@ -73,7 +77,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
       }
     }, 3000);
     return () => clearTimeout(timer);
-  }, [focusMode, page, selectedWord, detailWord, stored.focusReveal, stored.meaningsHidden, detailTab, setStored]);
+  }, [focusMode, page, selectedWord, detailWord, stored.directMeanings, stored.focusReveal, stored.meaningsHidden, detailTab, setStored]);
   const opposite = readerThemeStyle(stored.backgroundColor).colorScheme === "dark" ? DEFAULT_BACKGROUND_COLOR : NIGHT_BACKGROUND_COLOR;
   const backgroundColor = (cloud ? stored.quickTheme && opposite : temporaryColor) || stored.backgroundColor;
   const themeStyle = {
@@ -191,7 +195,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
               book={activeBook}
               selectedId={selectedWord?.id}
               favorites={stored.favorites}
-              meaningsHidden={stored.meaningsHidden}
+              meaningsHidden={meaningsHidden}
               showWordPosition={stored.showWordPosition}
               onToggleWordPosition={toggleWordPosition}
               accent={stored.accent}
@@ -230,7 +234,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
             word={selectedWord}
             favorite={selectedWord ? favoriteSet.has(selectedWord.id) : false}
             accent={stored.accent}
-            meaningsHidden={stored.meaningsHidden}
+            meaningsHidden={meaningsHidden}
             spellingSeparated={stored.spellingSeparated}
             tab={detailTab}
             note={selectedWord ? stored.notes?.[selectedWord.id] || "" : ""}
@@ -274,7 +278,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
         word={detailWord}
         favorite={detailWord ? favoriteSet.has(detailWord.id) : false}
         accent={stored.accent}
-        meaningsHidden={stored.meaningsHidden}
+        meaningsHidden={meaningsHidden}
         spellingSeparated={stored.spellingSeparated}
         tab={detailTab}
         note={detailWord ? stored.notes?.[detailWord.id] || "" : ""}

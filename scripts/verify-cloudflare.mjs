@@ -77,6 +77,8 @@ try {
   await a.locator('input[accept=".json,application/json"]').setInputFiles({ name:"legacy.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(bundle)) });
   assert.ok((await saved).ok());
   await a.getByText("学习设置",{exact:true}).click();
+  await a.getByRole("switch",{name:"直接显示释义"}).click();
+  await a.getByRole("switch",{name:"拼写分隔",exact:true}).click();
   await a.getByRole("switch",{name:"默认展开联想记忆图"}).click();
   await a.locator("#quick-book").selectOption("practice");
   await a.getByRole("switch",{name:"拼对后自动切到下一个词"}).click();
@@ -106,6 +108,9 @@ try {
   assert.equal(cloud.state.shortcutKeys.next,"F8");
   assert.equal(cloud.state.accent,"uk");
   assert.equal(cloud.state.autoAdvance,true);
+  assert.equal(cloud.state.directMeanings,true);
+  assert.equal(cloud.state.spellingSeparated,false);
+  await b.locator(".reader-detail-sheet .field-meaning").waitFor();
   assert.deepEqual(cloud.state.savedColors,["#CDDFEE"]);
   assert.equal(cloud.state.expandMemoryImages,false);
   assert.equal(cloud.state.hideShortcutHints,true);
@@ -205,8 +210,10 @@ try {
   await button(d,"登录").waitFor();
   const e = await open("reader",false);
   await e.locator('aside h2 [aria-label="tide"]').waitFor();
+  await e.locator("aside .field-meaning").waitFor();
   await e.keyboard.press("]");
   await e.locator('aside h2 [aria-label="oxygen"]').waitFor();
+  await e.locator("aside .field-meaning").waitFor();
   const rejected = await d.request.post(origin+"/api/login",{headers,data:{...invalid,token:"login"}});
   assert.equal(rejected.status(),401);
   let status;
