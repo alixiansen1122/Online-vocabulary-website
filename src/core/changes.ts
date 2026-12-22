@@ -8,7 +8,7 @@ export const rows = ["favorites", "notebooks", "bookMarks", "lookupWords", "card
 export const preferences = ["exampleBookId", "favoriteBookId", "showWordPosition", "meaningsHidden", "directMeanings", "spellingSeparated", "backgroundColor", "accent",
   "dailyNew", "dailyReview", "startHome", "mobileAction", "autoAdvance", "termScale", "meaningScale", "exampleScale", "spellingScale", "artScale", "plainTerm", "focusSpeech", "focusReveal",
   "savedColors", "quickTheme", "expandMemoryImages", "hideShortcutHints",
-  "wordRate", "wordRepeat", "wordAudioSource", "wordAutoPlay", "wordCache", "wordPreload",
+  "wordRate", "wordRepeat", "wordAutoPlay",
   "sentenceRate", "activeBookId", "bookNavigation", "searchHistory", "shortcutKeys"] as const satisfies readonly (keyof Settings)[];
 export type Row = typeof rows[number];
 const safeKey = z.string().min(1).max(512).refine(key => !["__proto__", "constructor", "prototype"].includes(key));
@@ -93,6 +93,8 @@ export function replay(state: ReaderState, changes: Change[], meta: SyncMeta = e
   for (const change of changes) {
     const { section, key, value, before, at } = change;
     if (section === "settings") {
+      // Ignore retired recording options queued by a device before it updated.
+      if (["wordAudioSource", "wordCache", "wordPreload"].includes(key)) continue;
       if (!preferences.some(name => name === key)) throw new Error("未知学习设置");
       const clocks = meta.settings ??= {};
       const latest = (field: string) => {

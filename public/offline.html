@@ -24,60 +24,63 @@ button[aria-pressed=true]{border-color:var(--pine)}h1{font-size:24px}#notice{fon
 </main>
 <script>
 (async () => {
-  // Only the public sound library is exposed on an offline launch.
-  const cache = await caches.open("reader-kokoro-v1");
-  const response = await cache.match("/word-audio/library.json");
-  if (!response) return;
-  const paths = new Set((await cache.keys()).map(req => new URL(req.url).pathname));
-  const items = Object.entries(await response.json()).map(([term,row]) => {
-    const us = "/word-audio/us/"+row[0]+".mp3", uk = "/word-audio/uk/"+row[2]+".mp3";
-    return {term,us:paths.has(us) && us,uk:paths.has(uk) && uk};
-  }).filter(item=>item.us || item.uk);
-  if (!items.length) return;
-  const notice = document.querySelector("#notice"), input = document.querySelector("input");
+  const notice = document.querySelector("#notice");
+  const response = await caches.match("/offline-words.json", {cacheName:"reader-offline-words-v1"});
+  if (!response) {
+    notice.textContent = "还没有离线词表。联网后打开设置 → 学习设置 → 单词发音设置，下载本章或整本词表。";
+    return;
+  }
+  const items = await response.json();
+  const input = document.querySelector("input");
   const list = document.querySelector("#list"), more = document.querySelector("#more");
-  const player = new Audio();
-  let count = 40, url, sequence = 0;
-  async function play(path, btn) {
-    const id = ++sequence;
-    player.pause();
-    if (url) URL.revokeObjectURL(url);
-    try {
-      const blob = await (await cache.match(path)).blob();
-      if (sequence !== id) return;
-      url = URL.createObjectURL(blob);
-      player.src = url;
-      player.onended = () => btn.removeAttribute("aria-pressed");
-      await player.play();
-      if (id === sequence) btn.setAttribute("aria-pressed","true");
-    } catch { if (sequence === id) notice.textContent = "播放失败，请联网后重新下载。"; }
+  const synth = window.speechSynthesis;
+  let count = 40, active;
+  function play(term, voice, btn) {
+    active = null;
+    synth.cancel();
+    if (synth.paused) synth.resume();
+    const utterance = new SpeechSynthesisUtterance(term);
+    active = utterance;
+    utterance.voice = voice;
+    utterance.lang = voice.lang;
+    list.querySelector("[aria-pressed]")?.removeAttribute("aria-pressed");
+    btn.setAttribute("aria-pressed","true");
+    utterance.onend = utterance.onerror = e => {
+      if (active !== utterance) return;
+      active = null;
+      btn.removeAttribute("aria-pressed");
+      if (e.type === "error") notice.textContent = "朗读失败，请检查本机英语语音包。";
+    };
+    synth.speak(utterance);
   }
   function render() {
-    const matches = items.filter(item=>item.term.includes(input.value.trim().toLowerCase()));
-    notice.textContent = "本机已缓存 "+items.length+" 个词 · 找到 "+matches.length+" 个。离线试听不改变学习进度。";
+    const matches = items.filter(term=>term.toLowerCase().includes(input.value.trim().toLowerCase()));
+    const voices = synth?.getVoices().filter(v=>v.localService && /^en([-_]|$)/i.test(v.lang)) ?? [];
+    const accents = [["en-us","美音"],["en-gb","英音"]].map(([lang,label])=>
+      [voices.find(v=>v.lang.toLowerCase().replace("_","-")===lang), label]).filter(([voice])=>voice);
+    if (!accents.length && voices.length) accents.push([voices[0],"朗读"]);
+    notice.textContent = "已保存 "+items.length+" 词 · 找到 "+matches.length+" 词。" +
+      (voices.length ? "仅使用本机语音，离线试听不改变学习进度。" : "未检测到本地英语语音，请在系统设置安装英语语音包。");
     list.replaceChildren();
-    for (const item of matches.slice(0,count)) {
+    for (const term of matches.slice(0,count)) {
       const el = document.createElement("article"), label = document.createElement("strong");
-      label.textContent = item.term;
+      label.textContent = term;
       el.append(label);
-      for (const [path,name] of [[item.us,"美音"],[item.uk,"英音"]]) {
-        if (!path) continue;
+      for (const [voice,name] of accents) {
         const btn = document.createElement("button");
         btn.textContent = name;
-        btn.onclick = () => {
-          list.querySelector("[aria-pressed]")?.removeAttribute("aria-pressed");
-          play(path,btn);
-        };
+        btn.onclick = () => play(term,voice,btn);
         el.append(btn);
       }
       list.append(el);
     }
     more.hidden = count >= matches.length;
   }
+  synth?.addEventListener("voiceschanged",render);
   input.oninput = () => { count = 40; render(); };
   more.onclick = () => { count += 40; render(); };
   document.querySelector("section").hidden = false;
   render();
-})().catch(() => {});
+})().catch(() => { document.querySelector("#notice").textContent = "离线词表读取失败，请联网后重新下载。"; });
 </script>
 </html>
