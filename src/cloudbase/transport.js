@@ -103,6 +103,12 @@ export function cloudTransport(db, uid, owner) {
   return async (path, { method = "GET", body, signal } = {}) => {
     const payload = body ? JSON.parse(body) : null;
     if (payload && payload.owner !== owner) throw new Error("账号不一致");
+    if (path === "/api/art") {
+      if (payload?.owner !== owner) throw new Error("账号不一致");
+      const {data,error}=await db.rpc("reader_art_api",{p_uid:uid,p_input:payload});
+      if (error || !data) throw new Error("图册请求未完成，请核对登录状态、权限和网络");
+      return Response.json(data);
+    }
     if (path === "/api/state") {
       if (method === "PUT") return commit(payload, signal);
       cached = await load(signal);

@@ -1,10 +1,13 @@
 import { z } from "zod";
+import { normalizeSavedColors } from "./readerSettings.js";
 import type { ReaderState, Settings, Note, Word, Book, Imagery } from "./model.ts";
 import { recordSpellingAttempt, type ReviewRecord } from "./reviewScheduler.ts";
 import { mergeSpellingRecords } from "../spellingRecords.js";
 
 export const rows = ["favorites", "viewed", "notes", "noteConflicts", "imageries", "spellingRecords", "familyWords", "customBooks"] as const;
 export const preferences = ["showWordPosition", "meaningsHidden", "spellingSeparated", "backgroundColor", "accent",
+  "autoAdvance", "termScale", "meaningScale", "exampleScale", "spellingScale", "artScale", "plainTerm", "focusSpeech", "focusReveal",
+  "savedColors", "quickTheme", "expandMemoryImages", "hideShortcutHints",
   "sentenceRate", "activeBookId", "bookNavigation", "searchHistory", "shortcutKeys"] as const satisfies readonly (keyof Settings)[];
 export type Row = typeof rows[number];
 const safeKey = z.string().min(1).max(512).refine(key => !["__proto__", "constructor", "prototype"].includes(key));
@@ -20,6 +23,7 @@ export const changeSchema = z.object({
 export type Change = Omit<z.infer<typeof changeSchema>, "value" | "before"> & { value: unknown; before?: unknown };
 export type Pending = Change & { seq: number };
 export type SyncMeta = {
+  settings?: Record<string, number>;
   writers: Record<string, number>;
   favorites: Record<string, number>;
 };
@@ -48,7 +52,13 @@ export function diffState(previous: ReaderState, next: ReaderState, at = Date.no
   }
   for (const key of preferences) {
     if (!same(previous[key], next[key])) changes.push({ section: "settings", key, value: next[key], at,
-      ...(key === "bookNavigation" ? { before: previous.bookNavigation } : {}) });
+      ...(key === "bookNavigation" || key === "shortcutKeys" || key === "savedColors" ? { before: previous[key] } : {}) });
+  }
+  // A device can keep reading its original book while another device switches.
+  // Associate the new position with the book even if its local ID did not change.
+  if (next.activeBookId === previous.activeBookId &&
+      previous.bookNavigation.positions[next.activeBookId] !== next.bookNavigation.positions[next.activeBookId]) {
+    changes.push({ section: "settings", key: "activeBookId", value: next.activeBookId, at });
   }
   return changes;
 }
@@ -82,20 +92,44 @@ export function replay(state: ReaderState, changes: Change[], meta: SyncMeta = e
     const { section, key, value, before, at } = change;
     if (section === "settings") {
       if (!preferences.some(name => name === key)) throw new Error("未知学习设置");
-      if (key === "bookNavigation" && before) {
+      const clocks = meta.settings ??= {};
+      const latest = (field: string) => {
+        if ((clocks[field] ?? -1) > at) return false;
+        clocks[field] = at;
+        return true;
+      };
+      if (key === "savedColors") {
+        // Merge individual swatches so adding a color offline keeps edits from other devices.
+        const old = new Set<string>(normalizeSavedColors(before));
+        const next = new Set<string>(normalizeSavedColors(value));
+        const palette = new Set(state.savedColors);
+        for (const color of new Set([...old, ...next])) {
+          if (old.has(color) === next.has(color) || !latest("color:" + color)) continue;
+          if (next.has(color)) palette.add(color);
+          else palette.delete(color);
+        }
+        state.savedColors = [...palette];
+      } else if (key === "bookNavigation" && before) {
         const old = before as Settings["bookNavigation"];
         const next = value as Settings["bookNavigation"];
         const nav = state.bookNavigation;
         const positions = { ...nav.positions };
         for (const [id, word] of Object.entries(next.positions)) {
-          if (word !== old.positions[id]) positions[id] = word;
+          if (word !== old.positions[id] && latest("position:" + id)) positions[id] = word;
         }
         state.bookNavigation = {
-          targetId: next.targetId === old.targetId ? nav.targetId : next.targetId,
-          returnId: next.returnId === old.returnId ? nav.returnId : next.returnId,
+          targetId: next.targetId === old.targetId || !latest("targetId") ? nav.targetId : next.targetId,
+          returnId: next.returnId === old.returnId || !latest("returnId") ? nav.returnId : next.returnId,
           positions,
         };
-      } else Object.assign(state, { [key]: value });
+      } else if (key === "shortcutKeys" && before) {
+        const keys = { ...state.shortcutKeys };
+        const old = before as Settings["shortcutKeys"];
+        for (const [action, shortcut] of Object.entries(value as Settings["shortcutKeys"])) {
+          if (Object.hasOwn(keys, action) && old[action] !== shortcut && latest("shortcut:" + action)) keys[action] = shortcut;
+        }
+        state.shortcutKeys = keys;
+      } else if (latest(key)) Object.assign(state, { [key]: value });
     } else if (section === "favorites") {
       if ((meta.favorites[key] ?? -1) > at) continue;
       meta.favorites[key] = at;

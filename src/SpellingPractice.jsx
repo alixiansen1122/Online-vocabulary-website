@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { speakWord } from "./offlineTts";
 import { spellingFeedback } from "./spellingRecords";
 
-export default function SpellingPractice({ word, pattern, accent, keyboardMode = "desktop", enabled = true, onAttempt, onProgress, record, showInput = false, stopAfterCorrect = false }) {
+export default function SpellingPractice({ word, pattern, accent, keyboardMode = "desktop", enabled = true, onAttempt, onProgress, record, autoNext, showInput = false, stopAfterCorrect = false }) {
   const [attempt, setAttempt] = useState({ input: "", completedAttempts: 0, result: null });
   const attemptRef = useRef(attempt);
+  const pending = useRef(null);
   const inputRef = useRef(null);
   const typed = attempt.input;
   const result = attempt.result;
@@ -21,6 +22,7 @@ export default function SpellingPractice({ word, pattern, accent, keyboardMode =
     if (value === previous.input && !restart) return;
     const feedback = spellingFeedback(value, pattern.target, previous.completedAttempts > 0);
     const next = { input: value, completedAttempts: previous.completedAttempts + Number(feedback.complete), result: feedback };
+    pending.current = feedback.correct && (autoNext || !showInput) ? next : null;
     attemptRef.current = next;
     setAttempt(next);
     onProgress?.(feedback);
@@ -28,14 +30,14 @@ export default function SpellingPractice({ word, pattern, accent, keyboardMode =
       onAttempt?.(word.id, feedback);
       if (feedback.correct) speakWord(word.term, accent);
     }
-  }, [accent, onAttempt, onProgress, pattern.target, stopAfterCorrect, word.id, word.term]);
+  }, [accent, autoNext, showInput, onAttempt, onProgress, pattern.target, stopAfterCorrect, word.id, word.term]);
 
   useEffect(() => {
     if (!enabled || showInput || !pattern.target) return undefined;
     const desktopQuery = window.matchMedia("(min-width: 1024px)");
     const handleKeyDown = (event) => {
       const modeMatches = keyboardMode === "desktop" ? desktopQuery.matches : !desktopQuery.matches;
-      if (document.querySelector('[aria-label="关闭大图"], .rich-note-editor.fixed, [data-imagery-editor]')) return;
+      if (document.querySelector('[aria-label="关闭大图"], .rich-note-editor.fixed, [data-imagery-editor], .theme-color-popover')) return;
       if (!modeMatches || event.ctrlKey || event.metaKey || event.altKey || event.isComposing || event.repeat) return;
       if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable='true']")) return;
       const current = attemptRef.current;
@@ -50,9 +52,22 @@ export default function SpellingPractice({ word, pattern, accent, keyboardMode =
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [enabled, keyboardMode, pattern.target, showInput, updateInput]);
 
+  // Schedule once for this particular attempt, never when reopening a completed tab.
+  useEffect(() => {
+    if (pending.current !== attempt) return;
+    pending.current = null;
+    if (!correct || !autoNext || !enabled) return;
+    const timer = window.setTimeout(() => {
+      if (document.hidden || attemptRef.current !== attempt ||
+          document.querySelector('[aria-label="关闭大图"], [data-imagery-editor], .theme-color-popover, [inert] .spelling-practice')) return;
+      if (window.matchMedia("(min-width: 1024px)").matches === (keyboardMode === "desktop")) autoNext();
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [correct, autoNext, enabled, attempt, keyboardMode]);
+
   const status = correct
-    ? `${result.firstTry ? "首次答对" : "重试答对"}，${stopAfterCorrect ? "可以继续下一词" : "再输入即可重练"}`
-    : wrong ? "拼写错误，红色标出错字；已加入错词记录"
+    ? `${result.firstTry ? "首次答对" : "重试答对"}，${autoNext ? "即将进入下一词" : stopAfterCorrect ? "可以继续下一词" : "再输入即可重练"}`
+    : wrong ? "拼写错误 · 请检查第 " + result.wrongIndices.map(i => i + 1).join("、") + " 位"
       : typed ? `${typed.length}/${pattern.target.length}` : (keyboardMode === "mobile" ? "点击下方输入框或此处唤起键盘拼写" : "直接按键或点击此处输入完整单词");
   const hasVisibleInput = showInput || keyboardMode === "mobile";
   const isActivelyTyping = enabled && typed.length > 0 && !completed;

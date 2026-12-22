@@ -151,7 +151,7 @@ export default function StudyStatsPage({ localStats, viewed, spellingRecords, wo
     <main className="field-stats min-h-screen bg-slate-50 pb-12 text-slate-950">
       <header className="sticky top-0 z-20 border-b border-slate-100 bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
-          <button type="button" aria-label="返回仪表盘" onClick={onBack} className="rounded-lg p-2 hover:bg-slate-100"><ArrowLeft className="h-5 w-5" /></button>
+          <button type="button" aria-label="返回设置" onClick={onBack} className="rounded-lg p-2 hover:bg-slate-100"><ArrowLeft className="h-5 w-5" /></button>
           <div><h1 className="text-lg font-extrabold">学习统计</h1><p className="text-xs font-semibold text-slate-400">全年学习档案</p></div>
           <CalendarDays className="ml-auto h-5 w-5 text-orange-500" />
         </div>

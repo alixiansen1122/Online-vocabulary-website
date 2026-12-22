@@ -111,7 +111,7 @@ export class LearningDB extends Dexie {
       if (!owner && (raw || queue)) storage.setItem(OWNER, this.owner);
       const header: Header = {
         writer: crypto.randomUUID(), version: 0, order: 0, seedThrough: 0,
-        viewsImported: Boolean(canImport && storage.getItem(LEGACY_VIEWS) === "1"),
+        viewsImported: this.owner.startsWith("cf:") || Boolean(canImport && storage.getItem(LEGACY_VIEWS) === "1"),
       };
       const changes = diffState(blankState(), state, 0);
       if (raw) await this.recovery.put(state, "legacy");
@@ -200,6 +200,7 @@ export class LearningDB extends Dexie {
         for (const name of preferences) Object.assign(merged, { [name]: data[name] });
       }
       merged.bookNavigation.positions = { ...data.bookNavigation.positions, ...existing.bookNavigation.positions };
+      merged.savedColors = [...new Set([...existing.savedColors, ...data.savedColors])];
       merged.searchHistory = [...new Set([...existing.searchHistory, ...data.searchHistory])];
       const changes = diffState(existing, merged);
       const seen = new Set(before.studyEvents.map(event => event.id));
@@ -339,8 +340,7 @@ export class LearningDB extends Dexie {
       if (through) await this.syncQueue.where("seq").belowOrEqual(through).delete();
       const pending = await this.syncQueue.orderBy("seq").toArray();
       const state = replay(remote.state ? structuredClone(remote.state) : blankState(), compactNotes(pending), structuredClone(remote.meta));
-      // The reader always starts with definitions hidden, independently of other devices.
-      state.meaningsHidden = local.meaningsHidden;
+      if (!(/^(cf|cloudbase):/.test(this.owner))) state.meaningsHidden = local.meaningsHidden;
       if (header.version !== remote.version) header.revision = (header.revision ?? 0) + 1;
       header.version = remote.version;
       header.seedThrough = 0;

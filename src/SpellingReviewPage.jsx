@@ -20,7 +20,7 @@ function reviewStatus(record, now) {
   return { label: days === 1 ? "明天复习" : `${days} 天后复习`, tone: "bg-emerald-50 text-emerald-700" };
 }
 
-export default function SpellingReviewPage({ book, records, accent, separated, getPattern, onAttempt, onBack, initialScope = "due" }) {
+export default function SpellingReviewPage({ book, records, autoAdvance, accent, separated, getPattern, onAttempt, onBack, initialScope = "due" }) {
   const [scope, setScope] = useState(initialScope === "plan" ? "due" : initialScope);
   const [feedback, setFeedback] = useState(null);
   const [now] = useState(() => Date.now());
@@ -74,16 +74,16 @@ export default function SpellingReviewPage({ book, records, accent, separated, g
   }, [accent, currentWord, feedback, round]);
 
   useEffect(() => {
-    if (!currentWord || !feedback?.correct) return undefined;
-    const timer = window.setTimeout(() => advance(), 900);
+    if (!autoAdvance || !currentWord || !feedback?.correct) return undefined;
+    const timer = window.setTimeout(() => { if (!document.hidden) advance(); }, 900);
     return () => window.clearTimeout(timer);
-  }, [advance, currentWord, feedback?.correct]);
+  }, [advance, autoAdvance, currentWord, feedback?.correct]);
 
   return (
     <main className="field-review min-h-screen bg-slate-50 pb-10 text-slate-950">
       <header className="sticky top-0 z-20 border-b border-slate-100 bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-3xl items-center gap-3 px-4">
-          <button type="button" aria-label="返回仪表盘" onClick={onBack} className="rounded-lg p-2 hover:bg-slate-100"><ArrowLeft className="h-5 w-5" /></button>
+          <button type="button" aria-label="返回设置" onClick={onBack} className="rounded-lg p-2 hover:bg-slate-100"><ArrowLeft className="h-5 w-5" /></button>
           <h1 className="text-lg font-bold">智能拼写复习</h1>
           <span className="ml-auto truncate text-sm text-slate-500">{book.title}</span>
         </div>
@@ -103,8 +103,8 @@ export default function SpellingReviewPage({ book, records, accent, separated, g
               record={records[currentWord.id]} onProgress={setFeedback} onAttempt={(id, result) => onAttempt(id, result, true)} />
             {feedback?.complete && <p className="mt-4 text-base text-slate-600">正确拼写：<strong className="font-mono text-orange-600">{currentWord.term}</strong></p>}
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-              <button type="button" onClick={() => advance()} className="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-500 hover:bg-slate-100">{feedback?.correct ? "立即下一词" : "暂时跳过"}</button>
-              <button type="button" disabled={!feedback?.complete} onClick={() => advance()} className={buttonClass}>{feedback?.correct ? "即将自动进入下一词" : "下一词"}</button>
+              <button type="button" hidden={feedback?.correct && !autoAdvance} onClick={() => advance()} className="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-500 hover:bg-slate-100">{feedback?.correct ? "立即下一词" : "暂时跳过"}</button>
+              <button type="button" disabled={!feedback?.complete} onClick={() => advance()} className={buttonClass}>{feedback?.correct && autoAdvance ? "即将自动进入下一词" : "下一词"}</button>
             </div>
             <p className="mt-5 text-sm leading-6 text-slate-500">未首次答对的词会自动插回队列，间隔几个词后再次出现；首次答对后按 1、3、7、14、30 天安排下次复习。</p>
           </div>
@@ -151,7 +151,7 @@ export default function SpellingReviewPage({ book, records, accent, separated, g
                   <p className="mt-2 text-sm leading-6 text-slate-500">阶段 {record.reviewStage || 0}/5 · 错拼 {record.errors} 次 · 首次答对 {record.firstTryCorrect} 次 · 重试答对 {record.retryCorrect} 次</p>
                 </li>;
               })}</ul>
-            </div> : <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center"><h2 className="text-lg font-bold">还没有复习计划</h2><p className="mt-2 text-sm text-slate-500">在单词详情中完成一次拼写后，系统会自动安排后续复习。</p><button type="button" onClick={onBack} className="mt-5 rounded-lg bg-white px-4 py-2.5 text-sm font-bold">返回仪表盘</button></div>}
+            </div> : <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center"><h2 className="text-lg font-bold">还没有复习计划</h2><p className="mt-2 text-sm text-slate-500">在单词详情中完成一次拼写后，系统会自动安排后续复习。</p><button type="button" onClick={onBack} className="mt-5 rounded-lg bg-white px-4 py-2.5 text-sm font-bold">返回设置</button></div>}
           </>
         )}
       </section>

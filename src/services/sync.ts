@@ -9,14 +9,13 @@ const counters = z.record(z.string(), z.number().int().nonnegative());
 const remoteSchema = z.object({
   protocol: z.literal(2), owner: z.string(), version: z.number().int().nonnegative(),
   hasState: z.boolean(), state: z.looseObject({ favorites: z.array(z.string()), notes: z.record(z.string(), z.unknown()), customBooks: z.array(z.unknown()) }).nullable(),
-  meta: z.object({ writers: counters, favorites: counters }),
+  meta: z.object({ writers: counters, favorites: counters, settings: counters.optional() }),
 });
 const jsonHeaders = { "Content-Type": "application/json" };
 type Requester = (path: string, init: RequestInit) => Promise<Response>;
 
 async function responseData(response: Response) {
   if (response.status === 401) {
-    if (typeof window !== "undefined") window.location.replace("/signin-with-chatgpt?return_to=%2F");
     throw new Error("请重新登录");
   }
   const result = await response.json();
@@ -30,7 +29,7 @@ async function fetchRemote(owner: string, request: Requester): Promise<Remote> {
   if (data.hasState !== (data.version > 0) || (data.hasState ? !data.state : data.state !== null)) {
     throw new Error("云端状态不完整，已保留本机数据");
   }
-  return { state: data.hasState ? checked(data.state) : null, version: data.version, meta: data.meta };
+  return { state: data.hasState ? checked(data.state, (/^(cf|cloudbase):/.test(owner))) : null, version: data.version, meta: data.meta };
 }
 
 export async function syncState(

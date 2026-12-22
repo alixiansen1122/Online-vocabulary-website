@@ -221,6 +221,6 @@ export default function AccountGate({ client, env }) {
     </div>}
   </>;
   return <Login client={client} onLogin={connect} message={message} onRestore={auth ? () => { setLoading(true); restore(); } : null} onLocal={() => setAccount({
-    userId: "portable", localOnly: true, showLogin: () => setAccount(null),
+    userId: "portable", loginLabel: "邮箱登录", localOnly: true, showLogin: () => setAccount(null),
   })} />;
 }

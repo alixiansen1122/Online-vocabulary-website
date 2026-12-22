@@ -28,7 +28,10 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
   let timer, index = 0, failures = 0;
   const sessionId = crypto.randomUUID();
   const requests = new AbortController();
-  const request = (url, init) => transport(url, { ...init, signal: requests.signal });
+  const request = (url, init) => transport(url, {
+    ...init, signal: requests.signal,
+    keepalive: document.visibilityState === "hidden" && Boolean(init?.body) && init.body.length < 16000,
+  });
 
   function report(error) {
     if (closed) return;
@@ -36,9 +39,14 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
     else status("error", error.message || (localOnly ? "本机保存失败，请重试" : "同步失败，请重试"));
   }
 
+  let oldest = 0;
   function schedule(delay = 900) {
     clearTimeout(timer);
-    timer = setTimeout(() => flush(), delay);
+    if (!localOnly && delay === 900) {
+      oldest ||= Date.now();
+      delay = Math.max(0, Math.min(3500, oldest + 12000 - Date.now()));
+    }
+    timer = setTimeout(() => { oldest = 0; flush(); }, delay);
   }
 
   const hydrate = state => {
@@ -54,7 +62,7 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
       if (!started) {
         const local = await writer.start();
         if (closed) return;
-        hydrate({ ...local, meaningsHidden: true });
+        hydrate((/^(cf|cloudbase):/.test(owner)) ? local : { ...local, meaningsHidden: true });
         started = true;
         if (localOnly) pull = false;
       }
@@ -88,6 +96,7 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
       await syncState(db, shouldRead, hydrate, request);
       if (closed) return;
       connected = true;
+      onReady();
       const count = await syncEvents(db, request);
       if (count || !shouldRead) channel?.postMessage("synced");
       const downloaded = shouldRead ? await pullHistory(db, request) : 0;
@@ -147,7 +156,22 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
     await writer.drain();
   }
 
+  function guestFlags(snapshot) {
+    const read = key => window.localStorage.getItem("reader:display:" + key);
+    snapshot.data.expandMemoryImages = read("memory-image-default-expanded") !== "0";
+    snapshot.data.hideShortcutHints = read("hide-shortcuts") === "1";
+    return snapshot;
+  }
+
   const local = {
+    async finish() {
+      await ready();
+      while (busy && !closed) await new Promise(resolve => setTimeout(resolve, 50));
+      if (closed) return false;
+      clearTimeout(timer);
+      await flush();
+      return !closed && connected && !(await db.syncQueue.count()) && !(await db.studyEvents.count());
+    },
     async stats(year) {
       await ready();
       return localStats(await db.allEvents(), reader.snapshot().viewed, year);
@@ -155,10 +179,13 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
     async exportBackup() {
       await ready();
       if (!localOnly) {
-        if (!connected || !navigator.onLine) throw new Error("请等待账号连接后再导出完整备份");
-        await pullHistory(db, request);
+        if (connected && navigator.onLine) await pullHistory(db, request);
+        else if (!window.confirm("云端暂不可用，本次只导出此设备已保存的记录，可能缺少其他设备的更新。继续导出？")) {
+          throw new Error("已取消导出");
+        }
       }
       const snapshot = await db.completeSnapshot();
+      if (localOnly) guestFlags(snapshot);
       downloadBackup(snapshot.data, snapshot.studyEvents);
     },
     async points() {
@@ -174,7 +201,7 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
         try {
           const guest = new LocalWriter(portable, window.localStorage);
           await guest.start();
-          const snapshot = await portable.completeSnapshot();
+          const snapshot = guestFlags(await portable.completeSnapshot());
           if (!snapshot.studyEvents.length && !diffState(defaultState(), snapshot.data).length) {
             throw new Error("当前网址没有本机记录。跨网址请在旧站导出备份后选择「合并备份」。");
           }
@@ -211,7 +238,7 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
   const unsubscribe = reader.subscribeEdits(write);
   const online = () => flush(true);
   const offline = () => report(new Error("当前离线"));
-  const visible = () => { if (document.visibilityState === "visible") online(); };
+  const visible = () => { if (document.visibilityState === "visible") online(); else if (!localOnly) { clearTimeout(timer); flush(); } };
   window.addEventListener("online", online);
   if (!localOnly) window.addEventListener("offline", offline);
   document.addEventListener("visibilitychange", visible);

@@ -42,15 +42,15 @@ button, a, summary { touch-action: manipulation; }
   .reader-detail-header { gap: 14px; }
   .field-entry { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding-bottom: 0; align-items: center; }
   .field-entry h2, .field-ordinal { grid-column: 1 / -1; }
-  .field-entry h2 button { font-size: clamp(46px, 14cqw, 63px); }
-  .field-entry h2[data-length="medium"] button { font-size: clamp(34px, 11cqw, 55px); }
+  .field-entry h2 button { font-size: calc(clamp(46px, 14cqw, 63px) * var(--term-scale, 1)); }
+  .field-entry h2[data-length="medium"] button { font-size: calc(clamp(34px, 11cqw, 55px) * var(--term-scale, 1)); }
   .field-pronunciation { min-width: 0; max-width: 65cqw; }
   .field-entry:has(.field-meaning[data-long], .field-reveal) .field-pronunciation { max-width: 100%; grid-column: 1 / -1; }
   .field-pronunciation button { font-size: 14px; gap: 5px; }
   .field-pronunciation svg { width: 34px; height: 34px; padding: 8px; }
-  .field-meaning { justify-self: end; font-size: 18px; }
+  .field-meaning { justify-self: end; font-size: calc(18px * var(--meaning-scale, 1)); }
   .field-meaning:has(em:empty), .field-meaning[data-long], .field-reveal { grid-column: 1 / -1; justify-self: start; }
-  .field-art img { max-height: min(68cqw, 280px); }
+  .field-art img { max-height: calc(min(68cqw, 280px) * var(--art-scale, 1)); }
   .reader-detail-tabs { gap: 0; justify-content: space-between; margin-top: 4px; }
   .reader-detail-tabs button { min-width: 44px; min-height: 48px; justify-content: center; font-size: 14px; }
   .reader-detail-tabs button:last-child { margin-left: 0; }
@@ -58,7 +58,7 @@ button, a, summary { touch-action: manipulation; }
   .field-example { grid-template-columns: 18px minmax(0, 1fr) 36px; column-gap: 6px; }
   .field-example button { min-height: 44px; width: 44px; margin-left: -4px; }
   .field-example > span { font-size: 14px; }
-  .field-example p:not([lang]) { font-size: 14px; }
+  .field-example p:not([lang]) { font-size: calc(14px * var(--example-scale, 1)); }
   .field-content { padding-top: 12px; }
   .field-visibility { padding-inline: 6px; }
   .field-location { gap: 8px; font-size: 13px; }

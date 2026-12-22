@@ -21,6 +21,11 @@ async function checkTheme(page, button, mobile) {
   const expectPaper = async (color, ...selectors) => {
     await page.waitForFunction(value => document.querySelector('meta[name="theme-color"]').content === value, color);
     const rgb = "rgb(" + color.slice(1).match(/../g).map(pair => parseInt(pair, 16)).join(", ") + ")";
+    // The sheet is rendered by AnimatePresence and can commit one frame after the browser chrome.
+    await page.waitForFunction(({selectors,rgb}) => selectors.every(selector => {
+      const element=document.querySelector(selector);
+      return element && getComputedStyle(element).backgroundColor === rgb;
+    }),{selectors,rgb});
     for (const selector of selectors) assert.equal(await background(selector), rgb, selector + " " + color);
   };
   const surfaces = [".reader-word-list", ".reader-bottom-nav", "aside", ".reader-detail-tabs"];
@@ -32,12 +37,44 @@ async function checkTheme(page, button, mobile) {
     raised.add(await background(".theme-color-popover"));
   }
   assert.equal(raised.size, BACKGROUND_PRESETS.length);
+  const add = "添加自定义颜色";
+  const hex = page.locator("#reader-background-hex");
+  const selected = "#B7E5D3";
+  const yellow = await button("纸质黄").boundingBox();
+  const plus = await button(add).boundingBox();
+  assert.ok(plus.x > yellow.x && Math.abs(yellow.y - plus.y) < 1);
+  await click(add);
+  assert.ok(await button("保存并使用").isDisabled());
+  await hex.fill("#ZZZZZZ");
+  assert.ok(await button("保存并使用").isDisabled());
+  await hex.fill(selected.toLowerCase());
+  await click("取消");
+  await expectPaper("#F3E8C8", ...surfaces);
+  await click(add);
+  await hex.fill(selected.toLowerCase());
+  await click("保存并使用");
+  await expectPaper(selected, ...surfaces);
+  await click("纯白");
+  await click(selected);
+  await expectPaper(selected, ...surfaces);
+  await click(add);
+  assert.ok(await button("保存并使用").isDisabled());
+  await hex.press("Escape");
+  await button("保存并使用").waitFor({ state: "hidden" });
+  assert.ok(await page.locator(".theme-color-popover").evaluate(el => el.scrollWidth <= el.clientWidth));
   const custom = "#2F213B";
   await page.locator(".theme-color-popover input[type=text]").fill(custom);
   await expectPaper(custom, ...surfaces);
   await button("关闭背景颜色设置").click({ position: { x: 8, y: 8 } });
   await page.reload();
   await expectPaper(custom, "html", ...surfaces);
+  await click("更改背景颜色");
+  await button(selected).waitFor();
+  await click("移除颜色 " + selected);
+  assert.equal(await button(selected).count(), 0);
+  await expectPaper(custom, ...surfaces);
+  await page.keyboard.press("Escape");
+  await page.locator(".theme-color-popover").waitFor({ state: "hidden" });
   if (mobile) await click("单词详情");
   const pane = mobile ? ".reader-detail-sheet" : "aside";
   await expectPaper(custom, pane);
@@ -54,11 +91,11 @@ async function checkTheme(page, button, mobile) {
   await click("返回词汇");
   await click("统计");
   await expectPaper(custom, ".field-stats", ".field-stats header");
-  await click("返回仪表盘");
+  await click("返回设置");
   await expectPaper(custom, ".field-dashboard", ".field-dashboard header");
   await click("查看复习计划");
   await expectPaper(custom, ".field-review", ".field-review header");
-  await click("返回仪表盘");
+  await click("返回设置");
   await click("返回词汇");
 }
 
@@ -90,9 +127,10 @@ async function checkBookSwitch(page, button) {
   await page.keyboard.press("]");
   await expectWord(main, "photosynthesis");
 
-  await click("仪表盘");
+  await click("设置");
   await page.getByText("学习设置", { exact: true }).click();
   await page.getByLabel("快捷切换的目标词书").selectOption("practice");
+  await page.getByText("快捷键",{exact:true}).click();
   const shortcut = page.getByRole("button", { name: /快速切换词书/ });
   await shortcut.click();
   await shortcut.press("8");
@@ -189,7 +227,7 @@ async function check(width, height) {
   await detail("查看释义").click();
   const art = pane.locator(".field-art img");
   await art.evaluate(img => img.decode());
-  assert.match(await art.getAttribute("src"), /\/memory-images\/oxygen\./);
+  assert.equal(await art.getAttribute("src"), memoryImages.oxygen.src);
   await detail("收起").click();
   await detail("展开").click();
   await detail("查看大图").click();
@@ -220,11 +258,9 @@ async function check(width, height) {
   }
   assert.ok(await pane.locator(".reader-detail-scroll").evaluate(el => el.scrollWidth <= el.clientWidth));
   assert.ok(await page.locator(".reader-word-row.bg-orange-50").evaluate(el => el.scrollWidth <= el.clientWidth));
-  if (checkBooks) {
-    if (mobile && await pane.isVisible()) await detail("关闭详情面板").click();
-    await checkTheme(page, button, mobile);
-    await checkBookSwitch(page, button);
-  }
+  if (mobile && await pane.isVisible()) await detail("关闭详情面板").click();
+  await checkTheme(page, button, mobile);
+  if (checkBooks) await checkBookSwitch(page, button);
   assert.deepEqual(errors, []);
   await page.context().close();
   console.log("Reader checks passed", width, height);

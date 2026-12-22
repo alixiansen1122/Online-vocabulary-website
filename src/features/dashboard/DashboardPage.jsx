@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, BookOpen, CalendarDays, HardDrive, Cloud, CloudOff, FileUp, Image as ImageIcon, Keyboard, LoaderCircle, LogOut, RefreshCw, RotateCcw, Star, Volume2 } from "lucide-react";
+import { ReadingOptions, ReadingSwitch } from "./ReadingOptions.jsx";
 import BackupCard from "./BackupCard.jsx";
 import AppInstallCard from "../../AppInstallCard.jsx";
 import { hasScheduledSpellingReview, needsSpellingReview } from "../../spellingRecords.js";
@@ -9,6 +10,7 @@ import { IconButton } from "../../shared/IconButton.jsx";
 import { MAIN_BOOK_ID, FAVORITES_BOOK_ID, chapterLabel } from "../../core/vocabulary.js";
 
 export function DashboardPage({
+  preferences, onPreference,
   local,
   installation,
   favorites,
@@ -91,7 +93,7 @@ export function DashboardPage({
           <IconButton label="返回词汇" onClick={onBack}>
             <ArrowLeft className="h-5 w-5 sm:h-6 sm:w-6" />
           </IconButton>
-          <h1 className="text-lg font-bold sm:text-xl">仪表盘</h1>
+          <h1 className="text-lg font-bold sm:text-xl">设置</h1>
           <div className="h-9 w-9 sm:h-10 sm:w-10" />
         </div>
       </header>
@@ -244,6 +246,9 @@ export function DashboardPage({
           </button>
           <button type="button" onClick={() => onReviewSpelling("mistakes")} className="min-h-11 rounded-md bg-slate-100 px-3 text-sm font-bold text-slate-700">只练错词 · {mistakeCount}</button>
         </div>
+        <ReadingOptions preferences={preferences} set={onPreference} book={activeBook} />
+        <details open className="mb-4 rounded-lg bg-white shadow-sm">
+          <summary className="cursor-pointer px-4 py-3.5 font-bold">账号与数据 · {local.cloud ? "云同步" : "本机学习"}</summary>
         <div className="mb-4 rounded-lg border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
@@ -261,7 +266,7 @@ export function DashboardPage({
                 )}
               </span>
               <div className="min-w-0">
-                <h2 className="truncate text-base font-bold sm:text-lg">{!local.cloud ? "本机学习" : currentUser?.displayName || "ChatGPT 用户"}</h2>
+                <h2 className="truncate text-base font-bold sm:text-lg">{!local.cloud ? "本机学习" : currentUser?.displayName || "学习账号"}</h2>
                 <p className="truncate text-xs font-semibold text-slate-400 sm:text-sm">{local.cloud && currentUser?.email}</p>
                 <p className={`mt-1 text-xs font-bold ${
                   syncStatus === "offline" || syncStatus === "error" ? "text-amber-600" : "text-emerald-600"
@@ -281,19 +286,17 @@ export function DashboardPage({
                   重试
                 </button>
               )}
-              {currentUser?.showLogin && <button type="button" onClick={currentUser.showLogin} className="rounded-md bg-slate-950 px-3 py-2 text-sm font-bold text-white">邮箱登录</button>}
-              {currentUser?.managePassword && <button type="button" className="rounded-md bg-slate-100 px-3 py-2 text-sm font-bold" onClick={currentUser.managePassword}>设置密码</button>}
+              {currentUser?.showLogin && <button type="button" onClick={currentUser.showLogin} className="rounded-md bg-slate-950 px-3 py-2 text-sm font-bold text-white">{currentUser.loginLabel || "账号登录"}</button>}
+              {currentUser?.managePassword && <button type="button" onClick={currentUser.managePassword} className="rounded-md bg-slate-100 px-3 py-2 text-sm font-bold">设置密码</button>}
               {local.cloud && <a
                 href={signOutPath}
-                onClick={event => {
-                  if (syncStatus !== "saved" && !window.confirm("还有记录可能未同步。请在同一浏览器重新登录此账号完成同步。确认退出？")) {
-                    event.preventDefault();
-                    return;
-                  }
-                  if (currentUser?.signOut) {
-                    event.preventDefault();
-                    currentUser.signOut();
-                  }
+                onClick={async event => {
+                  if (!currentUser?.signOut) return;
+                  event.preventDefault();
+                  try {
+                    if (!await local.finish() && !window.confirm("还有记录未同步。请在同一浏览器重新登录此账号继续同步。确认退出？")) return;
+                    await currentUser.signOut();
+                  } catch (error) { window.alert("退出未完成，请重试。" + error.message); }
                 }}
                 className="inline-flex items-center gap-1.5 rounded-md bg-slate-950 px-3 py-2 text-xs font-bold text-white transition hover:bg-slate-800 sm:text-sm"
               >
@@ -303,9 +306,15 @@ export function DashboardPage({
             </div>
           </div>
         </div>
+        {currentUser?.admin && currentUser.Usage && <currentUser.Usage />}
         <BackupCard local={local} onExportData={onExportData} onImportData={onImportData} />
+        </details>
         <details className="mb-4 rounded-lg border border-slate-100 bg-white shadow-sm">
           <summary className="cursor-pointer px-4 py-3.5 text-base font-bold sm:px-5">学习设置</summary>
+          <ReadingSwitch label="拼对后自动切到下一个词" checked={preferences.autoAdvance} onChange={value => onPreference("autoAdvance", value)} />
+          <p className="px-4 pb-3 text-sm text-slate-500">适用于词汇页和拼写复习。答对后等待 0.9 秒，答错停留。</p>
+          <ReadingSwitch label="专注时 3 秒后自动显示释义" checked={preferences.focusReveal} onChange={value => onPreference("focusReveal", value)} />
+          <ReadingSwitch label="专注模式切词时自动发音" checked={preferences.focusSpeech} onChange={value => onPreference("focusSpeech", value)} />
           <div className="border-t border-slate-100 p-4 sm:p-5">
             <div className="flex items-center gap-3">
               <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
@@ -379,6 +388,9 @@ export function DashboardPage({
           </div>
         </div>
 
+        </details>
+        <details className="mb-4 rounded-lg bg-white shadow-sm">
+          <summary className="cursor-pointer px-4 py-3.5 font-bold">快捷键</summary>
         <div className="border-t border-slate-100 bg-white p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-3">

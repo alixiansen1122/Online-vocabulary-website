@@ -37,8 +37,8 @@
 .reader-theme .reader-word-row.bg-white { background: transparent !important; }
 .reader-theme .reader-word-row.bg-white:hover { background: var(--tint) !important; }
 .reader-theme .reader-word-row.bg-orange-50 {
-  background: var(--active) !important; color: var(--reverse);
-  box-shadow: 0 4px 10px #112f2412;
+  background: var(--tint) !important; color: var(--ink);
+  box-shadow: inset 3px 0 var(--pine);
 }
 .field-row-title { gap: 10px; min-height: 50px; }
 .field-row-title small { font: 12px var(--mono); min-width: 24px; color: var(--muted); }
@@ -51,7 +51,7 @@
 }
 .reader-word-actions { margin-right: -6px; }
 .reader-word-actions .reader-icon-button { height: 36px; width: 36px; }
-.reader-word-actions .reader-icon-button:hover { background: #ffffff22; }
+.reader-word-actions .reader-icon-button:hover { background: var(--line); }
 .field-star { color: var(--amber); fill: var(--sun); }
 .field-row-info { padding: 0 5px 6px; font-size: 13px; }
 .reader-theme .reader-word-row.bg-orange-50 :is(small, .reader-icon-button, .field-row-info span) { color: inherit !important; }
@@ -82,16 +82,16 @@
 .field-ordinal:empty { display: none; }
 .field-ordinal small { color: var(--muted); font: 12px sans-serif; }
 .field-entry h2 { max-width: 100%; line-height: 1; }
-.field-entry h2 button { max-width: 100%; text-align: left; font: clamp(44px, 8.9cqw, 84px)/1.04 var(--serif); letter-spacing: -.048em; }
-.field-entry h2[data-length="medium"] button { font-size: clamp(35px, 6.6cqw, 66px); }
-.field-entry h2[data-length="long"] button { font-size: clamp(30px, 5.1cqw, 54px); }
+.field-entry h2 button { max-width: 100%; text-align: left; font: calc(clamp(44px, 8.9cqw, 84px) * var(--term-scale, 1))/1.06 var(--term-font, var(--serif)); letter-spacing: -.048em; }
+.field-entry h2[data-length="medium"] button { font-size: calc(clamp(35px, 6.6cqw, 66px) * var(--term-scale, 1)); }
+.field-entry h2[data-length="long"] button { font-size: calc(clamp(30px, 5.1cqw, 54px) * var(--term-scale, 1)); }
 .field-entry h2 button:hover { color: var(--pine); }
 .field-pronunciation { flex-wrap: wrap; gap: 6px 14px; color: var(--muted); }
 .field-pronunciation button { gap: 8px; font-size: 16px; text-align: left; }
 .field-pronunciation svg { flex: none; padding: 10px; width: 38px; height: 38px; background: var(--tint); color: var(--pine); border-radius: 50%; }
 .field-pronunciation button:hover svg { background: var(--active); color: var(--reverse); }
 .field-term-divider { color: var(--amber); margin-inline: .025em; }
-.field-meaning { text-align: left; font-size: clamp(19px, 2.7cqw, 26px); line-height: 1.55; font-weight: 600; }
+.field-meaning { text-align: left; font-size: calc(clamp(19px, 2.7cqw, 26px) * var(--meaning-scale, 1)); line-height: 1.55; font-weight: 600; }
 .field-meaning em { color: var(--amber); font: italic 1em var(--serif); margin-right: .25em; }
 .field-reveal, .field-navigation > button:last-child {
   min-height: 44px; background: var(--active); color: var(--reverse); border-radius: 11px;
@@ -99,7 +99,7 @@
 }
 .field-reveal:hover, .field-navigation > button:last-child:hover { filter: brightness(1.12); }
 .field-art { position: relative; cursor: zoom-in !important; justify-self: center; min-width: 0; max-width: 100%; }
-.field-art img { max-height: clamp(212px, 34cqw, 334px); max-width: 100%; border-radius: 16px; object-fit: contain; }
+.field-art img { max-height: calc(clamp(212px, 34cqw, 334px) * var(--art-scale, 1)); max-width: 100%; border-radius: 16px; object-fit: contain; }
 .field-art svg { position: absolute; width: 30px; height: 30px; padding: 7px; right: 9px; top: 9px; color: #235444; background: #fffdf7ec; border-radius: 9px; }
 .reader-memory { grid-column: 1 / -1; border-radius: 14px; padding: 10px 16px; gap: 14px; background: var(--note); font-size: 14px; line-height: 1.7; }
 .reader-memory strong { color: var(--amber); font-size: 13px; flex: none; gap: 6px; }
@@ -136,7 +136,7 @@
 .spelling-letters {
   gap: .25em .14em;
   color: var(--ink);
-  font: 700 clamp(24px, 100cqw / max(1, var(--letter-count)), 40px)/1.15 var(--mono);
+  font: 700 calc(clamp(24px, 100cqw / max(1, var(--letter-count)), 40px) * var(--spelling-scale, 1))/1.15 var(--mono);
 }
 .spelling-group { max-width: 100%; gap: .22em .12em; }
 .spelling-slot { width: .78em; text-align: center; padding-bottom: .1em; border-bottom: 3px solid color-mix(in srgb, var(--pine) 50%, transparent); }
@@ -151,8 +151,8 @@
 .field-example + .field-example { border-top: 1px dashed var(--line); }
 .field-example > span { color: var(--muted); font: italic 16px var(--serif); }
 .field-example p, .field-example a { grid-column: 2; }
-.field-example p[lang] { font: clamp(19px, 2.55cqw, 22px)/1.45 var(--serif); }
-.field-example p:not([lang]) { color: var(--muted); font-size: 15px; line-height: 1.65; margin-top: 3px; }
+.field-example p[lang] { font: calc(clamp(19px, 2.55cqw, 22px) * var(--example-scale, 1))/1.45 var(--serif); }
+.field-example p:not([lang]) { color: var(--muted); font-size: calc(15px * var(--example-scale, 1)); line-height: 1.65; margin-top: 3px; }
 .field-highlight { background: linear-gradient(transparent 65%, var(--marker) 65% 95%, transparent 95%); padding-inline: 1px; }
 .field-example button { grid-area: 1 / 3 / span 2; align-self: center; display: grid; place-items: center; height: 40px; border-radius: 50%; color: var(--muted); }
 .field-navigation { flex: none; margin: 0 auto; padding-inline: var(--gutter); width: 100%; max-width: 1150px; background: var(--paper); min-height: 76px; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); }
