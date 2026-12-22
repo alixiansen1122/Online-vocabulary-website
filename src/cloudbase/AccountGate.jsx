@@ -127,11 +127,11 @@ function Login({ client, onLogin, onLocal, message, onRestore, accountEmail, can
           {signup || reset ? switcher("password","返回登录") : switcher("signup","注册新账号")}
           {mode === "otp" && switcher("reset","设置密码")}
         </div>}
-        {mode === "otp" && <p className="text-sm text-slate-500">首次验证后自动注册。登录后可在仪表盘设置密码。</p>}
+        {mode === "otp" && <p className="text-sm text-slate-500">首次验证后自动注册。登录后可在「设置 → 账号与数据」中设置密码。</p>}
       </>}
       {(error || message) && <p className="mt-3 text-sm leading-6 text-orange-700" role="alert">{error || message}</p>}
       {onRestore && (message || error) && <button type="button" className={link} disabled={busy} onClick={onRestore}>重试恢复登录</button>}
-      <button type="button" className={"mt-3 w-full "+link} disabled={busy} onClick={cancel || onLocal}>{cancel ? "返回仪表盘" : "仅在本机学习"}</button>
+      <button type="button" className={"mt-3 w-full "+link} disabled={busy} onClick={cancel || onLocal}>{cancel ? "返回设置" : "仅在本机学习"}</button>
     </form>
   </main>;
 }
