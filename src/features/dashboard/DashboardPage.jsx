@@ -322,6 +322,10 @@ export function DashboardPage({
           <summary className="cursor-pointer px-4 py-3.5 text-base font-bold sm:px-5">学习设置</summary>
           <ReadingSwitch label="打开时先显示学习中心" checked={preferences.startHome} onChange={value=>onPreference("startHome",value)} />
           <label className="studio-row px-4 py-2">手机底栏快捷入口<select value={preferences.mobileAction} onChange={e=>onPreference("mobileAction",e.target.value)}><option value="stats">统计</option><option value="home">学习中心</option><option value="reading">阅读</option><option value="quiz">测验</option></select></label>
+          <ReadingSwitch label="直接显示释义" checked={preferences.directMeanings} onChange={value => onPreference("directMeanings", value)} />
+          <p className="px-4 pb-3 text-sm text-slate-500">打开或切换单词时立即显示释义。仍可用眼睛按钮或快捷键临时隐藏当前词的释义。</p>
+          <ReadingSwitch label="拼写分隔" checked={preferences.spellingSeparated} onChange={value => onPreference("spellingSeparated", value)} />
+          <p className="px-4 pb-3 text-sm text-slate-500">在单词标题和拼写区用圆点分隔音节。开启时显示 hy·dros·phere，关闭时显示 hydrosphere。</p>
           <ReadingSwitch label="拼对后自动切到下一个词" checked={preferences.autoAdvance} onChange={value => onPreference("autoAdvance", value)} />
           <p className="px-4 pb-3 text-sm text-slate-500">适用于词汇页和拼写复习。答对后等待 0.9 秒，答错停留。</p>
           <ReadingSwitch label="专注时 3 秒后自动显示释义" checked={preferences.focusReveal} onChange={value => onPreference("focusReveal", value)} />

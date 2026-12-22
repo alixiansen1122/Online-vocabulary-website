@@ -195,6 +195,10 @@ async function check(width, height) {
   const heading = pane.locator(".field-entry h2 button");
   await detail("hydrosphere").waitFor();
   assert.equal(await heading.textContent(), "hy·dros·phere");
+  for (const key of ["-", "_"]) {
+    await page.keyboard.press(key);
+    assert.equal(await heading.textContent(), "hy·dros·phere");
+  }
   await detail("查看释义").click();
   assert.doesNotMatch(await pane.locator(".field-pronunciation").textContent(), /hy·dros·phere/);
   await detail("拼写").click();
@@ -202,20 +206,13 @@ async function check(width, height) {
   if (mobile) await input.fill("hy");
   else await page.keyboard.type("hy");
   const letters = pane.locator(".spelling-letters");
-  const checkSeparation = async separated => {
-    assert.equal(await heading.textContent(), separated ? "hy·dros·phere" : "hydrosphere");
-    assert.equal(await letters.locator(".spelling-divider").count(), separated ? 2 : 0);
-    assert.equal(await input.inputValue(), "hy");
-    assert.equal(await letters.locator(".spelling-slot").count(), 11);
-    assert.equal(await pane.locator("[data-feedback]").count(), 0);
-    assert.ok(await letters.evaluate(el => el.scrollWidth <= el.clientWidth));
-    assert.ok(await letters.evaluate(el => parseFloat(getComputedStyle(el).fontSize)) >= (mobile ? 24 : 32));
-  };
-  await checkSeparation(true);
-  await page.keyboard.press("-");
-  await checkSeparation(false);
-  await page.keyboard.press("_");
-  await checkSeparation(true);
+  assert.equal(await heading.textContent(), "hy·dros·phere");
+  assert.equal(await letters.locator(".spelling-divider").count(), 2);
+  assert.equal(await input.inputValue(), "hy");
+  assert.equal(await letters.locator(".spelling-slot").count(), 11);
+  assert.equal(await pane.locator("[data-feedback]").count(), 0);
+  assert.ok(await letters.evaluate(el => el.scrollWidth <= el.clientWidth));
+  assert.ok(await letters.evaluate(el => parseFloat(getComputedStyle(el).fontSize)) >= (mobile ? 24 : 32));
   if (mobile) await input.fill("hydrosphere");
   else await page.keyboard.type("drosphere");
   await pane.locator('[data-feedback="correct"]').waitFor();

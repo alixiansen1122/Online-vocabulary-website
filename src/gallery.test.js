@@ -19,12 +19,18 @@ test("personal art wins over shared, reset reveals current public version",()=>{
 
 test("pre-upgrade backups and older offline settings preserve spelling control and learning data",()=>{
   const old=defaultState();
+  old.spellingSeparated=false;
+  old.shortcutKeys={...old.shortcutKeys,spellingMode:"F6",next:"F8"};
   old.notes={word:"我的笔记"};old.favorites=["word"];
-  for(const key of ["autoAdvance","plainTerm","focusSpeech","focusReveal","termScale","artScale","meaningScale","spellingScale","exampleScale"]) delete old[key];
+  for(const key of ["directMeanings","autoAdvance","plainTerm","focusSpeech","focusReveal","termScale","artScale","meaningScale","spellingScale","exampleScale"]) delete old[key];
   const restored=validateBackup(backupPayload(old,[])).data;
+  assert.equal(restored.directMeanings,false);
+  assert.equal(restored.spellingSeparated,false);
+  assert.equal(restored.shortcutKeys.next,"F8");
+  assert.ok(!Object.hasOwn(restored.shortcutKeys,"spellingMode"));
   assert.equal(restored.autoAdvance,false);
   assert.equal(restored.termScale,100);
-  const next={...restored,autoAdvance:true,termScale:120};
+  const next={...restored,directMeanings:true,autoAdvance:true,termScale:120};
   const meta=emptyMeta();
   const state=replay(structuredClone(restored),diffState(restored,next,20),meta);
   replay(state,diffState(next,restored,10),meta);

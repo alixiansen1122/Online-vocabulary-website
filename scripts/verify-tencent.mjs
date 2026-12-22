@@ -181,7 +181,11 @@ try {
   assert.deepEqual(onPhone.data.favorites, guest.data.favorites);
   assert.deepEqual(onPhone.data.bookNavigation, guest.data.bookNavigation);
   assert.equal(onPhone.studyEvents.length, guest.studyEvents.length);
+  await p.getByText("学习设置",{exact:true}).click();
+  await p.getByRole("switch",{name:"直接显示释义"}).click();
+  await p.getByRole("switch",{name:"拼写分隔",exact:true}).click();
   await click(p, "返回词汇");
+  await p.locator("aside .field-meaning").waitFor();
   await p.context().setOffline(true);
   await p.locator(".reader-word-row").getByText("lithosphere", { exact: true }).click();
   await p.locator("aside").getByRole("button", { name: "收藏到生词本" }).click();
@@ -194,10 +198,14 @@ try {
   await ready(phone);
   const resumed = await snapshot(phone);
   assert.equal(resumed.data.favorites.length, 2);
+  assert.equal(resumed.data.directMeanings,true);
+  assert.equal(resumed.data.spellingSeparated,false);
   assert.ok(resumed.studyEvents.length > onPhone.studyEvents.length);
   await phone.getByRole("link", { name: "退出" }).click();
   await login(phone, "bob");
-  assert.deepEqual((await snapshot(phone)).data.favorites, []);
+  const other=await snapshot(phone);
+  assert.deepEqual(other.data.favorites, []);
+  assert.equal(other.data.directMeanings,false);
   await p.getByRole("link", { name: "退出" }).click();
   await click(p, "仅在本机学习");
   await click(p, "设置");
