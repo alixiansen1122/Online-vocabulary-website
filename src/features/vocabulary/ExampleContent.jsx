@@ -24,6 +24,7 @@ export function HighlightedTerm({ text, term }) {
 }
 
 export function ExampleContent({ learning, word, onPlayExample }) {
+  const [activeSentence, setActiveSentence] = useState(null);
   const [masked, setMasked] = useState(false);
   const [shown, setShown] = useState(new Set());
   const localExamples = useMemo(() => staticBilingualExamples(word), [word]);
@@ -90,7 +91,8 @@ export function ExampleContent({ learning, word, onPlayExample }) {
       {examples.map((example, index) => (
         <div key={`${example.en}-${index}`} className="field-example">
           <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-          <InteractiveText learning={learning} text={example.en} term={word.term} />
+          <InteractiveText learning={learning} text={example.en} term={word.term}
+            active={activeSentence===example.en} activate={()=>setActiveSentence(example.en)} />
           <button
             type="button"
             aria-label={`朗读例句 ${index + 1}`}

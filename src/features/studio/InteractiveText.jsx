@@ -1,13 +1,21 @@
 import { useState } from "react";
-import { levelOf, lookup, passageWords } from "./learning.js";
+import { LookupCard } from "./LookupCard.jsx";
+import "./lookup.css";
+import { levelOf, lookup } from "./learning.js";
 
-export function InteractiveText({learning, text, term, reading=false}) {
+export function InteractiveText({learning, text, term, reading=false, active=true, activate}) {
   const [phrase,select]=useState("");
   const [status,setStatus]=useState("");
   const [marked,mark]=useState("");
+  if(!active && phrase) select("");
   if(!learning) return <p lang="en">{text}</p>;
-  const {stored,lexicon,open,toggleFavorite}=learning;
-  function pick(value) { select(value.slice(0,160)); setStatus(""); }
+  const {stored,lexicon}=learning;
+  function pick(value) {
+    const clean=value.trim().replace(/^[^a-z]+|[^a-z]+$/gi,"").replace(/\s+/g," ");
+    if(clean) activate?.();
+    select(clean.length<=100 ? clean : "");
+    setStatus(clean.length>100?"请选择较短的单词或短语":"");
+  }
   function selection(el) {
     const s=window.getSelection();
     return s && el.contains(s.anchorNode) && el.contains(s.focusNode) ? s.toString().trim() : "";
@@ -18,8 +26,6 @@ export function InteractiveText({learning, text, term, reading=false}) {
     try {await navigator.clipboard.writeText(value);setStatus("已复制");}
     catch {setStatus("请使用系统复制");}
   }
-  const exact=phrase && lookup(lexicon,phrase);
-  const matches=exact ? [exact] : passageWords(lexicon,phrase);
   const target=term?.toLowerCase();
   function collocation(targetEl) {
     const phrase=selection(targetEl.parentElement) || targetEl.textContent;
@@ -48,13 +54,8 @@ export function InteractiveText({learning, text, term, reading=false}) {
           className={cls} onClick={e=>{if(!selection(e.currentTarget.parentElement)) pick(s);}}>{s}</span>;
       })}
     </p>
-    {phrase && <div className="study-lookup" lang="zh">
-      <div className="studio-row"><b>{phrase}</b><button type="button" onClick={()=>copy(phrase)}>复制</button>{status}
-        <button type="button" onClick={()=>pick("")}>关闭</button></div>
-      {!exact && matches.length>0 && <small>词库未收录完整搭配，以下为分词释义</small>}
-      {!matches.length && <small>词库暂未收录</small>}
-      {matches.map(w=><div key={w.id} className="studio-row"><button type="button" onClick={()=>open(w.id)}>{w.term}</button>{w.meaning}
-        <button type="button" onClick={()=>toggleFavorite(w.id)}>{stored.favorites.includes(w.id)?"取消收藏":"加入生词本"}</button></div>)}
-    </div>}
+    {!phrase && status && <small className="study-lookup">{status}</small>}
+    {phrase && <LookupCard key={phrase} learning={learning} phrase={phrase} reading={reading} status={status}
+      copy={copy} close={()=>{pick("");mark("");}}/>}
   </>;
 }

@@ -56,7 +56,7 @@ button, a, summary { touch-action: manipulation; }
   .reader-detail-tabs button:last-child { margin-left: 0; }
   .reader-detail-tabs svg { display: none; }
   .field-example { grid-template-columns: 18px minmax(0, 1fr) 36px; column-gap: 6px; }
-  .field-example button { min-height: 44px; width: 44px; margin-left: -4px; }
+  .field-example > button { min-height: 44px; width: 44px; margin-left: -4px; }
   .field-example > span { font-size: 14px; }
   .field-example p:not([lang]) { font-size: calc(14px * var(--example-scale, 1)); }
   .field-content { padding-top: 12px; }

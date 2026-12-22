@@ -5,7 +5,7 @@ if (!origin.startsWith("https://")) throw Error("Expected an HTTPS website origi
 const root = ".cache/cloudbase";
 const name = "reader-examples";
 const dir = join(root, "functions", name);
-for (const path of ["src/examples.js", "app/api/examples/route.js", "app/api/examples/providers.js"]) {
+for (const path of ["src/examples.js", "app/api/examples/route.js", "app/api/examples/providers.js", "app/api/examples/dictionary.js"]) {
   const target = join(dir, path);
   mkdirSync(dirname(target), { recursive: true });
   copyFileSync(path, target);

@@ -1,8 +1,11 @@
+import { dictionaryResponse } from "./dictionary.js";
 import { collectExamples } from "./providers.js";
 import { MIN_EXAMPLES } from "../../../src/examples.js";
 
 export async function GET(request) {
-  const word = String(new URL(request.url).searchParams.get("word") || "").trim().toLowerCase();
+  const params=new URL(request.url).searchParams;
+  if(params.get("mode")==="lookup") return dictionaryResponse(params.get("word"));
+  const word = String(params.get("word") || "").trim().toLowerCase();
   if (!word || word.length > 80 || !/^[a-zA-Z][a-zA-Z '\-/]*$/.test(word)) {
     return Response.json({ examples: [] }, { status: 400 });
   }

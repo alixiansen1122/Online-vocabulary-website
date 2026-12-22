@@ -36,7 +36,7 @@ test("existing complete backup migrates and FSRS grades replay independently of 
 test("v2 database upgrade keeps existing rows, receipts and unsent work intact",async t=>{
   const name=crypto.randomUUID();
   const old=new Dexie(name);
-  old.version(2).stores({...Object.fromEntries([...rows.filter(r=>r!=="cards"),"settings"].map(k=>[k,"id,order"])),
+  old.version(2).stores({...Object.fromEntries([...rows.filter(r=>!["cards","notebooks","bookMarks","lookupWords"].includes(r)),"settings"].map(k=>[k,"id,order"])),
     meta:"",syncQueue:"++seq",studyEvents:"id",history:"id",recovery:"",receipts:""});
   await old.favorites.put({id:"old",value:true,order:1});
   await old.receipts.put(1,"edit");

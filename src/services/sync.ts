@@ -9,7 +9,7 @@ const counters = z.record(z.string(), z.number().int().nonnegative());
 const remoteSchema = z.object({
   protocol: z.literal(2), owner: z.string(), version: z.number().int().nonnegative(),
   hasState: z.boolean(), state: z.looseObject({ favorites: z.array(z.string()), notes: z.record(z.string(), z.unknown()), customBooks: z.array(z.unknown()) }).nullable(),
-  meta: z.object({ writers: counters, favorites: counters, settings: counters.optional() }),
+  meta: z.object({ writers: counters, favorites: counters, bookMarks: counters.optional(), settings: counters.optional() }),
 });
 const jsonHeaders = { "Content-Type": "application/json" };
 type Requester = (path: string, init: RequestInit) => Promise<Response>;

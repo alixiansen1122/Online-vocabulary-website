@@ -30,11 +30,11 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   const {
     page, setPage, setDetailId, setReviewScope, reviewScope, search, setSearch, pendingScrollId, clearPendingScroll,
     gallery, cloudReady, hintPreference, local, stored, setStored, installation, accountUser, syncStatus, syncMessage, flushCloudState, statsRevision, flushStudyEvents,
-    wordBooks, wordById, activeBook, selectedWord, detailWord, listIndexes, selectedWordIndex, favoriteSet, detailTab, setDetailTab,
+    wordBooks, listFavorites, favoriteBook, wordById, activeBook, selectedWord, detailWord, listIndexes, selectedWordIndex, favoriteSet, detailTab, setDetailTab,
     quickBook, nextBook, setQuickBook, switchBook,
     memoryImage, shortcutKeys, changeShortcut, resetShortcuts, changeSentenceRate, changeBook, importBook, exportData, importData, recordAttempt,
     addSearchHistory, removeSearchHistory, clearSearchHistory, openWordFromDashboard, openWordFromSearch,
-    moveWordSelection, detailIndex, selectWord, toggleFavorite, toggleFamilyFavorite, meaningsHidden, toggleMeanings, toggleAccent, toggleWordPosition, openDetail,
+    moveWordSelection, detailIndex, selectWord, onSaveLookup, createNotebook, toggleFavorite, toggleFamilyFavorite, meaningsHidden, toggleMeanings, toggleAccent, toggleWordPosition, openDetail,
     changeNote, changeImagery, playExampleAtIndex,
   } = useReader(initialCurrentUser);
 
@@ -105,7 +105,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   const [area, setArea] = useState("home");
   const onStudio = (area = "home") => { setDetailId(null); setArea(area); setPage("studio"); flushStudyEvents(); };
   const lexicon = useMemo(() => dictionary(wordById.values()), [wordById]);
-  const learning = { stored, lexicon, toggleFavorite, open:openWordFromDashboard, onStudio };
+  const learning = { stored, lexicon, wordBooks, favoriteBook, onSaveLookup, toggleFavorite, open:openWordFromDashboard, onStudio };
   const readerTools = {
     learning, setScale: (n: number) => preference("artScale", n), artScale: stored.artScale,
     focusMode: focusMode && page === "words", toggleFocus: page === "words" ? toggleFocus : undefined,
@@ -137,11 +137,11 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
         <div className="lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-slate-200">
           {page === "dashboard" ? (
             <GalleryContext.Provider value={gallery}>
-            <DashboardPage onStudio={onStudio}
+            <DashboardPage onCreateNotebook={createNotebook} onStudio={onStudio}
               preferences={stored} onPreference={preference}
               local={local}
               installation={installation}
-              favorites={stored.favorites}
+              favorites={listFavorites}
               viewed={stored.viewed}
               wordBooks={wordBooks}
               activeBook={activeBook}
@@ -191,10 +191,10 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
               nextBook={nextBook}
               onSwitchBook={switchBook}
               listIndexes={listIndexes}
-              onOpenFavorites={() => changeBook("favorites")}
+              favoriteBook={favoriteBook} onOpenFavorites={() => changeBook(favoriteBook.id)}
               book={activeBook}
               selectedId={selectedWord?.id}
-              favorites={stored.favorites}
+              favorites={listFavorites}
               meaningsHidden={meaningsHidden}
               showWordPosition={stored.showWordPosition}
               onToggleWordPosition={toggleWordPosition}
