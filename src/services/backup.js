@@ -15,7 +15,8 @@ const BACKUP_VERSION = 2;
 
 export function defaultState() {
   return {
-    favorites: [],
+    favorites: [], notebooks: {}, bookMarks: {}, lookupWords: {},
+    exampleBookId: "favorites", favoriteBookId: "favorites",
     viewed: {},
     spellingRecords: {},
     notes: {},
@@ -48,6 +49,11 @@ export function normalizeBackupState(value) {
   const defaults = defaultState();
   return {
     ...defaults,
+    notebooks: isRecord(value.notebooks) ? value.notebooks : {},
+    bookMarks: isRecord(value.bookMarks) ? value.bookMarks : {},
+    lookupWords: isRecord(value.lookupWords) ? value.lookupWords : {},
+    exampleBookId: value.exampleBookId || "favorites",
+    favoriteBookId: value.favoriteBookId || "favorites",
     favorites: Array.isArray(value.favorites) ? value.favorites.filter((item) => typeof item === "string") : [],
     viewed: isRecord(value.viewed) ? value.viewed : {},
     spellingRecords: normalizeSpellingRecords(value.spellingRecords),
@@ -121,7 +127,7 @@ export function validateBackup(parsed, fallback = {}) {
   if (!isRecord(parsed.data) || !fields.some(key => Object.hasOwn(parsed.data, key))) throw new Error("备份数据不完整");
   if (parsed.version === 2) {
     // Existing v2 backups predate the optional per-book reading positions.
-    if (fields.some(key => !["directMeanings", "cards", "startHome", "mobileAction", "dailyNew", "dailyReview", "autoAdvance", "termScale", "meaningScale", "exampleScale", "spellingScale", "artScale", "plainTerm", "focusSpeech", "focusReveal", "bookNavigation", "savedColors", "quickTheme", "expandMemoryImages", "hideShortcutHints"].includes(key) && !Object.hasOwn(parsed.data, key))) throw new Error("备份缺少学习数据");
+    if (fields.some(key => !["notebooks", "bookMarks", "lookupWords", "exampleBookId", "favoriteBookId", "directMeanings", "cards", "startHome", "mobileAction", "dailyNew", "dailyReview", "autoAdvance", "termScale", "meaningScale", "exampleScale", "spellingScale", "artScale", "plainTerm", "focusSpeech", "focusReveal", "bookNavigation", "savedColors", "quickTheme", "expandMemoryImages", "hideShortcutHints"].includes(key) && !Object.hasOwn(parsed.data, key))) throw new Error("备份缺少学习数据");
     const events = parsed.studyEvents;
     if (!Array.isArray(events) || events.some(e => !eventSchema.safeParse(e).success) ||
         new Set(events.map(e => e.id)).size !== events.length) throw new Error("学习事件不完整或重复");
@@ -178,7 +184,14 @@ const card = z.object({ due: count.max(8640000000000000), last_review: count.max
   rating: count.min(1).max(4), state: count.max(3), reps: count, lapses: count,
   stability: z.number().positive(), difficulty: z.number().nonnegative(),
   elapsed_days: count, scheduled_days: count, learning_steps: count });
+const markPair = z.tuple([validId,validId]);
 const schema = z.looseObject({
+  notebooks: z.record(z.string().regex(/^notebook-[a-z0-9-]+$/), z.string().trim().min(1).max(40)).optional(),
+  bookMarks: z.record(validId.refine(key => {
+    try { const pair=JSON.parse(key); return markPair.safeParse(pair).success && JSON.stringify(pair)===key; } catch { return false; }
+  }),z.literal(true)).optional(),
+  lookupWords: z.record(validId, word.extend({meaning:z.string().max(1200)})).refine(entries=>Object.entries(entries).every(([key,w])=>key===w.id && key.startsWith("lookup:") && w.term.length<=100)).optional(),
+  exampleBookId: validId.optional(), favoriteBookId: validId.optional(),
   favorites: z.array(validId).optional(), viewed: keyed.optional(),
   notes: keyed.optional(), spellingRecords: keyed.optional(), imageries: keyed.optional(),
   cards: z.record(validId, card).optional(),

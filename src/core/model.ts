@@ -19,6 +19,8 @@ export interface Settings {
   showWordPosition: boolean;
   meaningsHidden: boolean;
   directMeanings: boolean;
+  exampleBookId: string;
+  favoriteBookId: string;
   spellingSeparated: boolean;
   dailyNew: number;
   dailyReview: number;
@@ -47,6 +49,9 @@ export interface Settings {
 }
 export interface ReaderState extends Settings {
   favorites: string[];
+  notebooks: Record<string, string>;
+  bookMarks: Record<string, boolean>;
+  lookupWords: Record<string, Word>;
   cards: Record<string, Record<string, number>>;
   viewed: Record<string, number>;
   spellingRecords: Record<string, ReviewRecord>;

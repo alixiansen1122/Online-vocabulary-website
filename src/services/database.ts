@@ -34,12 +34,13 @@ export class LearningDB extends Dexie {
     this.localOnly = localOnly;
     this.acceptUnowned = acceptUnowned;
     this.version(1).stores({
-      ...Object.fromEntries([...rows.filter(name => name !== "cards"), "settings"].map(name => [name, "id,order"])),
+      ...Object.fromEntries([...rows.filter(name => !["cards", "notebooks", "bookMarks", "lookupWords"].includes(name)), "settings"].map(name => [name, "id,order"])),
       meta: "", syncQueue: "++seq", studyEvents: "id", recovery: "", receipts: "",
     });
     // Keep history exclusive to accounts. Account sessions retain acknowledged events for offline stats.
     if (!localOnly) this.version(2).stores({ history: "id" });
     this.version(3).stores({ cards: "id,order" });
+    this.version(4).stores({ notebooks: "id,order", bookMarks: "id,order", lookupWords: "id,order" });
   }
 
   private entries(section: Row | "settings"): Table<Entry, string> { return this.table(section); }

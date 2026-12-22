@@ -94,7 +94,7 @@ export function DetailPane({
         <IconButton label={dark ? "切换日间模式" : "切换夜间模式"} onClick={onToggleNight}>
           {dark ? <Sun size={18} /> : <Moon size={18} />}
         </IconButton>
-        <IconButton label={favorite ? "取消收藏" : "收藏到生词本"} onClick={() => onToggleFavorite(word.id)}>
+        <IconButton label={favorite ? "取消收藏" : "收藏到"+(readerTools.learning?.favoriteBook?.title || "生词本")} onClick={() => onToggleFavorite(word.id)}>
           <Star size={19} className={favorite ? "reader-favorite field-star" : ""} />
         </IconButton>
       </header>

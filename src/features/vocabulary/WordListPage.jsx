@@ -14,7 +14,7 @@ import { WordRow } from "./WordRow.jsx";
 export function WordListPage({
   book,
   listIndexes, stored, onStudio,
-  onOpenFavorites,
+  onOpenFavorites, favoriteBook,
   nextBook,
   onSwitchBook,
   selectedId,
@@ -221,8 +221,8 @@ export function WordListPage({
           >
             {VOICE_OPTIONS[accent]?.label || VOICE_OPTIONS.us.label}
           </button>
-          <button type="button" className="field-favorites" onClick={book.id === FAVORITES_BOOK_ID ? onOpenDashboard : onOpenFavorites}>
-            {book.id === FAVORITES_BOOK_ID ? <><BookOpen size={16} />切换词书</> : <><Star size={16} />生词本</>}
+          <button type="button" className="field-favorites" title={favoriteBook.title} onClick={book.id === favoriteBook.id ? onOpenDashboard : onOpenFavorites}>
+            {book.id === favoriteBook.id ? <><BookOpen size={16} />切换词书</> : <><Star size={16} />{favoriteBook.id === FAVORITES_BOOK_ID ? "生词本" : <span className="max-w-16 truncate">{favoriteBook.title}</span>}</>}
           </button>
         </div>
       </header>
@@ -248,7 +248,7 @@ export function WordListPage({
                       {chapterLabel(item.chapter, item.chapterIndex)}
                     </div>
                   ) : (
-                    <WordRow level={levels[levelOf(stored,item.word.id)]}
+                    <WordRow favoriteTitle={favoriteBook.title} level={levels[levelOf(stored,item.word.id)]}
                       word={item.word}
                       selected={selectedId === item.word.id}
                       favorite={favoriteSet.has(item.word.id)}

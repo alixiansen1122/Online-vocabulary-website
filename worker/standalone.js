@@ -1,3 +1,4 @@
+import { dictionaryResponse } from "../app/api/examples/dictionary.js";
 import { collectExamples } from "../app/api/examples/providers.js";
 
 function json(data, cache = "no-store") {
@@ -8,6 +9,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/examples") {
+      if (url.searchParams.get("mode")==="lookup") return dictionaryResponse(url.searchParams.get("word"));
       const word = (url.searchParams.get("word") || "").trim().slice(0, 80);
       if (!word) return json({ examples: [], partial: false });
       try {

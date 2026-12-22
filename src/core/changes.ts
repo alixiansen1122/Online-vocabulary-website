@@ -4,8 +4,8 @@ import type { ReaderState, Settings, Note, Word, Book, Imagery } from "./model.t
 import { recordSpellingAttempt, type ReviewRecord } from "./reviewScheduler.ts";
 import { mergeSpellingRecords } from "../spellingRecords.js";
 
-export const rows = ["favorites", "cards", "viewed", "notes", "noteConflicts", "imageries", "spellingRecords", "familyWords", "customBooks"] as const;
-export const preferences = ["showWordPosition", "meaningsHidden", "directMeanings", "spellingSeparated", "backgroundColor", "accent",
+export const rows = ["favorites", "notebooks", "bookMarks", "lookupWords", "cards", "viewed", "notes", "noteConflicts", "imageries", "spellingRecords", "familyWords", "customBooks"] as const;
+export const preferences = ["exampleBookId", "favoriteBookId", "showWordPosition", "meaningsHidden", "directMeanings", "spellingSeparated", "backgroundColor", "accent",
   "dailyNew", "dailyReview", "startHome", "mobileAction", "autoAdvance", "termScale", "meaningScale", "exampleScale", "spellingScale", "artScale", "plainTerm", "focusSpeech", "focusReveal",
   "savedColors", "quickTheme", "expandMemoryImages", "hideShortcutHints",
   "sentenceRate", "activeBookId", "bookNavigation", "searchHistory", "shortcutKeys"] as const satisfies readonly (keyof Settings)[];
@@ -26,6 +26,7 @@ export type SyncMeta = {
   settings?: Record<string, number>;
   writers: Record<string, number>;
   favorites: Record<string, number>;
+  bookMarks?: Record<string, number>;
 };
 export const emptyMeta = (): SyncMeta => ({ writers: {}, favorites: {} });
 export const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
@@ -135,6 +136,17 @@ export function replay(state: ReaderState, changes: Change[], meta: SyncMeta = e
       meta.favorites[key] = at;
       if (value) favorites.add(key);
       else favorites.delete(key);
+    } else if (section === "bookMarks") {
+      const clocks = meta.bookMarks ??= {};
+      if ((clocks[key] ?? -1) > at) continue;
+      clocks[key] = at;
+      if (value === true) state.bookMarks[key] = true;
+      else if (value === null) delete state.bookMarks[key];
+      else throw Error("无效的词书收藏");
+    } else if (section === "notebooks") {
+      if (value !== null) state.notebooks[key] = value as string;
+    } else if (section === "lookupWords") {
+      if (value !== null && !state.lookupWords[key]?.meaning) state.lookupWords[key] = value as Word;
     } else if (section === "customBooks") {
       if (value === null) books.delete(key);
       else books.set(key, value as Book);

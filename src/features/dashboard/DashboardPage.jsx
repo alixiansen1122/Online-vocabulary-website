@@ -1,3 +1,4 @@
+import { NotebookSettings } from "./NotebookSettings.jsx";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, BookOpen, CalendarDays, HardDrive, Cloud, CloudOff, FileUp, Image as ImageIcon, Keyboard, LoaderCircle, LogOut, RefreshCw, RotateCcw, Star, Volume2 } from "lucide-react";
@@ -10,7 +11,7 @@ import { IconButton } from "../../shared/IconButton.jsx";
 import { MAIN_BOOK_ID, FAVORITES_BOOK_ID, chapterLabel } from "../../core/vocabulary.js";
 
 export function DashboardPage({
-  preferences, onPreference, onStudio,
+  preferences, onPreference, onStudio, onCreateNotebook,
   local,
   installation,
   favorites,
@@ -249,12 +250,8 @@ export function DashboardPage({
           </div>
         </div>
         </details>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white p-4 shadow-sm">
-          <button type="button" onClick={() => { onChangeBook(FAVORITES_BOOK_ID); onBack(); }} className="flex min-h-11 items-center gap-2 font-bold text-orange-600">
-            <Star className="h-5 w-5" /> 生词本 · {favorites.length}
-          </button>
-          <button type="button" onClick={() => onReviewSpelling("mistakes")} className="min-h-11 rounded-md bg-slate-100 px-3 text-sm font-bold text-slate-700">只练错词 · {mistakeCount}</button>
-        </div>
+        <NotebookSettings books={wordBooks} preferences={preferences} onPreference={onPreference} onCreate={onCreateNotebook}
+          onOpen={id=>{onChangeBook(id);onBack();}} mistakeCount={mistakeCount} onReview={()=>onReviewSpelling("mistakes")} />
         <ReadingOptions preferences={preferences} set={onPreference} book={activeBook} />
         <details open className="mb-4 rounded-lg bg-white shadow-sm">
           <summary className="cursor-pointer px-4 py-3.5 font-bold">账号与数据 · {local.cloud ? "云同步" : "本机学习"}</summary>

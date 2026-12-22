@@ -1,3 +1,4 @@
+import { changeMark, saveLookup } from "../features/vocabulary/notebooks.js";
 import { useReaderUI } from "../stores/uiStore.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { speakNavigationWord, speakWord } from "../offlineTts.js";
@@ -26,7 +27,7 @@ export function useReader(initialCurrentUser) {
     page, setPage, reviewScope, setReviewScope, pendingScrollId, setPendingScrollId,
   } = useReaderUI(DEFAULT_DETAIL_TAB);
 
-  const { wordBooks, activeBook, wordById, wordBookById, activeWordIndexById, selectedWord, detailWord, favoriteSet, listIndexes, selectedWordIndex } = useWordBooks(stored, detailId);
+  const { wordBooks, listFavorites, favoriteBook, activeBook, wordById, wordBookById, activeWordIndexById, selectedWord, detailWord, favoriteSet, listIndexes, selectedWordIndex } = useWordBooks(stored, detailId);
   const selectedId = selectedWord?.id;
   const resumed = useRef(false);
   useEffect(() => {
@@ -144,25 +145,26 @@ export function useReader(initialCurrentUser) {
     setPendingScrollId(nextWord.id);
   }, [activeBook.words, selectedWordIndex, detailId, page, selectWord, selectedId, setDetailId, setPendingScrollId]);
 
-  const toggleFavorite = useCallback((id) => {
-    setStored((current) => {
-      const set = new Set(current.favorites);
-      if (set.has(id)) set.delete(id);
-      else set.add(id);
-      return { ...current, favorites: Array.from(set) };
-    });
-  }, [setStored]);
+  const defaultFavoriteId=favoriteBook.id;
+  const toggleFavorite = useCallback(id => {
+    setStored(current=>changeMark(current,defaultFavoriteId,id));
+  }, [setStored,defaultFavoriteId]);
+
+  const onSaveLookup = useCallback((book,word,added) => {
+    setStored(current=>saveLookup(current,book,word,added));
+  },[setStored]);
+  const createNotebook = useCallback(title=>{
+    const id="notebook-"+crypto.randomUUID();
+    setStored(current=>({...current,notebooks:{...current.notebooks,[id]:title}}));
+  },[setStored]);
 
   const toggleFamilyFavorite = useCallback((item) => {
     setStored((current) => {
       const known = wordById.get(item.id);
       const word = known || { id: `family-${termKey(item.term)}`, term: item.term, pos: item.pos || "", meaning: item.meaning || "", source: "拓展", roots: [] };
-      const favorites = new Set(current.favorites);
-      if (favorites.has(word.id)) favorites.delete(word.id);
-      else favorites.add(word.id);
-      return { ...current, favorites: [...favorites], familyWords: known ? current.familyWords : normalizeFamilyWords([...current.familyWords, word]) };
+      return { ...changeMark(current,defaultFavoriteId,word.id), familyWords: known ? current.familyWords : normalizeFamilyWords([...current.familyWords, word]) };
     });
-  }, [setStored, wordById]);
+  }, [setStored, wordById, defaultFavoriteId]);
 
   const flag = key => accountUser?.transport
     ? [stored[key], () => setStored(current => ({ ...current, [key]: !current[key] }))]
@@ -293,12 +295,12 @@ export function useReader(initialCurrentUser) {
   return {
     page, setPage, setDetailId, setReviewScope, reviewScope, search, setSearch, pendingScrollId, clearPendingScroll,
     gallery, cloudReady, hintPreference: flag("hideShortcutHints"), local, stored, setStored, installation, accountUser, syncStatus, syncMessage, flushCloudState, statsRevision, flushStudyEvents,
-    wordBooks, wordById, activeBook, selectedWord, detailWord, listIndexes, selectedWordIndex, favoriteSet, detailTab, setDetailTab,
+    wordBooks, listFavorites, favoriteBook, wordById, activeBook, selectedWord, detailWord, listIndexes, selectedWordIndex, favoriteSet, detailTab, setDetailTab,
     quickBook, nextBook, setQuickBook, switchBook,
     memoryImage, shortcutKeys, changeShortcut, resetShortcuts, changeSentenceRate, changeBook, importBook, exportData, importData, recordAttempt,
     addSearchHistory, removeSearchHistory, clearSearchHistory, openWordFromDashboard, openWordFromSearch,
     moveWordSelection, detailIndex: activeWordIndexById.get(detailId) ?? -1,
-    selectWord, toggleFavorite, toggleFamilyFavorite, meaningsHidden, toggleMeanings, toggleAccent, toggleWordPosition, openDetail,
+    selectWord, onSaveLookup, createNotebook, toggleFavorite, toggleFamilyFavorite, meaningsHidden, toggleMeanings, toggleAccent, toggleWordPosition, openDetail,
     changeNote, changeImagery, playExampleAtIndex,
   };
 }

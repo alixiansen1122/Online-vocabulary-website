@@ -154,7 +154,7 @@
 .field-example p[lang] { font: calc(clamp(19px, 2.55cqw, 22px) * var(--example-scale, 1))/1.45 var(--serif); }
 .field-example p:not([lang]) { color: var(--muted); font-size: calc(15px * var(--example-scale, 1)); line-height: 1.65; margin-top: 3px; }
 .field-highlight { background: linear-gradient(transparent 65%, var(--marker) 65% 95%, transparent 95%); padding-inline: 1px; }
-.field-example button { grid-area: 1 / 3 / span 2; align-self: center; display: grid; place-items: center; height: 40px; border-radius: 50%; color: var(--muted); }
+.field-example > button { grid-area: 1 / 3; align-self: center; display: grid; place-items: center; height: 40px; border-radius: 50%; color: var(--muted); }
 .field-navigation { flex: none; margin: 0 auto; padding-inline: var(--gutter); width: 100%; max-width: 1150px; background: var(--paper); min-height: 76px; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); }
 .field-navigation > button { gap: 9px; color: var(--pine); flex: none; min-height: 44px; font-size: 15px; }
 .field-navigation > button:disabled { opacity: .4; cursor: default; }

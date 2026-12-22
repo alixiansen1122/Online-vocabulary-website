@@ -5,7 +5,7 @@ import { IconButton } from "../../shared/IconButton.jsx";
 import { phoneticFor } from "../../core/vocabulary.js";
 import { WordSplits } from "./Term.jsx";
 
-function WordRowBase({ level, word, selected, favorite, meaningsHidden, accent, wordPosition, showWordPosition, onToggleWordPosition, onToggleMeanings, onSelect, onToggleFavorite, onOpenDetail }) {
+function WordRowBase({ favoriteTitle, level, word, selected, favorite, meaningsHidden, accent, wordPosition, showWordPosition, onToggleWordPosition, onToggleMeanings, onSelect, onToggleFavorite, onOpenDetail }) {
   const [menu, setMenu] = useState(false);
   const [message, setMessage] = useState("");
   const row = useRef(null);
@@ -69,7 +69,7 @@ function WordRowBase({ level, word, selected, favorite, meaningsHidden, accent, 
           {!selected && favorite && <Star size={16} className="field-star" aria-label="已收藏" />}
           {selected && (
             <div className="reader-word-actions" onClick={event => event.stopPropagation()}>
-              <IconButton label={favorite ? "取消收藏" : "收藏到生词本"} onClick={() => onToggleFavorite(word.id)}>
+              <IconButton label={favorite ? "取消收藏" : "收藏到"+favoriteTitle} onClick={() => onToggleFavorite(word.id)}>
                 <Star size={17} className={favorite ? "reader-favorite field-star" : ""} />
               </IconButton>
               <IconButton label="单词详情" onClick={() => onOpenDetail(word.id)}><ListPlus size={19} /></IconButton>
@@ -105,7 +105,7 @@ function WordRowBase({ level, word, selected, favorite, meaningsHidden, accent, 
         {menu && (
           <div className="mt-2 flex flex-wrap items-center gap-3 rounded-lg bg-slate-50 px-3 text-sm font-bold text-slate-700" onClick={event => event.stopPropagation()}>
             <button type="button" className="min-h-11" onClick={copyTerm}>复制单词</button>
-            <button type="button" className="min-h-11 text-orange-700" onClick={() => { onToggleFavorite(word.id); setMenu(false); }}>{favorite ? "取消收藏" : "加入生词本"}</button>
+            <button type="button" className="min-h-11 text-orange-700" onClick={() => { onToggleFavorite(word.id); setMenu(false); }}>{favorite ? "取消收藏" : "加入"+favoriteTitle}</button>
             <button type="button" aria-label="关闭快捷操作" className="ml-auto p-2" onClick={() => setMenu(false)}><X className="h-4 w-4" /></button>
             {message && <span role="status" className="pb-2">{message}</span>}
           </div>
@@ -118,6 +118,7 @@ function WordRowBase({ level, word, selected, favorite, meaningsHidden, accent, 
 export const WordRow = memo(
   WordRowBase,
   (previous, next) =>
+    previous.favoriteTitle === next.favoriteTitle &&
     previous.level === next.level &&
     previous.word === next.word &&
     previous.selected === next.selected &&
