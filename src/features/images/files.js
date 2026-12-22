@@ -1,3 +1,4 @@
+import { readRecording } from "../../services/leda.js";
 import JSZip from "jszip";
 import { matchName } from "./catalog.js";
 
@@ -55,7 +56,7 @@ export async function prepare(file) {
   } finally {image.close()}
 }
 
-export async function downloadChapter(title,entries,load,progress,accent=null) {
+export async function downloadChapter(title,entries,load,progress,accent=null,includeLeda=false) {
   const zip=new JSZip();
   const escape=text=>String(text??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
   const html=['<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'</title>',
@@ -69,11 +70,14 @@ export async function downloadChapter(title,entries,load,progress,accent=null) {
       if(!response.ok||!response.headers.get("content-type")?.startsWith("image/")) throw Error("记忆图未下载完成，请重试");
       zip.file(name,await response.blob());
     }
+    const recording = includeLeda && await readRecording(word.term,accent);
+    const audioPath = recording ? "audio/"+n+".mp3" : "";
+    if (recording) zip.file(audioPath,recording);
     const ipa = (accent === "uk" ? word.phoneticUk : word.phoneticUs) || word.phonetic;
-    html.push('<article><h2>'+escape(word.term)+'</h2><button>朗读</button> '+escape(ipa)+'<details><summary>查看释义</summary>'+escape(word.meaning)+(row||base?'<img loading="lazy" src="'+name+'">':'')+'</details></article>');
+    html.push('<article><h2>'+escape(word.term)+'</h2><button data-audio="'+audioPath+'">朗读</button> '+escape(ipa)+'<details><summary>查看释义</summary>'+escape(word.meaning)+(row||base?'<img loading="lazy" src="'+name+'">':'')+'</details></article>');
     progress(n);
   }
-  html.push('<script>document.onclick=e=>{const b=e.target;if(b.tagName!=="BUTTON")return;if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(b.previousElementSibling.textContent);u.lang="'+(accent==="uk"?"en-GB":"en-US")+'";const voices=speechSynthesis.getVoices().filter(v=>v.localService&&/^en[-_]/i.test(v.lang));const voice=voices.find(v=>v.lang===u.lang)||voices[0];if(voice){u.voice=voice;u.lang=voice.lang}speechSynthesis.speak(u)}</script>');
+  html.push('<script>const player=new Audio();document.onclick=e=>{const b=e.target;if(b.tagName!=="BUTTON")return;player.pause();window.speechSynthesis?.cancel();if(b.dataset.audio){player.src=b.dataset.audio;player.play();return}if(!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(b.previousElementSibling.textContent);u.lang="'+(accent==="uk"?"en-GB":"en-US")+'";const voices=speechSynthesis.getVoices().filter(v=>v.localService&&/^en[-_]/i.test(v.lang));const voice=voices.find(v=>v.lang===u.lang)||voices[0];if(voice){u.voice=voice;u.lang=voice.lang}speechSynthesis.speak(u)}</script>');
   zip.file("index.html",html.join(""));
   const link=document.createElement("a");
   link.href=URL.createObjectURL(await zip.generateAsync({type:"blob"}));

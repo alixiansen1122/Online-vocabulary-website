@@ -42,6 +42,8 @@ export interface Settings {
   hideShortcutHints: boolean;
   accent: "uk" | "us";
   sentenceRate: number;
+  usWordVoice: "browser" | "leda";
+  ukWordVoice: "browser" | "leda";
   wordRate: number;
   wordRepeat: number;
   wordAutoPlay: boolean;

@@ -91,6 +91,10 @@ try {
   await devicePage.getByRole("button",{name:"已加入",exact:true}).waitFor();
   await clickLookup("设置");
   await a.getByText("学习设置",{exact:true}).click();
+  await a.locator(".voice-settings summary").click();
+  await a.getByLabel("美音来源").selectOption("leda");
+  await a.getByLabel("英音来源").selectOption("browser");
+  await a.locator(".voice-settings summary").click();
   await a.getByRole("switch",{name:"直接显示释义"}).click();
   await a.getByRole("switch",{name:"拼写分隔",exact:true}).click();
   await a.getByRole("switch",{name:"默认展开联想记忆图"}).click();
@@ -127,6 +131,8 @@ try {
   assert.equal(cloud.state.lookupWords["lookup:zzztestword"].meaning,"跨端核验");
   assert.equal(cloud.state.bookMarks[JSON.stringify([notebookId,"lookup:zzztestword"])],true);
   assert.equal(cloud.state.directMeanings,true);
+  assert.equal(cloud.state.usWordVoice,"leda");
+  assert.equal(cloud.state.ukWordVoice,"browser");
   assert.equal(cloud.state.spellingSeparated,false);
   await b.locator(".reader-detail-sheet .field-meaning").waitFor();
   assert.deepEqual(cloud.state.savedColors,["#CDDFEE"]);

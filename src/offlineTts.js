@@ -1,3 +1,5 @@
+import { preparedRecording, readRecording, sourceKey } from "./services/leda.js";
+
 const SPEECH_RATE = 1.05;
 const NAVIGATION_SPEECH_DELAY = 90;
 let cachedVoices = [];
@@ -115,7 +117,20 @@ export function configurePronunciation(next) {
   settings = next;
 }
 
+let player, currentUrl, loadTimer;
+function releaseRecording() {
+  clearTimeout(loadTimer);
+  if (!player || !currentUrl) return;
+  player.onplaying = player.onended = player.onerror = null;
+  player.pause();
+  player.removeAttribute("src");
+  player.load();
+  URL.revokeObjectURL(currentUrl);
+  currentUrl = null;
+}
+
 export function cancelSpeech() {
+  releaseRecording();
   ++sequence;
   clearTimeout(repeatTimer);
   clearTimeout(pendingSpeechTimer);
@@ -142,10 +157,53 @@ export function speakWord(text, accent = "us", options = {}) {
     repeatTimer = window.setTimeout(start, 600);
   }
 
-  function start() {
+  let browserOnly = sentence || settings[sourceKey(accent)] !== "leda" || typeof window.Audio !== "function";
+
+  function browser() {
     if (id !== sequence) return;
+    browserOnly = true;
     if (!speechSynthesisApi()) return notifySpeechError(word, accent, rate, "unsupported", sentence);
     playWord(word, accent, rate, finished, sentence);
+  }
+
+  function start() {
+    if (id !== sequence) return;
+    if (browserOnly) return browser();
+    let settled = false;
+    const fallback = () => {
+      if (id !== sequence || settled) return;
+      settled = true;
+      releaseRecording();
+      browser();
+    };
+    const play = blob => {
+      if (id !== sequence || settled) return;
+      if (!blob) return fallback();
+      try {
+        player ??= new window.Audio();
+        player.onplaying = () => {
+          if (id !== sequence || settled) return;
+          clearTimeout(loadTimer);
+          window.dispatchEvent(new CustomEvent("reader-speech-start"));
+        };
+        player.onended = () => {
+          if (id !== sequence || settled) return;
+          settled = true;
+          releaseRecording();
+          finished();
+        };
+        player.onerror = fallback;
+        currentUrl = URL.createObjectURL(blob);
+        player.src = currentUrl;
+        player.playbackRate = rate;
+        player.preservesPitch = true;
+        player.play()?.catch(fallback);
+      } catch {fallback();}
+    };
+    loadTimer = window.setTimeout(fallback, 4500);
+    const ready = preparedRecording(word,accent);
+    if (ready) play(ready);
+    else readRecording(word,accent).then(play,fallback);
   }
   if (options.delay > 0) pendingSpeechTimer = window.setTimeout(start, options.delay);
   else start();

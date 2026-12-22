@@ -10,8 +10,8 @@ body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,s
 main{max-width:38rem;padding:24px;margin:auto}header,article{display:flex;align-items:center;justify-content:space-between;gap:8px}
 a,button{color:var(--pine);font-weight:700} button,input{padding:11px 15px;background:transparent;border:1px solid var(--line);border-radius:12px;font-size:16px}
 input{box-sizing:border-box;width:100%;margin:8px 0 20px;color:var(--ink)}
-article{padding:16px 0;border-top:1px solid var(--line)}
-strong{flex:1;overflow-wrap:anywhere;font:24px Georgia}button{cursor:pointer}
+article{flex-wrap:wrap;padding:16px 0;border-top:1px solid var(--line)}
+article div{display:flex;flex-wrap:wrap;gap:6px}article button{font-size:14px;padding:8px 10px;min-height:40px}strong{flex:1 1 145px;overflow-wrap:anywhere;font:24px Georgia}button{cursor:pointer}
 button[aria-pressed=true]{border-color:var(--pine)}h1{font-size:24px}#notice{font-size:14px}
 </style>
 <main>
@@ -34,16 +34,51 @@ button[aria-pressed=true]{border-color:var(--pine)}h1{font-size:24px}#notice{fon
   const input = document.querySelector("input");
   const list = document.querySelector("#list"), more = document.querySelector("#more");
   const synth = window.speechSynthesis;
-  let count = 40, active;
-  function play(term, voice, btn) {
+  const audio = new Audio();
+  const cache = await caches.open("reader-leda-v1");
+  const directory = await (await cache.match("/leda/directory.json"))?.json() ?? {};
+  const available = new Set((await cache.keys()).map(req=>new URL(req.url).pathname));
+  let count = 40, active, source, sequence = 0;
+  function stop() {
+    ++sequence;
     active = null;
-    synth.cancel();
+    synth?.cancel();
+    audio.onended = audio.onerror = null;
+    audio.pause();
+    if (source) {
+      audio.removeAttribute("src");
+      URL.revokeObjectURL(source);
+      source = null;
+    }
+    list.querySelector("[aria-pressed]")?.removeAttribute("aria-pressed");
+  }
+  async function recording(clip,btn) {
+    stop();
+    const id = sequence;
+    const fail = () => {
+      if (id !== sequence) return;
+      stop();
+      notice.textContent = "录音不可用，请联网后重新下载。";
+    };
+    try {
+      const [path,start,end] = clip;
+      const blob = await (await cache.match(path)).blob();
+      if (id !== sequence) return;
+      source = URL.createObjectURL(blob.slice(start,end,"audio/mpeg"));
+      audio.src = source;
+      audio.onended = () => {if (id === sequence) stop();};
+      audio.onerror = fail;
+      btn.setAttribute("aria-pressed","true");
+      await audio.play();
+    } catch {fail();}
+  }
+  function play(term, voice, btn) {
+    stop();
     if (synth.paused) synth.resume();
     const utterance = new SpeechSynthesisUtterance(term);
     active = utterance;
     utterance.voice = voice;
     utterance.lang = voice.lang;
-    list.querySelector("[aria-pressed]")?.removeAttribute("aria-pressed");
     btn.setAttribute("aria-pressed","true");
     utterance.onend = utterance.onerror = e => {
       if (active !== utterance) return;
@@ -60,18 +95,29 @@ button[aria-pressed=true]{border-color:var(--pine)}h1{font-size:24px}#notice{fon
       [voices.find(v=>v.lang.toLowerCase().replace("_","-")===lang), label]).filter(([voice])=>voice);
     if (!accents.length && voices.length) accents.push([voices[0],"朗读"]);
     notice.textContent = "已保存 "+items.length+" 词 · 找到 "+matches.length+" 词。" +
-      (voices.length ? "仅使用本机语音，离线试听不改变学习进度。" : "未检测到本地英语语音，请在系统设置安装英语语音包。");
+      (voices.length ? "离线试听不改变学习进度。" : "未检测到本地英语语音，可使用已下载的 Leda 录音。");
     list.replaceChildren();
     for (const term of matches.slice(0,count)) {
       const el = document.createElement("article"), label = document.createElement("strong");
       label.textContent = term;
       el.append(label);
+      const controls = document.createElement("div");
+      const clips = directory[term.toLowerCase()];
+      for (const [i,lang] of ["美音","英音"].entries()) {
+        const clip = clips?.[i];
+        if (!clip || !available.has(clip[0])) continue;
+        const btn = document.createElement("button");
+        btn.textContent = lang+" · Leda";
+        btn.onclick = () => recording(clip,btn);
+        controls.append(btn);
+      }
       for (const [voice,name] of accents) {
         const btn = document.createElement("button");
-        btn.textContent = name;
+        btn.textContent = name+" · 浏览器";
         btn.onclick = () => play(term,voice,btn);
-        el.append(btn);
+        controls.append(btn);
       }
+      el.append(controls);
       list.append(el);
     }
     more.hidden = count >= matches.length;
