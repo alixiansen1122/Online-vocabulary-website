@@ -136,6 +136,7 @@ function OfflineWords({ book, word }) {
       <button type="button" onClick={()=>update(confirm)}>确认清理</button><button type="button" onClick={()=>setConfirm(false)}>取消</button>
     </div>}
     {message && <p role="status">{message}</p>}
+    {audio && <p>新版采用 Gemini 3.8 Flash TTS。下载后更新所选录音，其他章节和口音可继续离线使用。</p>}
     <p>仅保存匹配的内置单词，同一浏览器的使用者均可查看。下载不会更改朗读来源。</p>
   </div>;
 }
@@ -156,7 +157,7 @@ export function PronunciationSettings({ preferences: prefs, set, book, word }) {
           <label key={id}>{label}来源
             <select value={prefs[sourceKey(id)]} onChange={e=>set(sourceKey(id), e.target.value)}>
               <option value="browser">浏览器朗读</option>
-              <option value="leda">Leda 女声</option>
+              <option value="leda">Gemini 3.8 · Leda 女声</option>
             </select>
           </label>)}
       </div>

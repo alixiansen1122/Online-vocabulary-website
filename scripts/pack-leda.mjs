@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import book from "../src/data/bbdc-yszch.json" with { type: "json" };
 
-const source = resolve(process.argv[2] || "generated-audio/leda");
+const source = resolve(process.argv[2] || "generated-audio/g38-library");
 const manifest = JSON.parse(await readFile(resolve(source,"manifest.json"),"utf8"));
 const terms = [...new Set(book.chapters.flatMap(c=>c.words.map(w=>w.term.trim().toLowerCase())))];
 const packs = [];
