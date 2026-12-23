@@ -1,6 +1,6 @@
 # 单词发音与离线使用
 
-进入「设置 → 发音 → 单词发音设置」。上方的美音、英音按钮切换当前口音，两个下拉框分别设置对应口音的朗读来源。默认美音用浏览器，英音用 Google Cloud Chirp 3 HD Leda 女声。原来选择的口音不变，登录后两项偏好分别随账号同步。
+进入「设置 → 发音 → 单词发音设置」。上方的美音、英音按钮切换当前口音，两个下拉框分别设置对应口音的朗读来源。默认美音用浏览器，英音用 Gemini 3.8 Flash TTS 的 Leda 女声。原来选择的口音不变，登录后两项偏好分别随账号同步。
 
 - 选择浏览器朗读时直接使用设备的 Web Speech 语音，音色由浏览器和系统决定。
 - 选择 Leda 时播放网站提供的 MP3，自动缓存并预加载当前词和下一词。未收录的单词或录音加载失败时尝试浏览器朗读。不会向语音合成服务发送文字。
@@ -24,6 +24,6 @@
 
 ## 维护
 
-词库 3,673 条，3,631 个不同词形。两种音色为 en-US-Chirp3-HD-Leda 和 en-GB-Chirp3-HD-Leda。部分音标基于 [Misaki](https://github.com/hexgrad/misaki) 0.9.4 词典修订，见 [许可与修改说明](../public/licenses/misaki.txt)。
+词库 3,673 条，3,631 个不同词形。两套录音均使用 gemini-3.8-flash-tts 和 Leda，分别指定通用美音和现代标准英音。更新旧设备的离线包时，在「离线发音」选择对应范围和口音，重新下载即可。部分音标基于 [Misaki](https://github.com/hexgrad/misaki) 0.9.4 词典修订，见 [许可与修改说明](../public/licenses/misaki.txt)。
 
-仓库包含 454 个按内容命名的录音包、字节索引和播放器，日常构建无需额外凭据和音频生成步骤。更新音频时，在项目根目录运行 `node scripts/pack-leda.mjs`，读取本机 generated-audio/leda/manifest.json 和两套已审核的 MP3，按 16 个相邻词形分包。发布时先上传 public/leda 下的新文件，再更新前端。独立版构建后运行 `node scripts/verify-word-audio.mjs` 验证播放及断网功能。
+仓库包含 454 个按内容命名的录音包、字节索引和播放器，日常构建无需额外凭据和音频生成步骤。更新音频时，在项目根目录运行 `node scripts/pack-leda.mjs generated-audio/g38-library`，读取本机 generated-audio/g38-library/manifest.json 和两套已审核的 MP3，按 16 个相邻词形分包。发布时先上传 public/leda 下的新文件，再更新前端。独立版构建后运行 `node scripts/verify-word-audio.mjs` 验证播放及断网功能。

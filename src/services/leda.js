@@ -124,10 +124,7 @@ export async function planRecordings(terms, accents) {
 export async function saveRecordings(packs, signal, progress) {
   const cache = await caches.open(CACHE);
   const index = await library();
-  const directory = Object.fromEntries(Array.from(index, ([term,{us,uk}])=>[
-    term,[us,uk].map(clip=>[clip.pack.url,clip.start,clip.end])
-  ]));
-  await cache.put(INDEX,Response.json(directory));
+  const epoch = generation;
   let next = 0, failure;
   async function worker() {
     while (!signal.aborted && !failure && next<packs.length) {
@@ -139,6 +136,24 @@ export async function saveRecordings(packs, signal, progress) {
     }
   }
   await Promise.all(Array.from({length:4}, worker));
+  if (epoch !== generation) throw Error("录音缓存已清理");
+  // Keep downloaded chapters playable during a voice upgrade, including after a pause.
+  const previous = await (await cache.match(INDEX))?.json().catch(()=>null);
+  const available = new Set((await cache.keys()).map(request=>new URL(request.url).pathname));
+  const obsolete = new Set();
+  const directory = Object.fromEntries(Array.from(index, ([term,{us,uk}])=>[
+    term,[us,uk].map((clip,i)=>{
+      const old = previous?.[term]?.[i];
+      if (old && old[0] !== clip.pack.url && available.has(old[0])) {
+        if (!available.has(clip.pack.url)) return old;
+        obsolete.add(old[0]);
+      }
+      return [clip.pack.url,clip.start,clip.end];
+    })
+  ]));
+  await cache.put(INDEX,Response.json(directory));
+  for (const clips of Object.values(directory)) for (const [url] of clips) obsolete.delete(url);
+  for (const url of obsolete) if (/^\/leda\/(us|uk)\/[a-f0-9]{20}\.bin$/.test(url)) await cache.delete(url);
   if (failure) throw failure;
 }
 
@@ -151,9 +166,15 @@ export async function recordingStatus(packs) {
     saved: new Set(saved.map(pack=>pack.url)),
     count: saved.length,
     bytes: saved.reduce((total, pack) => total + pack.size, 0),
-    indexed: keys.has(INDEX),
+    indexed: keys.has(INDEX) && (!packs.length || await directoryCovers(cache,packs)),
     any: [...keys].some(key => key.endsWith(".bin")),
   };
+}
+
+async function directoryCovers(cache,packs) {
+  const directory = await (await cache.match(INDEX))?.json().catch(()=>null);
+  const urls = new Set(Object.values(directory || {}).flatMap(pair=>pair.map(clip=>clip?.[0])));
+  return packs.every(pack=>urls.has(pack.url));
 }
 
 export async function clearRecordings(packs) {

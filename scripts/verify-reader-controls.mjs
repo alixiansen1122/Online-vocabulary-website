@@ -71,11 +71,24 @@ try {
       await page.getByRole("searchbox",{name:"搜索设置"}).fill("Leda");
       await page.getByLabel("离线内容").waitFor();
       await page.waitForFunction(()=>navigator.serviceWorker.controller);
+      // Simulate a saved chapter from the preceding voice release.
+      await page.evaluate(async () => {
+        const cache=await caches.open("reader-leda-v1");
+        const other="/leda/us/00000000000000000001.bin";
+        const current="/leda/uk/00000000000000000002.bin";
+        for (const url of [other,current]) await cache.put(url,new Response("old"));
+        await cache.put("/leda/directory.json",Response.json({atmosphere:[null,[current,0,3]],incidentally:[[other,0,3],null]}));
+      });
       await page.getByLabel("离线内容").selectOption("both");
       await button("下载词表和录音").click();
       await page.getByText(/词表和录音已保存/).waitFor();
       const state=()=>page.locator(".voice-download progress").evaluate(el=>[el.value,el.max]);
       assert.deepEqual(await state(),[32,32]);
+      assert.deepEqual(await page.evaluate(async()=>{
+        const cache=await caches.open("reader-leda-v1");
+        const directory=await (await cache.match("/leda/directory.json")).json();
+        return [directory.incidentally[0][0],!!await cache.match("/leda/uk/00000000000000000002.bin")];
+      }),["/leda/us/00000000000000000001.bin",false]);
       await page.locator(".voice-settings summary").click();
       await page.getByLabel("离线内容").waitFor({state:"hidden"});
       await page.locator(".voice-settings summary").click();
