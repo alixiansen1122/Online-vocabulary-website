@@ -5,7 +5,7 @@ import { IconButton } from "../../shared/IconButton.jsx";
 import { phoneticFor } from "../../core/vocabulary.js";
 import { WordSplits } from "./Term.jsx";
 
-function WordRowBase({ favoriteTitle, level, word, selected, favorite, meaningsHidden, accent, wordPosition, showWordPosition, onToggleWordPosition, onToggleMeanings, onSelect, onToggleFavorite, onOpenDetail }) {
+function WordRowBase({ wordBooks, favoriteTitle, level, word, selected, favorite, meaningsHidden, accent, wordPosition, showWordPosition, onToggleWordPosition, onToggleMeanings, onSelect, onToggleFavorite, onOpenDetail }) {
   const [menu, setMenu] = useState(false);
   const [message, setMessage] = useState("");
   const row = useRef(null);
@@ -107,6 +107,15 @@ function WordRowBase({ favoriteTitle, level, word, selected, favorite, meaningsH
             <button type="button" className="min-h-11" onClick={copyTerm}>复制单词</button>
             <button type="button" className="min-h-11 text-orange-700" onClick={() => { onToggleFavorite(word.id); setMenu(false); }}>{favorite ? "取消收藏" : "加入"+favoriteTitle}</button>
             <button type="button" aria-label="关闭快捷操作" className="ml-auto p-2" onClick={() => setMenu(false)}><X className="h-4 w-4" /></button>
+            <select className="notebook-target" aria-label="选择生词本" value="" onChange={event => {
+              const target = wordBooks.find(b=>b.id===event.target.value);
+              if (!target) return;
+              onToggleFavorite(word.id,target.id,true);
+              setMessage("已加入「"+target.title+"」");
+            }}>
+              <option value="" disabled>加入其他词书…</option>
+              {wordBooks?.map(book=><option key={book.id} value={book.id}>{book.title}</option>)}
+            </select>
             {message && <span role="status" className="pb-2">{message}</span>}
           </div>
         )}
@@ -118,6 +127,7 @@ function WordRowBase({ favoriteTitle, level, word, selected, favorite, meaningsH
 export const WordRow = memo(
   WordRowBase,
   (previous, next) =>
+    previous.wordBooks === next.wordBooks &&
     previous.favoriteTitle === next.favoriteTitle &&
     previous.level === next.level &&
     previous.word === next.word &&

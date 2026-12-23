@@ -8,6 +8,14 @@ export function sourceKey(accent) {
   return accent === "uk" ? "ukWordVoice" : "usWordVoice";
 }
 
+export function voiceKey(term,accent) {
+  return accent + ":" + term.trim().toLowerCase();
+}
+
+export function wordSource(settings, term, accent) {
+  return settings.wordVoices?.[voiceKey(term, accent)] ?? settings[sourceKey(accent)] ?? "browser";
+}
+
 function library() {
   return catalog ??= import("./ledaIndex.js").then(({default: packs}) => {
     const index = new Map();
@@ -82,7 +90,7 @@ async function getPack(pack, required = false) {
   const epoch = generation;
   const key = pack.url;
   let job = recent.get(key);
-  if (!job?.saved && required) job = null;
+  if (required) job = null; // Recheck persistent storage after eviction or cleanup by another tab.
   job ??= pending.get(key);
   if (!job) {
     job = loadPack(pack,epoch).finally(()=>{if(pending.get(key)===job) pending.delete(key);});
@@ -120,13 +128,13 @@ export async function saveRecordings(packs, signal, progress) {
     term,[us,uk].map(clip=>[clip.pack.url,clip.start,clip.end])
   ]));
   await cache.put(INDEX,Response.json(directory));
-  let next = 0, completed = 0, failure;
+  let next = 0, failure;
   async function worker() {
     while (!signal.aborted && !failure && next<packs.length) {
       const pack = packs[next++];
       try {
         await getPack(pack,true);
-        progress(++completed);
+        progress(pack);
       } catch (error) {failure = error;}
     }
   }
@@ -134,9 +142,26 @@ export async function saveRecordings(packs, signal, progress) {
   if (failure) throw failure;
 }
 
-export async function clearRecordings() {
+export async function recordingStatus(packs) {
+  if (!await caches.has(CACHE)) return {saved:new Set(),count:0,bytes:0,indexed:false,any:false};
+  const cache = await caches.open(CACHE);
+  const keys = new Set((await cache.keys()).map(request => new URL(request.url).pathname));
+  const saved = packs.filter(pack => keys.has(pack.url));
+  return {
+    saved: new Set(saved.map(pack=>pack.url)),
+    count: saved.length,
+    bytes: saved.reduce((total, pack) => total + pack.size, 0),
+    indexed: keys.has(INDEX),
+    any: [...keys].some(key => key.endsWith(".bin")),
+  };
+}
+
+export async function clearRecordings(packs) {
   generation++;
   recent.clear();
   pending.clear();
-  await caches.delete(CACHE);
+  if (packs) {
+    const cache = await caches.open(CACHE);
+    for (const pack of packs) await cache.delete(pack.url);
+  } else await caches.delete(CACHE);
 }

@@ -39,9 +39,15 @@ export async function studioRequest(env,user,input) {
     }
     return json({data});
   }
+  if(action==="voices") {
+    const items=await rows(`SELECT id,title,live,version FROM studio_publications p
+      WHERE kind='voice' AND version=(SELECT max(version) FROM studio_publications WHERE id=p.id)
+      AND (live=1 OR ?=1)`,Number(admin));
+    return json({items});
+  }
   if(action==="index") {
     const items=await rows(`SELECT id,title,kind,live,updated,version FROM studio_publications p
-      WHERE version=(SELECT max(version) FROM studio_publications WHERE id=p.id)
+      WHERE kind<>'voice' AND version=(SELECT max(version) FROM studio_publications WHERE id=p.id)
       AND (live=1 OR ?=1) ORDER BY updated DESC LIMIT 100`,Number(admin));
     return json({admin,items});
   }
@@ -60,8 +66,10 @@ export async function studioRequest(env,user,input) {
   if(!admin) return failure("需要运营权限",403);
   if(action==="publish") {
     if(!/^[a-z0-9-]{1,64}$/.test(id)||typeof id!=="string"||!Number.isSafeInteger(version)||version<0 ||
-      !["notice","book","log"].includes(kind)||typeof title!=="string"||!title.trim()||title.length>80||
+      !["notice","book","log","voice"].includes(kind)||typeof title!=="string"||!title.trim()||title.length>80||
       typeof body!=="string"||!body.trim()||new TextEncoder().encode(body).length>480000||typeof live!=="boolean") return failure("发布内容无效");
+    if(kind==="voice" && (!/^voice-[a-f0-9]{40}$/.test(id) || !/^(us|uk):.+$/u.test(title) ||
+      (live && (body.length>256000 || !/^[a-zA-Z0-9+/]+=*$/.test(body))))) return failure("录音格式无效");
     const result=await sql(`INSERT OR IGNORE INTO studio_publications(id,version,title,body,kind,live,updated)
       SELECT ?,?,?,?,?,?,? WHERE (SELECT coalesce(max(version),0) FROM studio_publications WHERE id=?)=?
       AND NOT EXISTS(SELECT 1 FROM studio_publications WHERE id=? AND kind<>?)`,

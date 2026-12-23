@@ -1,5 +1,6 @@
 @import "./field-guide.css";
 @import "./reading.css";
+@import "./reader-controls.css";
 
 /* Keep reader theme overrides in a standalone stylesheet. Tailwind's build
    pipeline strips these custom selectors when they share index.css. */

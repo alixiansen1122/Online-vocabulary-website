@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, BookOpen } from "lucide-react";
 import { Usage } from "./Usage.jsx";
-import App from "../App.tsx";
+import { LazyReader as App } from "../shared/LazyReader.jsx";
 import { ReaderMark } from "../shared/ReaderMark.jsx";
 
 const post = data => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });

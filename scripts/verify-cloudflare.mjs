@@ -1,6 +1,7 @@
 // Build the SPA and run wrangler deploy --dry-run --outdir .cache/cf/bundle first.
 // All users, sessions, Turnstile responses and data in this test are local fixtures.
 import JSZip from "jszip";
+import { recordingFor } from "../src/services/leda.js";
 import { chromium } from "playwright-core";
 import { Miniflare, Response } from "miniflare";
 import { readFileSync } from "node:fs";
@@ -170,13 +171,26 @@ try {
   await button(d,"合并此版").waitFor();
   await button(d,"运营管理").click();
   await d.getByText("本站概况",{exact:true}).waitFor();
+  const clip = await recordingFor("oxygen","us");
+  const buffer = readFileSync("public"+clip.pack.url).subarray(clip.start,clip.end);
+  await d.getByLabel("选择校正录音").setInputFiles({name:"oxygen.mp3",mimeType:"audio/mpeg",buffer});
+  d.once("dialog",dlg=>dlg.accept());
+  await button(d,"发布校正录音").click();
+  await d.getByText("校正录音已发布",{exact:true}).waitFor();
   await d.getByPlaceholder("标题").fill("studio fixture");
   await d.getByPlaceholder("正文").fill("notice content");
   d.once("dialog",dlg=>dlg.accept());
   await button(d,"确认发布").click();
   await d.getByText("已发布",{exact:true}).waitFor();
   await button(d,"返回词汇").click();
-  console.log("PASS signed studio admin and publication");
+  await d.locator("aside .voice-badge").click();
+  await button(d,"试听美音").click();
+  await d.locator("aside .voice-panel [role=status]").filter({hasText:"美音 · 校正录音"}).waitFor();
+  await button(d,"发音纠错").click();
+  assert.match(await d.getByLabel("发音问题").inputValue(),/oxygen.*美音.*校正录音/);
+  await button(d,"提交纠错").click();
+  await d.getByText("已提交发音纠错").waitFor();
+  console.log("PASS signed studio admin, audio replacement, playback and feedback");
   await button(d,"设置").click();
   await d.getByText("管理员 · 存储与活跃度").waitFor();
   await d.getByText("记忆图管理与离线学习",{exact:true}).click();

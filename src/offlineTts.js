@@ -1,4 +1,5 @@
-import { preparedRecording, readRecording, sourceKey } from "./services/leda.js";
+import { correctedRecording } from "./services/voiceCorrections.js";
+import { preparedRecording, readRecording, wordSource } from "./services/leda.js";
 
 const SPEECH_RATE = 1.05;
 const NAVIGATION_SPEECH_DELAY = 90;
@@ -54,6 +55,10 @@ function speechRate(value) {
   return Number.isFinite(rate) ? Math.min(2, Math.max(0.5, rate)) : SPEECH_RATE;
 }
 
+function started(text, accent, source, language) {
+  window.dispatchEvent(new CustomEvent("reader-speech-start", {detail:{text, accent, source, language}}));
+}
+
 function playWord(word, accent, rate, finished, sentence) {
   const synthesis = speechSynthesisApi();
   if (!synthesis) return;
@@ -81,7 +86,7 @@ function playWord(word, accent, rate, finished, sentence) {
     if (activeUtterance !== utterance) return;
     window.clearTimeout(startTimer);
     startTimer = null;
-    window.dispatchEvent(new CustomEvent("reader-speech-start"));
+    started(word, accent, "browser", utterance.lang);
   };
   utterance.onend = () => {
     if (activeUtterance !== utterance) return;
@@ -150,14 +155,21 @@ export function speakWord(text, accent = "us", options = {}) {
   const id = sequence;
   const sentence = !!options.sentence;
   const rate = speechRate(options.rate ?? (sentence ? SPEECH_RATE : settings.wordRate ?? 1));
-  let remaining = sentence ? 1 : settings.wordRepeat || 1;
+  let remaining = sentence || options.compare || options.once ? 1 : options.repeat || settings.wordRepeat || 1;
 
   function finished() {
-    if (id !== sequence || --remaining <= 0) return;
+    if (id !== sequence) return;
+    if (options.compare) {
+      repeatTimer = window.setTimeout(() => {
+        if (id === sequence) speakWord(word, accent === "us" ? "uk" : "us", { once:true });
+      }, 400);
+      return;
+    }
+    if (--remaining <= 0) return;
     repeatTimer = window.setTimeout(start, 600);
   }
 
-  let browserOnly = sentence || settings[sourceKey(accent)] !== "leda" || typeof window.Audio !== "function";
+  let browserOnly = sentence || (options.source ?? wordSource(settings,word,accent)) !== "leda" || typeof window.Audio !== "function";
 
   function browser() {
     if (id !== sequence) return;
@@ -176,6 +188,14 @@ export function speakWord(text, accent = "us", options = {}) {
       releaseRecording();
       browser();
     };
+    let corrected = false;
+    const packaged = () => {
+      if (id !== sequence || settled) return;
+      corrected = false;
+      const ready = preparedRecording(word,accent);
+      if (ready) play(ready);
+      else readRecording(word,accent).then(play,fallback);
+    };
     const play = blob => {
       if (id !== sequence || settled) return;
       if (!blob) return fallback();
@@ -184,7 +204,7 @@ export function speakWord(text, accent = "us", options = {}) {
         player.onplaying = () => {
           if (id !== sequence || settled) return;
           clearTimeout(loadTimer);
-          window.dispatchEvent(new CustomEvent("reader-speech-start"));
+          started(word,accent,corrected ? "corrected" : "leda");
         };
         player.onended = () => {
           if (id !== sequence || settled) return;
@@ -201,9 +221,12 @@ export function speakWord(text, accent = "us", options = {}) {
       } catch {fallback();}
     };
     loadTimer = window.setTimeout(fallback, 4500);
-    const ready = preparedRecording(word,accent);
-    if (ready) play(ready);
-    else readRecording(word,accent).then(play,fallback);
+    const replacement = correctedRecording(word,accent);
+    if (!replacement) packaged();
+    else replacement.then(blob => {
+      if (blob) { corrected = true; play(blob); }
+      else packaged();
+    }, packaged);
   }
   if (options.delay > 0) pendingSpeechTimer = window.setTimeout(start, options.delay);
   else start();

@@ -18,6 +18,14 @@ test("D1 studio enforces owner, admin, version, withdrawal, redaction and submis
   assert.equal((await rpc("b",p)).status,403);
   assert.equal((await rpc("b",{owner:"a",action:"stats"})).status,403);
   assert.equal((await rpc("b",{action:"stats"})).status,403);
+  const voice={...p,kind:"voice",title:"uk:tub",id:"voice-"+"a".repeat(40),body:"SUQz"};
+  assert.equal((await rpc("b",voice)).status,403);
+  assert.equal((await rpc("a",voice)).status,200);
+  assert.equal((await (await rpc("b",{action:"voices"})).json()).items[0].title,"uk:tub");
+  assert.equal((await (await rpc("b",{action:"index"})).json()).items.length,0);
+  assert.equal((await rpc("a",{...voice,version:1,live:false,body:"-"})).status,200);
+  assert.equal((await (await rpc("b",{action:"voices"})).json()).items.length,0);
+  assert.equal((await rpc("b",{action:"read",id:voice.id,version:1})).status,404);
   assert.equal((await rpc("a",p)).status,200);
   assert.equal((await rpc("a",p)).status,409);
   const read={action:"read",id:p.id,version:1};

@@ -1,8 +1,9 @@
+import { attachVoices } from "../services/voiceCorrections.js";
 import { changeMark, saveLookup } from "../features/vocabulary/notebooks.js";
 import { useReaderUI } from "../stores/uiStore.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cancelSpeech, configurePronunciation, speakNavigationWord, speakWord } from "../offlineTts.js";
-import { readRecording, sourceKey } from "../services/leda.js";
+import { readRecording, wordSource } from "../services/leda.js";
 import { useAppInstall } from "../appInstall.js";
 import { normalizeFamilyWords, termKey } from "../wordFamilies.js";
 import { recordSpellingAttempt } from "../spellingRecords.js";
@@ -20,6 +21,7 @@ import { useReaderShortcuts } from "../features/vocabulary/useReaderShortcuts.js
 
 export function useReader(initialCurrentUser) {
   const installation = useAppInstall();
+  useEffect(() => attachVoices(initialCurrentUser), [initialCurrentUser]);
 
   const { local, stored, setStored, cloudReady, accountUser, syncStatus, syncMessage, flushCloudState, flushStudyEvents, statsRevision, migrateViews } = useReaderState(initialCurrentUser);
 
@@ -30,23 +32,23 @@ export function useReader(initialCurrentUser) {
 
   const { wordBooks, listFavorites, favoriteBook, activeBook, wordById, wordBookById, activeWordIndexById, selectedWord, detailWord, favoriteSet, listIndexes, selectedWordIndex } = useWordBooks(stored, detailId);
   const selectedId = selectedWord?.id;
-  const { wordRate, wordRepeat, accent, usWordVoice, ukWordVoice } = stored;
+  const { wordRate, wordRepeat, accent, usWordVoice, ukWordVoice, wordVoices } = stored;
   useEffect(() => {
-    configurePronunciation({ wordRate, wordRepeat, usWordVoice, ukWordVoice });
+    configurePronunciation({ wordRate, wordRepeat, usWordVoice, ukWordVoice, wordVoices });
     return cancelSpeech;
-  }, [wordRate, wordRepeat, accent, usWordVoice, ukWordVoice]);
-  const activeSource = stored[sourceKey(accent)];
+  }, [wordRate, wordRepeat, accent, usWordVoice, ukWordVoice, wordVoices]);
+
   useEffect(() => {
-    if (!cloudReady || page !== "words" || activeSource !== "leda" || selectedWordIndex == null) return;
+    if (!cloudReady || page !== "words" || selectedWordIndex == null) return;
     if (navigator.onLine === false || navigator.connection?.saveData) return;
     const timer = setTimeout(() => {
       if (document.hidden) return;
       for (const word of activeBook.words.slice(selectedWordIndex, selectedWordIndex + 2)) {
-        readRecording(word.term, accent).catch(() => {});
+        if (wordSource({ wordVoices, usWordVoice, ukWordVoice }, word.term, accent) === "leda") readRecording(word.term, accent).catch(() => {});
       }
     }, 350);
     return () => clearTimeout(timer);
-  }, [activeSource, accent, activeBook.words, selectedWordIndex, cloudReady, page]);
+  }, [wordVoices, usWordVoice, ukWordVoice, accent, activeBook.words, selectedWordIndex, cloudReady, page]);
   const resumed = useRef(false);
   useEffect(() => {
     if (!cloudReady || resumed.current) return;
@@ -55,7 +57,7 @@ export function useReader(initialCurrentUser) {
     if (!accountUser?.transport) return;
     if (!selectedId || stored.bookNavigation.positions[activeBook.id] !== selectedId) return;
     setPendingScrollId(selectedId);
-    if (!window.matchMedia("(min-width: 1024px)").matches) setDetailId(selectedId);
+    if (!window.matchMedia("(min-width: 820px)").matches) setDetailId(selectedId);
   }, [cloudReady, accountUser, stored.startHome, setPage, activeBook.id, selectedId, stored.bookNavigation, setDetailId, setPendingScrollId]);
 
   const { target: quickBook, next: nextBook } = switchDestination(wordBooks, activeBook.id, stored.bookNavigation);
@@ -169,8 +171,8 @@ export function useReader(initialCurrentUser) {
   }, [activeBook.words, selectedWordIndex, detailId, page, selectWord, selectedId, setDetailId, setPendingScrollId]);
 
   const defaultFavoriteId=favoriteBook.id;
-  const toggleFavorite = useCallback(id => {
-    setStored(current=>changeMark(current,defaultFavoriteId,id));
+  const toggleFavorite = useCallback((id, target = defaultFavoriteId, added) => {
+    setStored(current=>changeMark(current,target,id,added));
   }, [setStored,defaultFavoriteId]);
 
   const onSaveLookup = useCallback((book,word,added) => {
@@ -225,7 +227,7 @@ export function useReader(initialCurrentUser) {
   });
 
   const openDetail = useCallback((id) => {
-    setDetailId(window.matchMedia("(min-width: 1024px)").matches ? null : id);
+    setDetailId(window.matchMedia("(min-width: 820px)").matches ? null : id);
     setDetailTab(noteHasContent(stored.notes?.[id]) ? NOTE_TAB : DEFAULT_DETAIL_TAB);
     markViewed(id);
   }, [markViewed, setDetailId, setDetailTab, stored.notes]);

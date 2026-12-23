@@ -16,7 +16,7 @@ export function ReadingSwitch({ checked, onChange, label }) {
 export function ReadingOptions({ preferences, set, book }) {
   const [opened, open] = useState(false);
   return <>
-    <details className="reading-settings">
+    <details data-settings="外观与字号 主题 字体 背景 配色 颜色 字号" className="reading-settings">
       <summary>外观与字号</summary>
       <div className="reading-tones">
         {BACKGROUND_PRESETS.map(({ label, value }) => <button key={value} type="button"
@@ -30,7 +30,7 @@ export function ReadingOptions({ preferences, set, book }) {
       </label>)}
       <div className="reading-sample"><strong>hydrosphere</strong><span>水圈，水界</span></div>
     </details>
-    <details className="reading-settings" onToggle={event => open(event.currentTarget.open)}>
+    <details data-settings="学习设置 记忆图管理 离线学习 上传 图片" className="reading-settings" onToggle={event => open(event.currentTarget.open)}>
       <summary>记忆图管理与离线学习</summary>
       {opened && <Suspense fallback={<p>正在读取图册…</p>}><ImageLibrary book={book} accent={preferences.accent} key={book.id} /></Suspense>}
     </details>

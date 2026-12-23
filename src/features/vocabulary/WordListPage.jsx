@@ -13,7 +13,7 @@ import { WordRow } from "./WordRow.jsx";
 
 export function WordListPage({
   book,
-  listIndexes, stored, onStudio,
+  listIndexes, stored, onStudio, wordBooks,
   onOpenFavorites, favoriteBook,
   nextBook,
   onSwitchBook,
@@ -248,7 +248,7 @@ export function WordListPage({
                       {chapterLabel(item.chapter, item.chapterIndex)}
                     </div>
                   ) : (
-                    <WordRow favoriteTitle={favoriteBook.title} level={levels[levelOf(stored,item.word.id)]}
+                    <WordRow wordBooks={wordBooks} favoriteTitle={favoriteBook.title} level={levels[levelOf(stored,item.word.id)]}
                       word={item.word}
                       selected={selectedId === item.word.id}
                       favorite={favoriteSet.has(item.word.id)}

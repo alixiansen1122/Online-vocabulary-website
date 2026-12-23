@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { recordingFor, planRecordings } from "./services/leda.js";
+import { recordingFor, planRecordings, wordSource } from "./services/leda.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { defaultState, normalizeBackupState, readBackupFile } from "./services/backup.js";
@@ -59,4 +59,23 @@ test("each built-in term has two valid Leda slices and private text does not for
   assert.equal(await recordingFor("secret example sentence","us"),undefined);
   assert.equal(await recordingFor(" TUB ","uk"),await recordingFor("tub","uk"));
   assert.notEqual(await recordingFor("resume","us"),await recordingFor("résumé","us"));
+});
+
+test("per-accent overrides and gestures merge independently and never discard old learning records", () => {
+  const initial = {...defaultState(),favorites:["tub"],viewed:{tub:123}};
+  const a = diffState(initial,{...initial,wordVoices:{"us:tub":"leda"},wordRepeat:5,oneHanded:true},10);
+  const b = diffState(initial,{...initial,wordVoices:{"uk:tub":"browser"},swipeWords:false,thumbAction:"compare"},20);
+  const state = normalizeBackupState(replay(structuredClone(initial),[...a,...b]));
+  assert.equal(wordSource(state," TUB ","us"),"leda");
+  assert.equal(wordSource(state,"tub","uk"),"browser");
+  assert.equal(wordSource(state,"tube","us"),"browser");
+  assert.equal(wordSource(state,"tube","uk"),"leda");
+  assert.equal(state.wordRepeat,5);
+  assert.deepEqual([state.oneHanded,state.swipeWords,state.thumbAction],[true,false,"compare"]);
+  const edits=diffState(state,{...state,wordVoices:{"uk:tub":"browser"}},30);
+  const restored = replay(state,edits);
+  assert.equal(wordSource(restored,"tub","us"),"browser");
+  assert.equal(wordSource(restored,"tub","uk"),"browser");
+  assert.deepEqual(restored.viewed,initial.viewed);
+  assert.deepEqual(restored.favorites,initial.favorites);
 });

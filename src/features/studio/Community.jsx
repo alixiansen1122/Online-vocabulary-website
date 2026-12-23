@@ -1,3 +1,4 @@
+import { VoiceEditor } from "./VoiceEditor.jsx";
 import { useEffect, useState } from "react";
 import { publicationBook, warning } from "./publications.js";
 
@@ -29,7 +30,7 @@ export function Community({community,area,stored,setStored,selectedWord,user}) {
       <textarea aria-label="反馈内容" maxLength={1000} value={text} onChange={e=>write(e.target.value)}/>
       <button className="primary" disabled={!text.trim()} onClick={()=>run(async()=>{await call({action:"feedback",body:text});write("");return "反馈已提交";})}>提交反馈</button>
     </section> : <>
-      {admin && <><Metrics {...{stats,call,run,report,user}}/>
+      {admin && <><VoiceEditor {...{user,selectedWord,run}}/><Metrics {...{stats,call,run,report,user}}/>
       <section><h2>{draft.version?"编辑第 "+draft.version+" 版":"新增发布"}</h2>
         <div className="studio-row"><select aria-label="发布类型" disabled={!!draft.version} value={draft.kind} onChange={e=>edit({...draft,kind:e.target.value})}>
           {Object.entries(kinds).map(([key,name])=><option key={key} value={key}>{name}</option>)}</select>
