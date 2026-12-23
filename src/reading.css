@@ -26,7 +26,7 @@
 .field-recall button[data-reader-action=hint] { background:var(--tint); }
 .reader-theme .field-heading[data-focus] .field-location { visibility:hidden; }
 .field-heading[data-focus] > button:last-child,.field-heading[data-focus] > button:nth-last-child(2) { display:none; }
-@media (min-width:1024px) {
+@media (min-width: 820px) {
   .reader-layout.is-focused { grid-template-columns:minmax(0,1fr); }
   .reader-layout.is-focused > div:first-child { position:absolute; visibility:hidden; width:clamp(300px,27vw,398px); height:100dvh; pointer-events:none; }
   .reader-layout.is-focused .reader-detail-scroll { max-width:1020px; }

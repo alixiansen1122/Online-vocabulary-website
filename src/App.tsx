@@ -45,7 +45,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   const [directReview, setDirectReview] = useState(false);
   const toggleFocus = useCallback(() => setFocusMode(v => !v), []);
   const advance = useCallback(() => {
-    const mobile = !window.matchMedia("(min-width:1024px)").matches;
+    const mobile = !window.matchMedia("(min-width: 820px)").matches;
     const keepKeyboard = mobile && document.activeElement?.matches("[data-spelling-input]");
     moveWordSelection(1);
     if (keepKeyboard) requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".reader-detail-sheet [data-spelling-input]")?.focus({ preventScroll: true }));
@@ -72,7 +72,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
     if (page !== "words" || !selectedWord || !focusMode || stored.directMeanings || !stored.focusReveal || !stored.meaningsHidden || detailTab !== DEFAULT_DETAIL_TAB) return;
     const timer = setTimeout(() => {
       if (!document.hidden && !document.querySelector("[data-imagery-editor], .theme-color-popover") &&
-          (window.matchMedia("(min-width:1024px)").matches || detailWord)) {
+          (window.matchMedia("(min-width: 820px)").matches || detailWord)) {
         setStored((current: import("./core/model.ts").ReaderState) => ({ ...current, meaningsHidden:false }));
       }
     }, 3000);
@@ -107,7 +107,14 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   const lexicon = useMemo(() => dictionary(wordById.values()), [wordById]);
   const learning = { stored, lexicon, wordBooks, favoriteBook, onSaveLookup, toggleFavorite, open:openWordFromDashboard, onStudio };
   const readerTools = {
-    learning, setScale: (n: number) => preference("artScale", n), artScale: stored.artScale,
+    learning, user: accountUser, chooseVoice: (key: string, voice: "browser" | "leda" | "") =>
+      setStored((previous: import("./core/model.ts").ReaderState) => {
+        const wordVoices = { ...previous.wordVoices };
+        if (voice) wordVoices[key] = voice;
+        else delete wordVoices[key];
+        return { ...previous, wordVoices };
+      }),
+    setScale: (n: number) => preference("artScale", n), artScale: stored.artScale,
     focusMode: focusMode && page === "words", toggleFocus: page === "words" ? toggleFocus : undefined,
     autoNext: readyForNext ? advance : undefined,
     syncMessage, syncStatus, retry: flushCloudState,
@@ -184,7 +191,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
               onClearHistory={clearSearchHistory}
             />
           ) : (
-            <WordListPage onStudio={onStudio} stored={stored}
+            <WordListPage wordBooks={wordBooks} onStudio={onStudio} stored={stored}
               onReview={() => { setDirectReview(true); setReviewScope("due"); setPage("spelling"); }}
               syncMessage={syncMessage} syncStatus={syncStatus} onRetry={flushCloudState}
               key={activeBook.id}

@@ -8,7 +8,7 @@ export const rows = ["favorites", "notebooks", "bookMarks", "lookupWords", "card
 export const preferences = ["exampleBookId", "favoriteBookId", "showWordPosition", "meaningsHidden", "directMeanings", "spellingSeparated", "backgroundColor", "accent",
   "dailyNew", "dailyReview", "startHome", "mobileAction", "autoAdvance", "termScale", "meaningScale", "exampleScale", "spellingScale", "artScale", "plainTerm", "focusSpeech", "focusReveal",
   "savedColors", "quickTheme", "expandMemoryImages", "hideShortcutHints",
-  "usWordVoice", "ukWordVoice", "wordRate", "wordRepeat", "wordAutoPlay",
+  "usWordVoice", "ukWordVoice", "wordVoices", "swipeWords", "oneHanded", "thumbAction", "wordRate", "wordRepeat", "wordAutoPlay",
   "sentenceRate", "activeBookId", "bookNavigation", "searchHistory", "shortcutKeys"] as const satisfies readonly (keyof Settings)[];
 export type Row = typeof rows[number];
 const safeKey = z.string().min(1).max(512).refine(key => !["__proto__", "constructor", "prototype"].includes(key));
@@ -54,7 +54,7 @@ export function diffState(previous: ReaderState, next: ReaderState, at = Date.no
   }
   for (const key of preferences) {
     if (!same(previous[key], next[key])) changes.push({ section: "settings", key, value: next[key], at,
-      ...(key === "bookNavigation" || key === "shortcutKeys" || key === "savedColors" ? { before: previous[key] } : {}) });
+      ...(key === "bookNavigation" || key === "shortcutKeys" || key === "wordVoices" || key === "savedColors" ? { before: previous[key] } : {}) });
   }
   // A device can keep reading its original book while another device switches.
   // Associate the new position with the book even if its local ID did not change.
@@ -126,6 +126,16 @@ export function replay(state: ReaderState, changes: Change[], meta: SyncMeta = e
           returnId: next.returnId === old.returnId || !latest("returnId") ? nav.returnId : next.returnId,
           positions,
         };
+      } else if (key === "wordVoices" && before) {
+        const old = before as Settings["wordVoices"];
+        const updated = value as Settings["wordVoices"];
+        const choices = { ...state.wordVoices };
+        for (const term of new Set([...Object.keys(old), ...Object.keys(updated)])) {
+          if (!/^(us|uk):.{1,200}$/u.test(term) || old[term] === updated[term] || !latest("voice:" + term)) continue;
+          if (updated[term] === "browser" || updated[term] === "leda") choices[term] = updated[term];
+          else delete choices[term];
+        }
+        state.wordVoices = choices;
       } else if (key === "shortcutKeys" && before) {
         const keys = { ...state.shortcutKeys };
         const old = before as Settings["shortcutKeys"];

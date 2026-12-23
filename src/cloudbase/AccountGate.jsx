@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { ReaderMark } from "../shared/ReaderMark.jsx";
 import { Eye, EyeOff } from "lucide-react";
-import App from "../App.tsx";
+import { LazyReader as App } from "../shared/LazyReader.jsx";
 import { readerThemeStyle, DEFAULT_BACKGROUND_COLOR } from "../core/readerSettings.js";
-import { cloudTransport } from "./transport.js";
 
-function Login({ client, onLogin, onLocal, message, onRestore, accountEmail, cancel }) {
+function Login({ connecting, requestClient, client, onLogin, onLocal, message, onRestore, accountEmail, cancel }) {
   const auth = client?.auth;
   const [mode, setMode] = useState(accountEmail ? "reset" : "password");
   const [email, setEmail] = useState(accountEmail || "");
@@ -57,6 +56,7 @@ function Login({ client, onLogin, onLocal, message, onRestore, accountEmail, can
   async function submit(event) {
     event.preventDefault();
     if (busy) return;
+    if (!client) { requestClient?.(); return; }
     if (!direct && !challenge) return send();
     setBusy(true);
     setError("");
@@ -79,11 +79,11 @@ function Login({ client, onLogin, onLocal, message, onRestore, accountEmail, can
   const link = "py-2 text-sm font-semibold text-[var(--pine)] disabled:opacity-50";
   const switcher = (next, label) => <button type="button" className={link} disabled={busy} onClick={() => change(next)}>{label}</button>;
   return <main className="reader-theme grid min-h-dvh place-items-center px-5 py-10" style={readerThemeStyle(DEFAULT_BACKGROUND_COLOR)}>
-    <form className="w-full max-w-sm" onSubmit={submit}>
+    <form className="w-full max-w-sm" onSubmit={submit} onFocusCapture={event => { if (!client && event.target.matches("input")) requestClient?.(); }}>
       <div className="mb-5"><ReaderMark /></div>
       <h1 className="text-3xl font-bold">{reset ? "设置 / 重置密码" : signup ? "注册邮箱账号" : "雅思词汇真经"}</h1>
       <p className="mt-3 mb-5 text-sm leading-6 text-slate-500">{reset ? "验证原邮箱后设置新密码，原账号和学习记录保持不变。" : signup ? "新邮箱注册时设置密码。已有账号请直接登录。" : "使用同一邮箱，在手机和电脑上接着学。"}</p>
-      {auth && <>
+      {(auth || requestClient) && <>
         {!reset && !signup && <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
           {["password", "otp"].map((v,i) => <button type="button" key={v} aria-pressed={mode === v} disabled={busy}
             className={"rounded-lg py-2 text-sm font-bold " + (mode === v ? "bg-slate-950 text-white" : "text-slate-500")}
@@ -119,9 +119,9 @@ function Login({ client, onLogin, onLocal, message, onRestore, accountEmail, can
           {!accountEmail && <label className="flex items-center gap-2 py-2"><input type="checkbox" checked={remember} disabled={busy} onChange={e=>setRemember(e.target.checked)}/>保持登录</label>}
           {direct && switcher("reset","设置 / 忘记密码？")}
         </div>
-        <button disabled={busy || (!direct && !challenge && !!cooldown)} type="submit"
+        <button disabled={connecting || busy || (!direct && !challenge && !!cooldown)} type="submit"
           className="mt-3 w-full rounded-xl bg-slate-950 px-4 py-3 font-semibold text-white disabled:opacity-60">
-          {busy ? "请稍候…" : direct ? "登录" : challenge ? reset ? "确认设置密码" : signup ? "验证并注册" : "验证并登录" : cooldown ? cooldown + " 秒后可发送" : "获取验证码"}
+          {connecting ? "正在连接…" : busy ? "请稍候…" : direct ? "登录" : challenge ? reset ? "确认设置密码" : signup ? "验证并注册" : "验证并登录" : cooldown ? cooldown + " 秒后可发送" : "获取验证码"}
         </button>
         {!accountEmail && <div className="mt-2 flex flex-wrap justify-between">
           {signup || reset ? switcher("password","返回登录") : switcher("signup","注册新账号")}
@@ -136,12 +136,28 @@ function Login({ client, onLogin, onLocal, message, onRestore, accountEmail, can
   </main>;
 }
 
-export default function AccountGate({ client, env }) {
+export default function AccountGate({ loadClient, resume, env }) {
+  const [client, setClient] = useState(null);
+  const [connecting, setConnecting] = useState(false);
   const [account, setAccount] = useState(null);
   const [editing, setEditing] = useState(false);
-  const [loading, setLoading] = useState(!!client);
-  const [message, setMessage] = useState(client ? "" : "此站尚未配置 CloudBase。可以继续本机学习，记录保留在当前浏览器。");
+  const [loading, setLoading] = useState(!!loadClient && resume);
+  const [message, setMessage] = useState(loadClient ? "" : "此站尚未配置 CloudBase。可以继续本机学习，记录保留在当前浏览器。");
   const auth = client?.auth;
+  const requestClient = useCallback(() => {
+    if (!loadClient) return;
+    return loadClient().then(client=>{
+      setClient(client);
+      setMessage("");
+    }).catch(() => {
+      setLoading(false);
+      setMessage("无法连接登录服务，请检查网络后重试。");
+    }).finally(() => setConnecting(false));
+  }, [loadClient]);
+  useEffect(() => { if (resume) requestClient(); }, [resume, requestClient]);
+  function activate() {
+    if (loadClient && !connecting) { setConnecting(true); requestClient(); }
+  }
   const connect = useCallback(async (address, active = () => true) => {
     for (let attempt = 0; attempt < 3; attempt++) {
       if (!active()) return;
@@ -154,6 +170,8 @@ export default function AccountGate({ client, env }) {
         const user = session?.user;
         if (!user?.id || !user.email || user.is_anonymous ||
             (address && address.toLowerCase() !== user.email.toLowerCase())) throw new Error();
+        if (!active()) return;
+        const { cloudTransport } = await import("./transport.js");
         if (!active()) return;
         const uid = String(user.id);
         const owner = "cloudbase:" + env + ":" + uid;
@@ -201,9 +219,9 @@ export default function AccountGate({ client, env }) {
         setAccount(previous => previous?.transport && previous.userId !== "cloudbase:" + env + ":" + session.user.id ? null : previous);
       }
     });
-    queueMicrotask(() => { if (alive) restore(() => alive); });
+    if (resume) queueMicrotask(() => { if (alive) restore(() => alive); });
     return () => { alive = false; data.subscription.unsubscribe(); };
-  }, [auth, env, restore]);
+  }, [auth, env, restore, resume]);
 
   useEffect(() => {
     if (!auth || account || !message) return;
@@ -220,7 +238,7 @@ export default function AccountGate({ client, env }) {
       <Login client={client} accountEmail={account.email} onLogin={connect} cancel={() => setEditing(false)} />
     </div>}
   </>;
-  return <Login client={client} onLogin={connect} message={message} onRestore={auth ? () => { setLoading(true); restore(); } : null} onLocal={() => setAccount({
+  return <Login connecting={connecting} requestClient={loadClient && activate} client={client} onLogin={connect} message={message} onRestore={auth ? () => { setLoading(true); restore(); } : loadClient && activate} onLocal={() => setAccount({
     userId: "portable", loginLabel: "邮箱登录", localOnly: true, showLogin: () => setAccount(null),
   })} />;
 }

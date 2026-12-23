@@ -6,9 +6,8 @@ import { Scan, Minimize, ArrowLeft, ArrowRight, BookOpen, Eye, EyeOff, Keyboard,
 import { speakWord } from "../../offlineTts.js";
 import SpellingPractice from "../../SpellingPractice.jsx";
 import MemoryImageCard from "../../MemoryImageCard.jsx";
-import { VOICE_OPTIONS } from "../../core/readerSettings.js";
+import { WordVoice } from "./WordVoice.jsx";
 import { IconButton } from "../../shared/IconButton.jsx";
-import { phoneticFor } from "../../core/vocabulary.js";
 import { staticBilingualExamples } from "./examples.js";
 import { morphologySplit, splitTerm, spellingPattern } from "../../core/terms.js";
 import { SplitTerm } from "./Term.jsx";
@@ -107,19 +106,13 @@ export function DetailPane({
             {word.source && title && <small>{word.source}</small>}
           </div>
           {!(spelling && meaningsHidden) && (
-            <h2 data-length={size}>
+            <h2 key={word.id} data-length={size}>
               <button type="button" aria-label={word.term} title="点击朗读" onClick={listen}>
                 <SplitTerm groups={pattern.groups} />
               </button>
             </h2>
           )}
-          <div className="field-pronunciation">
-            <button type="button" onClick={listen} title="朗读单词">
-              <Volume2 size={17} />
-              <span>{VOICE_OPTIONS[accent]?.label || VOICE_OPTIONS.us.label}</span>
-              {phoneticFor(word, accent)}
-            </button>
-          </div>
+          <WordVoice key={word.id+accent} word={word} accent={accent} readerTools={readerTools} hidden={spelling && meaningsHidden} />
           {meaningsHidden ? (
             <button type="button" className="field-reveal" onClick={onToggleMeanings}>查看释义</button>
           ) : (
@@ -204,6 +197,7 @@ function RecallHints({ word, image, reveal }) {
 
 export function DetailSheet({ readerTools, memoryImage, onToggleMeanings, onMove, canPrev, canNext, word, favorite, accent, meaningsHidden, spellingSeparated, tab, note, imageries, onTabChange, onChangeNote, onChangeImagery, onClose, onToggleFavorite, onPlayExample, onSpellingAttempt, spellingRecord, favorites, onFamilyFavorite }) {
   const reduceMotion = useReducedMotion();
+  const { thumbAction, oneHanded } = readerTools.learning.stored;
   const sheetRef = useRef(null);
   const gesture = useRef(null);
   function confirmLeave() {
@@ -227,14 +221,21 @@ export function DetailSheet({ readerTools, memoryImage, onToggleMeanings, onMove
     if (!start || event.touches.length || event.timeStamp - start.at > 700 || window.getSelection()?.isCollapsed === false) return;
     const dx = event.changedTouches[0].clientX - start.x;
     const dy = event.changedTouches[0].clientY - start.y;
-    if (Math.abs(dx) > 65 && Math.abs(dx) > 2 * Math.abs(dy)) move(dx < 0 ? 1 : -1);
+    if (readerTools.learning.stored.swipeWords && Math.abs(dx) > 65 && Math.abs(dx) > 2 * Math.abs(dy)) move(dx < 0 ? 1 : -1);
     else if (start.top && dy > 95 && dy > 2 * Math.abs(dx)) close();
   }
   const closeRef = useRef(onClose);
   useEffect(() => { closeRef.current = close; });
   const isOpen = Boolean(word);
+  const [compact, setCompact] = useState(() => typeof window !== "undefined" && !window.matchMedia("(min-width: 820px)").matches);
   useEffect(() => {
-    if (!isOpen || window.matchMedia("(min-width: 1024px)").matches) return;
+    const screen = window.matchMedia("(min-width: 820px)");
+    const change = () => setCompact(!screen.matches);
+    screen.addEventListener("change", change);
+    return () => screen.removeEventListener("change", change);
+  }, []);
+  useEffect(() => {
+    if (!isOpen || !compact) return;
     const previousFocus = document.activeElement;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -255,11 +256,11 @@ export function DetailSheet({ readerTools, memoryImage, onToggleMeanings, onMove
       document.removeEventListener("keydown", handleKey);
       if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
     };
-  }, [isOpen]);
+  }, [isOpen,compact]);
   return (
     <AnimatePresence>
       {word && (
-        <motion.div className="fixed inset-0 z-50 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+        <motion.div className="mobile-word-overlay fixed inset-0 z-50 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
           <button type="button" aria-label="关闭详情" className="absolute inset-0 bg-black/45" onClick={close} />
           <motion.section
             ref={sheetRef}
@@ -302,9 +303,18 @@ export function DetailSheet({ readerTools, memoryImage, onToggleMeanings, onMove
               layoutId="active-detail-tab-mobile"
               className="reader-detail-scroll min-h-0 flex-1 overflow-auto px-4 pb-5 pt-4 sm:px-5 sm:pb-6 sm:pt-5"
             />
-            <nav className="reader-sheet-actions field-navigation" aria-label="切换单词">
+            <nav className="reader-sheet-actions field-navigation" data-one-hand={oneHanded || undefined} aria-label="切换单词">
               <button type="button" aria-label="上一个" disabled={!canPrev} onClick={() => move(-1)}>
                 <ArrowLeft size={17} />上一词
+              </button>
+              <button className="thumb-action" type="button" onClick={()=>{
+                if (thumbAction==="meaning") onToggleMeanings();
+                else if (thumbAction==="favorite") onToggleFavorite(word.id);
+                else if (thumbAction==="compare") speakWord(word.term,"us",{compare:true});
+                else speakWord(word.term,accent);
+              }}>
+                {thumbAction==="favorite" ? (favorite ? "取消收藏" : "收藏") : thumbAction==="meaning" ?
+                  (meaningsHidden ? "释义" : "隐藏") : thumbAction==="compare" ? "英美对比" : <><Volume2 size={17}/>朗读</>}
               </button>
               <button type="button" disabled={!canNext} aria-label="下一个" onClick={() => move(1)}>
                 下一词<ArrowRight size={17} />

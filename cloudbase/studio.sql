@@ -58,9 +58,14 @@ begin
    select jsonb_build_object('manifest',manifest) into result from public.studio_snapshots
      where owner_id=uid and day::text||'-'||version=k;
    return coalesce(result,'{"error":"找不到此版本"}'::jsonb);
+ elsif op='voices' then
+   return jsonb_build_object('items',coalesce((select jsonb_agg(t) from (
+    select id,version,title,live from public.studio_publications p where kind='voice' and (live or operator_ok)
+    and version=(select max(version) from public.studio_publications where id=p.id)
+   ) t),'[]'::jsonb));
  elsif op='index' then
    return jsonb_build_object('admin',operator_ok,'items',coalesce((select jsonb_agg(t) from (
-    select id,version,title,kind,live,updated from public.studio_publications p where (live or operator_ok)
+    select id,version,title,kind,live,updated from public.studio_publications p where kind<>'voice' and (live or operator_ok)
     and version=(select max(version) from public.studio_publications where id=p.id) order by updated desc limit 100
    ) t),'[]'::jsonb));
  elsif op='read' then
@@ -78,9 +83,13 @@ begin
  end if;
  if not operator_ok then raise insufficient_privilege; end if;
  if op='publish' then
-   if k is null or k !~ '^[a-z0-9-]{1,64}$' or v is null or v<0 or category is null or category not in ('book','notice','log')
+   if k is null or k !~ '^[a-z0-9-]{1,64}$' or v is null or v<0 or category is null or category not in ('book','notice','log','voice')
      or heading is null or length(trim(heading)) not between 1 and 80 or content is null or length(trim(content))=0
      or octet_length(content)>480000 or jsonb_typeof(p_input->'live') is distinct from 'boolean' then raise exception 'invalid publication'; end if;
+   if category='voice' and (k !~ '^voice-[a-f0-9]{40}$' or heading !~ '^(us|uk):.+' or
+      ((p_input->>'live')::boolean and (length(content)>256000 or content !~ '^[a-zA-Z0-9+/]+=*$'))) then
+     raise exception 'invalid recording';
+   end if;
    perform pg_advisory_xact_lock(hashtextextended('publish:'||k,0));
    if v<>(select coalesce(max(version),0) from public.studio_publications where id=k)
      or exists(select 1 from public.studio_publications where id=k and kind<>category) then

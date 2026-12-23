@@ -1,4 +1,5 @@
 import { loginStorage } from "./loginStorage.js";
+import { Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import "../index.css";
 import "../reader-theme.css";
@@ -17,5 +18,13 @@ async function initialize() {
   return { storage, auth: app.auth(), db: app.rdb() };
 }
 
-const client = await initialize().catch(() => null);
-createRoot(document.getElementById("root")).render(<AccountGate env={env} client={client} />);
+// Preserve existing sessions. A clean visitor can choose local study without downloading the SDK.
+let pending;
+function loadClient() {
+  return pending ??= initialize().catch(error => { pending = null; throw error; });
+}
+function mayHaveSession() {
+  try { return localStorage.length > 0 || sessionStorage.length > 0; }
+  catch { return true; }
+}
+createRoot(document.getElementById("root")).render(<Suspense fallback={<div className="grid min-h-dvh place-items-center" role="status">正在打开词书…</div>}><AccountGate env={env} loadClient={env && accessKey ? loadClient : null} resume={mayHaveSession()} /></Suspense>);

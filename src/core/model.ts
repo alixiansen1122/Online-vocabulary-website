@@ -44,6 +44,10 @@ export interface Settings {
   sentenceRate: number;
   usWordVoice: "browser" | "leda";
   ukWordVoice: "browser" | "leda";
+  wordVoices: Record<string, "browser" | "leda">;
+  swipeWords: boolean;
+  oneHanded: boolean;
+  thumbAction: "voice" | "meaning" | "favorite" | "compare";
   wordRate: number;
   wordRepeat: number;
   wordAutoPlay: boolean;

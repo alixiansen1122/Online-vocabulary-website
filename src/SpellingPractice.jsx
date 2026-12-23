@@ -34,7 +34,7 @@ export default function SpellingPractice({ word, pattern, accent, keyboardMode =
 
   useEffect(() => {
     if (!enabled || showInput || !pattern.target) return undefined;
-    const desktopQuery = window.matchMedia("(min-width: 1024px)");
+    const desktopQuery = window.matchMedia("(min-width: 820px)");
     const handleKeyDown = (event) => {
       const modeMatches = keyboardMode === "desktop" ? desktopQuery.matches : !desktopQuery.matches;
       if (document.querySelector('[aria-label="关闭大图"], .rich-note-editor.fixed, [data-imagery-editor], .theme-color-popover')) return;
@@ -60,7 +60,7 @@ export default function SpellingPractice({ word, pattern, accent, keyboardMode =
     const timer = window.setTimeout(() => {
       if (document.hidden || attemptRef.current !== attempt ||
           document.querySelector('[aria-label="关闭大图"], [data-imagery-editor], .theme-color-popover, [inert] .spelling-practice')) return;
-      if (window.matchMedia("(min-width: 1024px)").matches === (keyboardMode === "desktop")) autoNext();
+      if (window.matchMedia("(min-width: 820px)").matches === (keyboardMode === "desktop")) autoNext();
     }, 900);
     return () => window.clearTimeout(timer);
   }, [correct, autoNext, enabled, attempt, keyboardMode]);

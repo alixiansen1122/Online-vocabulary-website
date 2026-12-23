@@ -15,6 +15,14 @@ test("PostgreSQL studio limits feedback, hides private fields, checks identity a
   await assert.rejects(rpc("b",{action:"stats"}));
   await assert.rejects(asUser("b","select * from public.studio_feedback"));
   await assert.rejects(asUser("b","insert into public.studio_operators values('b')"));
+  const voice={...p,kind:"voice",title:"uk:tub",id:"voice-"+"a".repeat(40),body:"SUQz"};
+  await assert.rejects(rpc("b",voice));
+  assert.ok((await rpc("a",voice)).saved);
+  assert.equal((await rpc("b",{action:"voices"})).items[0].title,"uk:tub");
+  assert.equal((await rpc("b",{action:"index"})).items.length,0);
+  assert.ok((await rpc("a",{...voice,version:1,live:false,body:"-"})).saved);
+  assert.equal((await rpc("b",{action:"voices"})).items.length,0);
+  assert.ok((await rpc("b",{action:"read",id:voice.id,version:1})).error);
   assert.ok((await rpc("a",p)).saved);
   assert.ok((await rpc("a",p)).error);
   assert.equal((await rpc("b",{action:"index"})).items.length,1);

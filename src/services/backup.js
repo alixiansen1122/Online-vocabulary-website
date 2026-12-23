@@ -36,6 +36,7 @@ export function defaultState() {
     quickTheme: false, expandMemoryImages: true, hideShortcutHints: false,
     accent: "us",
     usWordVoice: /** @type {const} */ ("browser"), ukWordVoice: /** @type {const} */ ("leda"),
+    wordVoices: {}, swipeWords: true, oneHanded: false, thumbAction: "voice",
     wordRate: 1, wordRepeat: 1, wordAutoPlay: true,
     sentenceRate: DEFAULT_SENTENCE_RATE,
     activeBookId: MAIN_BOOK_ID,
@@ -87,8 +88,13 @@ export function normalizeBackupState(value) {
     accent: VOICE_OPTIONS[value.accent] ? value.accent : defaults.accent,
     usWordVoice: value.usWordVoice === "leda" ? /** @type {const} */ ("leda") : defaults.usWordVoice,
     ukWordVoice: value.ukWordVoice === "browser" ? /** @type {const} */ ("browser") : defaults.ukWordVoice,
+    wordVoices: isRecord(value.wordVoices) ? Object.fromEntries(Object.entries(value.wordVoices).filter(([key, choice]) =>
+      /^(us|uk):.{1,200}$/u.test(key) && (choice === "browser" || choice === "leda"))) : {},
+    swipeWords: value.swipeWords !== false,
+    oneHanded: value.oneHanded === true,
+    thumbAction: ["meaning","favorite","compare"].includes(value.thumbAction) ? value.thumbAction : "voice",
     wordRate: normalizeSentenceRate(value.wordRate),
-    wordRepeat: [1,2,3].includes(value.wordRepeat) ? value.wordRepeat : 1,
+    wordRepeat: [1,2,3,4,5].includes(value.wordRepeat) ? value.wordRepeat : 1,
     wordAutoPlay: value.wordAutoPlay !== false,
     sentenceRate: normalizeSentenceRate(value.sentenceRate),
     activeBookId: typeof value.activeBookId === "string" ? value.activeBookId : defaults.activeBookId,
@@ -134,7 +140,7 @@ export function validateBackup(parsed, fallback = {}) {
   if (!isRecord(parsed.data) || !fields.some(key => Object.hasOwn(parsed.data, key))) throw new Error("备份数据不完整");
   if (parsed.version === 2) {
     // Existing v2 backups predate the optional per-book reading positions.
-    if (fields.some(key => !["usWordVoice", "ukWordVoice", "wordRate", "wordRepeat", "wordAutoPlay", "notebooks", "bookMarks", "lookupWords", "exampleBookId", "favoriteBookId", "directMeanings", "cards", "startHome", "mobileAction", "dailyNew", "dailyReview", "autoAdvance", "termScale", "meaningScale", "exampleScale", "spellingScale", "artScale", "plainTerm", "focusSpeech", "focusReveal", "bookNavigation", "savedColors", "quickTheme", "expandMemoryImages", "hideShortcutHints"].includes(key) && !Object.hasOwn(parsed.data, key))) throw new Error("备份缺少学习数据");
+    if (fields.some(key => !["swipeWords", "thumbAction", "oneHanded", "wordVoices", "usWordVoice", "ukWordVoice", "wordRate", "wordRepeat", "wordAutoPlay", "notebooks", "bookMarks", "lookupWords", "exampleBookId", "favoriteBookId", "directMeanings", "cards", "startHome", "mobileAction", "dailyNew", "dailyReview", "autoAdvance", "termScale", "meaningScale", "exampleScale", "spellingScale", "artScale", "plainTerm", "focusSpeech", "focusReveal", "bookNavigation", "savedColors", "quickTheme", "expandMemoryImages", "hideShortcutHints"].includes(key) && !Object.hasOwn(parsed.data, key))) throw new Error("备份缺少学习数据");
     const events = parsed.studyEvents;
     if (!Array.isArray(events) || events.some(e => !eventSchema.safeParse(e).success) ||
         new Set(events.map(e => e.id)).size !== events.length) throw new Error("学习事件不完整或重复");

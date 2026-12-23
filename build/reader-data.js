@@ -1,3 +1,4 @@
+import { gzipSync } from "node:zlib";
 import { deepStrictEqual } from "node:assert";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -16,6 +17,7 @@ export function splitImagery(book, presets) {
 // backup files keep their original formats. Vite fingerprints the generated chunks.
 export function readerData() {
   const virtual = "\0reader-imagery:";
+  let production = false;
   let bookPath, imageryPath, chunks;
   function invalidate(file) {
     if (normalizePath(file) === bookPath || normalizePath(file) === imageryPath) chunks = undefined;
@@ -24,6 +26,7 @@ export function readerData() {
     name: "reader-data",
     enforce: "pre",
     configResolved(config) {
+      production = config.command === "build" && config.build.outDir.endsWith("dist-tencent");
       bookPath = normalizePath(resolve(config.root, "src/data/bbdc-yszch.json"));
       imageryPath = normalizePath(resolve(config.root, "src/data/word-imagery.json"));
     },
@@ -38,6 +41,24 @@ export function readerData() {
         const source = JSON.parse(await readFile(bookPath, "utf8"));
         const data = JSON.stringify(packBook(source));
         deepStrictEqual(unpackBook(JSON.parse(data)), source, "Reader compression changed the built-in book");
+        if (production) {
+          // Static hosting does not always negotiate compression. Only decompress data, never executable code.
+          const asset = (name, source) => "import.meta.ROLLUP_FILE_URL_" + this.emitFile({type:"asset", name, source});
+          const compressed = asset("vocabulary.bin", gzipSync(data, {level:9}));
+          const plain = asset("vocabulary.json", data);
+          return `
+            async function load() {
+              if (typeof DecompressionStream === "function") {
+                try {
+                  const file = await fetch(${compressed});
+                  if (file.ok) return await new Response(file.body.pipeThrough(new DecompressionStream("gzip"))).json();
+                } catch { /* Fall back to plain JSON on legacy hosting or browsers. */ }
+              }
+              return (await fetch(${plain})).json();
+            }
+            export default await load();
+          `;
+        }
         return "export default JSON.parse(" + JSON.stringify(data) + ");";
       }
       if (!id.startsWith(virtual)) return;
