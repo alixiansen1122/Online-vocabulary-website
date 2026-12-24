@@ -1,3 +1,4 @@
+import { upgradeWordVoices } from "./voiceUpgrade.js";
 import { archiveDaily, archive } from "./vault.js";
 import { defaultState, downloadBackup, readBackupBundle, validateBackup } from "./backup.js";
 import { localStats } from "./localStats.ts";
@@ -99,6 +100,9 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
       pull = false;
       await syncState(db, shouldRead, hydrate, request);
       if (closed) return;
+      if (shouldRead && owner.startsWith("cloudbase:") && !reader.snapshot().ledaNotice) {
+        reader.update(upgradeWordVoices);
+      }
       connected = true;
       onReady();
       const count = await syncEvents(db, request);
@@ -142,7 +146,7 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
     const saved = writer.enqueue({ token, changes, events, restore: options.restore });
     saved.catch(report);
     if (!localOnly && started) status(navigator.onLine ? "syncing" : "offline", navigator.onLine ? "变更等待同步…" : "离线学习中，联网后自动同步");
-    schedule();
+    schedule(next.ledaNotice !== previous.ledaNotice ? 0 : undefined);
     return saved;
   }
 

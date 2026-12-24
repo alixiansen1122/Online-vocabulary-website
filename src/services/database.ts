@@ -199,7 +199,7 @@ export class LearningDB extends Dexie {
       const additions = diffState(blankState(), data).filter(change => change.section !== "settings");
       const merged = replay(structuredClone(existing), additions);
       if (!header.version && !rows.some(row => Object.keys(existing[row]).length)) {
-        for (const name of preferences) Object.assign(merged, { [name]: data[name] });
+        for (const name of preferences) if (name !== "ledaNotice") Object.assign(merged, { [name]: data[name] });
       }
       merged.bookNavigation.positions = { ...data.bookNavigation.positions, ...existing.bookNavigation.positions };
       merged.savedColors = [...new Set([...existing.savedColors, ...data.savedColors])];

@@ -40,6 +40,7 @@ export interface Settings {
   quickTheme: boolean;
   expandMemoryImages: boolean;
   hideShortcutHints: boolean;
+  ledaNotice: number; // 0: legacy, 1: switched, 2: acknowledged
   accent: "uk" | "us";
   sentenceRate: number;
   usWordVoice: "browser" | "leda";

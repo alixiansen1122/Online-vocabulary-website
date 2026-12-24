@@ -80,6 +80,15 @@ async function device(width, storageState, restoredEmail) {
   await p.goto("http://127.0.0.1:53812/");
   return p;
 }
+async function acknowledgeVoice(p) {
+  const notice=p.getByRole("dialog",{name:"单词发音升级啦"});
+  await notice.waitFor();
+  await p.keyboard.press("Escape");
+  await p.mouse.click(2,2);
+  assert.ok(await notice.isVisible());
+  await click(p,"我知道了");
+  await notice.waitFor({state:"hidden"});
+}
 async function login(p, name, wrong = false) {
   await click(p, "验证码登录");
   await p.getByLabel("电子邮箱").fill(name + "@example.test");
@@ -93,6 +102,7 @@ async function login(p, name, wrong = false) {
   }
   await input.fill("123456");
   await click(p, "验证并登录");
+  if (wrong || name === "bob") await acknowledgeVoice(p);
   await click(p, "设置");
   await ready(p);
 }
@@ -112,6 +122,8 @@ try {
   assert.equal(guest.data.favorites.length, 1);
   await click(p, "邮箱登录");
   await login(p, "alice", true);
+  const voice=(await snapshot(p)).data;
+  assert.deepEqual([voice.usWordVoice,voice.ukWordVoice,voice.ledaNotice],["leda","leda",2]);
   await click(p, "学习中心");
   await click(p, "运营管理");
   await p.getByText("本站概况",{exact:true}).waitFor();
@@ -171,6 +183,7 @@ try {
   await click(clean,"获取验证码");
   await clean.getByLabel("邮箱验证码").fill("123456");
   await click(clean,"验证并注册");
+  await acknowledgeVoice(clean);
   await click(clean,"设置");
   await ready(clean);
   assert.equal((await snapshot(clean)).data.favorites.length,0);

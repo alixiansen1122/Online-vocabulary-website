@@ -7,7 +7,7 @@ import { mergeSpellingRecords } from "../spellingRecords.js";
 export const rows = ["favorites", "notebooks", "bookMarks", "lookupWords", "cards", "viewed", "notes", "noteConflicts", "imageries", "spellingRecords", "familyWords", "customBooks"] as const;
 export const preferences = ["exampleBookId", "favoriteBookId", "showWordPosition", "meaningsHidden", "directMeanings", "spellingSeparated", "backgroundColor", "accent",
   "dailyNew", "dailyReview", "startHome", "mobileAction", "autoAdvance", "termScale", "meaningScale", "exampleScale", "spellingScale", "artScale", "plainTerm", "focusSpeech", "focusReveal",
-  "savedColors", "quickTheme", "expandMemoryImages", "hideShortcutHints",
+  "savedColors", "quickTheme", "expandMemoryImages", "hideShortcutHints", "ledaNotice",
   "usWordVoice", "ukWordVoice", "wordVoices", "swipeWords", "oneHanded", "thumbAction", "wordRate", "wordRepeat", "wordAutoPlay",
   "sentenceRate", "activeBookId", "bookNavigation", "searchHistory", "shortcutKeys"] as const satisfies readonly (keyof Settings)[];
 export type Row = typeof rows[number];
@@ -96,6 +96,10 @@ export function replay(state: ReaderState, changes: Change[], meta: SyncMeta = e
       // Ignore retired recording options queued by a device before it updated.
       if (["wordAudioSource", "wordCache", "wordPreload"].includes(key)) continue;
       if (!preferences.some(name => name === key)) throw new Error("未知学习设置");
+      if (key === "ledaNotice") {
+        if (value === 1 || value === 2) state.ledaNotice = Math.max(state.ledaNotice ?? 0, value);
+        continue;
+      }
       const clocks = meta.settings ??= {};
       const latest = (field: string) => {
         if ((clocks[field] ?? -1) > at) return false;

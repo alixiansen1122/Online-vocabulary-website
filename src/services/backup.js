@@ -33,7 +33,7 @@ export function defaultState() {
     termScale: 100, meaningScale: 100, exampleScale: 100, spellingScale: 100, artScale: 100,
     backgroundColor: DEFAULT_BACKGROUND_COLOR,
     savedColors: [],
-    quickTheme: false, expandMemoryImages: true, hideShortcutHints: false,
+    quickTheme: false, expandMemoryImages: true, hideShortcutHints: false, ledaNotice: 0,
     accent: "us",
     usWordVoice: /** @type {const} */ ("browser"), ukWordVoice: /** @type {const} */ ("leda"),
     wordVoices: {}, swipeWords: true, oneHanded: false, thumbAction: "voice",
@@ -85,6 +85,7 @@ export function normalizeBackupState(value) {
     quickTheme: value.quickTheme === true,
     expandMemoryImages: value.expandMemoryImages !== false,
     hideShortcutHints: value.hideShortcutHints === true,
+    ledaNotice: value.ledaNotice === 2 ? 2 : value.ledaNotice === 1 ? 1 : 0,
     accent: VOICE_OPTIONS[value.accent] ? value.accent : defaults.accent,
     usWordVoice: value.usWordVoice === "leda" ? /** @type {const} */ ("leda") : defaults.usWordVoice,
     ukWordVoice: value.ukWordVoice === "browser" ? /** @type {const} */ ("browser") : defaults.ukWordVoice,
@@ -140,7 +141,7 @@ export function validateBackup(parsed, fallback = {}) {
   if (!isRecord(parsed.data) || !fields.some(key => Object.hasOwn(parsed.data, key))) throw new Error("备份数据不完整");
   if (parsed.version === 2) {
     // Existing v2 backups predate the optional per-book reading positions.
-    if (fields.some(key => !["swipeWords", "thumbAction", "oneHanded", "wordVoices", "usWordVoice", "ukWordVoice", "wordRate", "wordRepeat", "wordAutoPlay", "notebooks", "bookMarks", "lookupWords", "exampleBookId", "favoriteBookId", "directMeanings", "cards", "startHome", "mobileAction", "dailyNew", "dailyReview", "autoAdvance", "termScale", "meaningScale", "exampleScale", "spellingScale", "artScale", "plainTerm", "focusSpeech", "focusReveal", "bookNavigation", "savedColors", "quickTheme", "expandMemoryImages", "hideShortcutHints"].includes(key) && !Object.hasOwn(parsed.data, key))) throw new Error("备份缺少学习数据");
+    if (fields.some(key => !["ledaNotice", "swipeWords", "thumbAction", "oneHanded", "wordVoices", "usWordVoice", "ukWordVoice", "wordRate", "wordRepeat", "wordAutoPlay", "notebooks", "bookMarks", "lookupWords", "exampleBookId", "favoriteBookId", "directMeanings", "cards", "startHome", "mobileAction", "dailyNew", "dailyReview", "autoAdvance", "termScale", "meaningScale", "exampleScale", "spellingScale", "artScale", "plainTerm", "focusSpeech", "focusReveal", "bookNavigation", "savedColors", "quickTheme", "expandMemoryImages", "hideShortcutHints"].includes(key) && !Object.hasOwn(parsed.data, key))) throw new Error("备份缺少学习数据");
     const events = parsed.studyEvents;
     if (!Array.isArray(events) || events.some(e => !eventSchema.safeParse(e).success) ||
         new Set(events.map(e => e.id)).size !== events.length) throw new Error("学习事件不完整或重复");

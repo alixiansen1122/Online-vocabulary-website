@@ -1,3 +1,4 @@
+import { upgradeWordVoices } from "./services/voiceUpgrade.js";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { recordingFor, planRecordings, wordSource } from "./services/leda.js";
@@ -7,6 +8,17 @@ import { defaultState, normalizeBackupState, readBackupFile } from "./services/b
 import { diffState, replay } from "./core/changes.ts";
 import { ALL_WORDS } from "./core/vocabulary.js";
 import { publicTerms } from "./services/offlineWords.js";
+
+test("voice upgrade applies once and retains later browser selections", () => {
+  const old = {...defaultState(), ukWordVoice:"browser", favorites:["a"], viewed:{a:42}};
+  delete old.ledaNotice;
+  const next = upgradeWordVoices(normalizeBackupState(old));
+  assert.deepEqual(next, {...old, usWordVoice:"leda", ukWordVoice:"leda", ledaNotice:1});
+  const acknowledged = {...next, ledaNotice:2, usWordVoice:"browser", ukWordVoice:"browser"};
+  const synced = normalizeBackupState(replay(next,diffState(next,acknowledged,55)));
+  assert.deepEqual(upgradeWordVoices(synced), acknowledged);
+  assert.equal(replay(synced,[{section:"settings",key:"ledaNotice",value:1,at:66}]).ledaNotice,2);
+});
 
 test("offline words contain only the canonical public vocabulary", () => {
   assert.equal(publicTerms(ALL_WORDS).length, 3631);
