@@ -12,6 +12,7 @@ import SpeechFeedback from "./SpeechFeedback.jsx";
 const StudyStatsPage = lazy(() => import("./StudyStatsPage.jsx"));
 import { DEFAULT_DETAIL_TAB } from "./features/vocabulary/tabs.js";
 import { spellingPattern } from "./core/terms.js";
+import { useAppearance } from "./features/studio/appearance.js";
 import { SponsorContent } from "./features/vocabulary/SponsorButton.jsx";
 import { WordListPage } from "./features/vocabulary/WordListPage.jsx";
 import { ShortcutHint } from "./features/vocabulary/ShortcutHint.jsx";
@@ -46,7 +47,7 @@ function VoiceAnnouncement({ acknowledge }: { acknowledge: () => void }) {
     <div className="px-3 py-3 sm:px-5">
       <p className="mb-2 text-center text-xs" style={{color:"var(--reader-muted)"}}>赞助自愿，任选一个按钮即可继续学习</p>
       <div className="grid grid-cols-2 gap-2">
-        {["已赞助喵Q。Q", "已赞助喵喵QWQ"].map(label => (
+        {["已投喂喵 ♡", "下次一定 QWQ"].map(label => (
           <button key={label} type="button" className="min-h-12 rounded-xl text-[clamp(12px,3.6vw,16px)] font-bold"
             style={{background:"var(--pine)",color:"var(--reader-bg)"}} onClick={acknowledge}>{label}</button>
         ))}
@@ -109,11 +110,12 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   }, [focusMode, page, selectedWord, detailWord, stored.directMeanings, stored.focusReveal, stored.meaningsHidden, detailTab, setStored]);
   const opposite = readerThemeStyle(stored.backgroundColor).colorScheme === "dark" ? DEFAULT_BACKGROUND_COLOR : NIGHT_BACKGROUND_COLOR;
   const backgroundColor = (cloud ? stored.quickTheme && opposite : temporaryColor) || stored.backgroundColor;
+  const display = useAppearance(initialCurrentUser?.userId || "portable",backgroundColor,stored.plainTerm);
   const themeStyle = {
     ...readerThemeStyle(backgroundColor),
     "--term-scale": stored.termScale / 100, "--meaning-scale": stored.meaningScale / 100,
     "--example-scale": stored.exampleScale / 100, "--spelling-scale": stored.spellingScale / 100,
-    "--art-scale": stored.artScale / 100, "--term-font": stored.plainTerm ? "Arial, sans-serif" : "var(--serif)",
+    "--art-scale": stored.artScale / 100, ...display.style,
   };
   const dark = themeStyle.colorScheme === "dark";
   const paper = themeStyle["--reader-bg"];
@@ -160,7 +162,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
     </div>;
   }
   if (page === "studio") return <div className="reader-theme min-h-screen" data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
-    <Studio {...learning} area={area} setArea={setArea} setStored={setStored} wordById={wordById} selectedWord={selectedWord} book={activeBook} local={local} user={accountUser} gallery={gallery} back={() => setPage("words")} settings={() => setPage("dashboard")} />
+    <Studio {...learning} display={display} resetTemporary={()=>setTemporaryColor(null)} area={area} setArea={setArea} setStored={setStored} wordById={wordById} selectedWord={selectedWord} book={activeBook} local={local} user={accountUser} gallery={gallery} back={() => setPage("words")} settings={() => setPage("dashboard")} />
   </div>;
 
   if (page === "stats") {

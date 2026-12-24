@@ -84,7 +84,7 @@ export function DetailPane({
           {position && <span>第 {position.chapterNumber} 章</span>}
           <strong>{title || word.source || "单词详情"}</strong>
         </div>
-        {!readerTools.focusMode && <SponsorButton />}
+        {!readerTools.focusMode && <SponsorButton onSupport={()=>readerTools.learning.onStudio("support")} />}
         {readerTools.toggleFocus && <button type="button" className="field-visibility" data-reader-action="focus"
           aria-label={readerTools.focusMode ? "退出专注" : "专注模式"} aria-pressed={readerTools.focusMode} onClick={readerTools.toggleFocus}>
           {readerTools.focusMode ? <Minimize size={17} /> : <Scan size={17} />}<span>{readerTools.focusMode ? "退出" : "专注"}</span>

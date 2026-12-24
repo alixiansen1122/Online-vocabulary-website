@@ -54,3 +54,16 @@
 .study-studio .studio-resume .studio-row button{font-size:.9rem;padding-inline:.6rem}
 }
 .art-grip{position:absolute;right:0;bottom:0;padding:.28rem .55rem;background:var(--reader-bg);color:var(--pine);border-radius:.5rem;cursor:nwse-resize;touch-action:none}.art-viewport{overflow:auto;overscroll-behavior:contain;max-height:66vh}.rich-note-editor img{max-width:100%;border-radius:12px}
+
+.pledge,.paper-sample,.support-progress{padding:1rem;border:1px solid var(--line);border-radius:15px;margin-block:1rem}
+.pledge label,.pledge input{min-width:0;max-width:100%}
+.palette-grid,.journal-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px}
+.palette-grid button,.journal-metrics div{padding:1rem;background:var(--tint);border-radius:14px}
+.journal-metrics b{display:block;font:700 1.7rem var(--serif);color:var(--pine)}
+.journal-bars{height:138px;display:flex;align-items:end;gap:clamp(2px,.6vw,7px);margin:14px 0}
+.journal-bars i{background:var(--pine);border-radius:5px 5px 0 0;flex:1}
+.journal-bars i:last-child{background:var(--amber)}
+.reader-theme .reader-detail-scroll,.paper-sample{background-image:linear-gradient(color-mix(in srgb,var(--reader-bg) var(--veil,100%),transparent),color-mix(in srgb,var(--reader-bg) var(--veil,100%),transparent)),var(--personal-image,none);background-size:cover;background-position:center}
+.study-studio .sponsor-dialog:open button{padding:0;justify-content:center}
+.study-studio fieldset{min-width:0}
+.study-studio .studio-grid>*{min-width:0}

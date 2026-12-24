@@ -1,0 +1,51 @@
+import {useEffect,useState} from "react";
+import Dexie from "dexie";
+
+export const palettes=[
+  ["樱花来信","#FFF0F2","#923E60","#BC563E"],
+  ["深海来信","#102D3A","#83DEDF","#FFBA78"],
+  ["秋日书房","#F6E3C8","#874622","#A93B20"],
+  ["午夜星河","#241F3E","#CEBEFF","#FFC181"],
+  ["抹茶拿铁","#ECF4DA","#45652C","#8B521C"],
+  ["水墨江南","#EDF0EE","#345750","#AD432A"],
+  ["咖啡日记","#322725","#F8D6B2","#FFB682"]
+];
+export const fonts=["Georgia","Arial","Times New Roman","Verdana","Cambria","Consolas","宋体","微软雅黑"];
+let db;
+function assets(){
+  if(!db){db=new Dexie("reader-display-files");db.version(1).stores({files:"id"});}
+  return db.table("files");
+}
+export function useAppearance(owner,color,plain){
+  const [files,set]=useState({});
+  const [ready,loaded]=useState(false);
+  useEffect(()=>{
+    let live=true;
+    loaded(false);
+    assets().get(owner).then(data=>{if(live)set(data||{});}).catch(()=>{}).finally(()=>{if(live)loaded(true);});
+    return ()=>{live=false;};
+  },[owner]);
+  const active=files.id===owner?files:{};
+  const [customFont,enable]=useState(false);
+  useEffect(()=>{
+    enable(false);
+    if(!active.file)return;
+    let live=true;
+    const face=new FontFace("ReaderPersonal",active.file);
+    face.load().then(()=>{if(live){document.fonts.add(face);enable(true);}}).catch(()=>{});
+    return ()=>{live=false;document.fonts.delete(face);};
+  },[active.file]);
+  const palette=palettes.find(p=>p[1]===color);
+  const font=customFont?"ReaderPersonal":fonts.includes(active.font)?active.font:"";
+  const style={
+    ...(palette?{"--pine":palette[2],"--active":palette[2],"--amber":palette[3],"--sun":palette[3]}:{}),
+    ...(font?{"--serif":'"'+font+'", Georgia, serif',"--term-font":'"'+font+'", Georgia, serif'}:{"--term-font":plain?"Arial, sans-serif":"var(--serif)"}),
+    ...(active.image?{"--personal-image":'url("'+active.image+'")',"--veil":(active.veil??88)+"%"}:{})
+  };
+  async function update(values){
+    const next={...active,...values,id:owner};
+    await assets().put(next);
+    set(next);
+  }
+  return {active,ready,update,style};
+}

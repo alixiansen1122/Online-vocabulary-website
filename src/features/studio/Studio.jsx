@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
-import { ArrowLeft, Settings, Sprout, CalendarDays, Layers, ListChecks, BookOpen, SpellCheck, Library, MessageCircle, HardDrive, SlidersHorizontal } from "lucide-react";
+import { Camera, ChartColumn, Heart, Palette, ArrowLeft, Settings, Sprout, CalendarDays, Layers, ListChecks, BookOpen, SpellCheck, Library, MessageCircle, HardDrive, SlidersHorizontal } from "lucide-react";
 import { chinaDateKey } from "../../studyStats.js";
 import { analyzeErrors, comparison, levelOf, levels, passageWords, shuffle } from "./learning.js";
 import { queue, rate } from "./schedule.js";
@@ -7,10 +7,13 @@ import { InteractiveText } from "./InteractiveText.jsx";
 import Synonyms from "../vocabulary/Synonyms.jsx";
 import { Vault } from "./Vault.jsx";
 import { useCommunity } from "./useCommunity.js";
+import { Support, Progress } from "./Support.jsx";
+import { Poster, Report } from "./Journal.jsx";
+import { Appearance } from "./Appearance.jsx";
 import { Community } from "./Community.jsx";
 
-const pages={home:"今日",review:"记忆卡",quiz:"测验",reading:"阅读",errors:"易错词",community:"公告与词书",feedback:"反馈",backup:"备份"};
-const icons={home:CalendarDays,review:Layers,quiz:ListChecks,reading:BookOpen,errors:SpellCheck,community:Library,feedback:MessageCircle,backup:HardDrive,admin:SlidersHorizontal};
+const pages={home:"今日",poster:"打卡",report:"报告",appearance:"主题",support:"赞助",review:"记忆卡",quiz:"测验",reading:"阅读",errors:"易错词",community:"公告与词书",feedback:"反馈",backup:"备份"};
+const icons={home:CalendarDays,poster:Camera,report:ChartColumn,appearance:Palette,support:Heart,review:Layers,quiz:ListChecks,reading:BookOpen,errors:SpellCheck,community:Library,feedback:MessageCircle,backup:HardDrive,admin:SlidersHorizontal};
 const ratings=["忘记","模糊","记得","轻松"];
 function date(n) { return new Date(n).toLocaleString("zh-CN",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}); }
 
@@ -22,6 +25,14 @@ export default function Studio(props) {
   const [run,start]=useState(null);
   const community=useCommunity(user);
   const today=chinaDateKey(now);
+  const [info,setInfo]=useState();
+  async function refresh(){ setInfo(await community.call({action:"support.info"})); }
+  useEffect(()=>{
+    let current=true;
+    if(community.connected && ["home","support","poster","admin"].includes(area))
+      community.call({action:"support.info"}).then(data=>{if(current)setInfo(data);}).catch(()=>{if(current)setInfo(null);});
+    return ()=>{current=false;};
+  },[community.call,community.connected,area,today]);
   useEffect(()=>{
     const id=setInterval(()=>clock(Date.now()),30000);
     return ()=>clearInterval(id);
@@ -36,6 +47,10 @@ export default function Studio(props) {
   const passage=useMemo(()=>passageWords(lexicon,text),[lexicon,text]);
   const done=Object.values(stored.cards).filter(c=>chinaDateKey(c.last_review)===today).length;
   const learned=Object.values(stored.viewed).filter(t=>chinaDateKey(t)===today).length;
+  const viewedCount=book.words.length-fresh.length;
+  const milestone=book.words.length && viewedCount===book.words.length ? "这本词书已全部浏览，恭喜完成！" :
+    stats?.activity.current>=7 ? "连续学习 "+stats.activity.current+" 天，今天也坚持下来了。" :
+    viewedCount>=100 ? "已经陪你在这本书里读过 "+viewedCount+" 个词了！" : "";
   const day=stats?.days.find(d=>d.date===today);
   const newBatch=fresh.slice(0,Math.max(1,stored.dailyNew-learned));
   const reviews=[...due,...seen].slice(0,Math.max(1,stored.dailyReview-done));
@@ -45,7 +60,7 @@ export default function Studio(props) {
   const tabs=community.index?.admin ? {...pages,admin:"运营管理"} : pages;
   return <main className="study-studio">
     <header className="studio-row"><button aria-label="返回词汇" onClick={back}><ArrowLeft size={18}/> 词汇</button>
-      <h1><Sprout size={21}/> 学习中心</h1><button onClick={settings}><Settings size={17}/> 设置</button></header>
+      <h1><Sprout size={21}/> 学习中心{info?.member && <small>♡ 永久支持者</small>}</h1><button onClick={settings}><Settings size={17}/> 设置</button></header>
     <nav className="studio-row">{Object.entries(tabs).map(([k,v])=>{const Icon=icons[k];return <button key={k} aria-pressed={area===k} onClick={()=>go(k)}><Icon size={16}/>{v}</button>;})}</nav>
     {area==="home" && <>
       {notice && <button className="bulletin" onClick={()=>go("community")}>{notice.title} · ›</button>}
@@ -73,10 +88,17 @@ export default function Studio(props) {
           <button onClick={()=>go("errors")}>易错词 {errors.mistakes.length} 个</button>
         </section>
       </div>
+      <section><h3>今日手记</h3>{milestone && <p>{milestone}</p>}<div className="studio-row"><button className="primary" onClick={()=>go("poster")}>生成打卡海报</button><button onClick={()=>go("report")}>学习报告</button></div>
+        <Progress info={info}/><button onClick={()=>go("support")}>为网站续杯 · 感谢墙</button>
+      </section>
       <section><h3>本书掌握度</h3><div className="studio-row">{levels.map((l,i)=><span key={l}><i className="study-dot" data-level={l}/>{l} {book.words.filter(w=>levelOf(stored,w.id)===i).length}</span>)}</div>
         <label><input type="checkbox" checked={stored.startHome} onChange={()=>setStored(s=>({...s,startHome:!s.startHome}))}/> 下次打开先看学习中心</label></section>
     </>}
-    {run && <Session {...props} run={run} start={start} exit={()=>go(area)}/>}
+    {area==="appearance" && <Appearance {...props}/>}
+    {area==="poster" && <Poster stats={stats} today={today} member={info?.member}/>}
+    {area==="report" && <Report {...props} today={today} stats={stats} errors={errors}/>}
+    {(area==="support" || (area==="admin"&&community.index?.admin)) && <Support key={area} admin={area==="admin"} community={community} info={info} refresh={refresh}/>}
+    {run && <Session {...props} go={go} run={run} start={start} exit={()=>go(area)}/>}
     {!run && area==="review" && <section><h2>间隔复习</h2><p>先回想，再按实际记忆评分。FSRS 会据此安排下次复习，拼写复习仍按原计划进行。</p>
       <div className="studio-row"><button disabled={!due.length} onClick={()=>begin(due)}>到期 {due.length}</button>
         <button disabled={!seen.length} onClick={()=>begin(seen.slice(0,stored.dailyReview))}>已看待评 {seen.length}</button>
@@ -119,7 +141,7 @@ function Quiz({book,stored,begin,wordById}) {
     </div><small>每组随机抽取最多 10 词，答完显示成绩。测验不改变复习间隔。</small></section>;
 }
 
-function Session({run,start,exit,stored,setStored,book,lexicon,open}) {
+function Session({go,run,start,exit,stored,setStored,book,lexicon,open}) {
   const {index,words,quiz,correct}=run;
   const word=words[index];
   const [answer,reveal]=useState("");
@@ -130,7 +152,7 @@ function Session({run,start,exit,stored,setStored,book,lexicon,open}) {
     return shuffle([...others]);
   },[word,quiz,book.words]);
   const [near,roots]=useMemo(()=>word ? comparison(word,lexicon.values()):[[],[]],[word,lexicon]);
-  if(!word) return <section><h2>本组完成</h2><p>{quiz?"答对 "+correct+" / "+words.length:"已评 "+words.length+" 词"}</p><button onClick={exit}>再来一组</button></section>;
+  if(!word) return <section><h2>本组完成</h2><p>{quiz?"答对 "+correct+" / "+words.length:"已评 "+words.length+" 词"}</p><button onClick={exit}>再来一组</button><div className="studio-row"><button onClick={()=>go("poster")}>打卡分享</button><button onClick={()=>go("support")}>为网站续杯</button></div></section>;
   const meaning=word.meaning||word.term;
   function next(grade) {
     const at=Date.now();

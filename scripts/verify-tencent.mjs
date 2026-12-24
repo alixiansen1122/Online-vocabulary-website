@@ -8,6 +8,7 @@ import { fixtureDB } from "./cloudbase-fixture.mjs";
 const { db, client, asUser } = await fixtureDB();
 await db.exec(readFileSync("cloudbase/reader-art.sql","utf8"));
 await db.exec(readFileSync("cloudbase/studio.sql","utf8"));
+await db.exec(readFileSync("cloudbase/support.sql","utf8"));
 await db.exec("insert into public.studio_operators values ('alice')");
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
 const root = resolve("dist-tencent");
@@ -60,7 +61,7 @@ async function device(width, storageState, restoredEmail) {
     }
     if (url.pathname === "/auth/v1/user/me") return respond({ uid, sub: uid, email, id: uid, user_id: uid });
     if (url.pathname === "/auth/v1/revoke") { uid = null; return respond({}); }
-    for(const name of ["reader_studio","reader_art_api"]) if(url.pathname.endsWith("/rpc/"+name)) {
+    for(const name of ["reader_studio","reader_art_api","reader_support"]) if(url.pathname.endsWith("/rpc/"+name)) {
       const result=await asUser(uid,"select public."+name+"($1,$2::jsonb) as data",[input.p_uid,JSON.stringify(input.p_input)]);
       return respond(result.rows[0].data);
     }
@@ -90,7 +91,7 @@ async function acknowledgeVoice(p) {
   assert.equal(await notice.locator("img").count(),2);
   await notice.locator("img").evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
   assert.ok(await notice.evaluate(el=>el.scrollWidth<=el.clientWidth && el.querySelector("button").getBoundingClientRect().bottom<=innerHeight));
-  const labels = ["已赞助喵Q。Q", "已赞助喵喵QWQ"];
+  const labels = ["已投喂喵 ♡", "下次一定 QWQ"];
   assert.deepEqual(await notice.getByRole("button").allTextContents(), labels);
   const [left,right] = await notice.getByRole("button").evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect().toJSON()));
   assert.ok(left.top === right.top && left.right < right.left && right.right <= p.viewportSize().width);
@@ -133,7 +134,32 @@ try {
   const voice=(await snapshot(p)).data;
   assert.deepEqual([voice.usWordVoice,voice.ukWordVoice,voice.ledaNotice],["leda","leda",2]);
   await click(p, "学习中心");
+  await click(p,"赞助");
+  await click(p,"我已赞助，登记一下");
+  await p.locator('[name="amount"]').fill("3.50");
+  await p.locator('[name="suffix"]').fill("123456");
+  await p.getByLabel(/核实后在感谢墙/).check();
+  await p.getByLabel("公开昵称",{exact:true}).fill("测试同学");
+  await click(p,"提交登记");
+  await p.getByText(/已提交，等待/).waitFor();
   await click(p, "运营管理");
+  p.once("dialog",dialog=>dialog.accept());
+  await click(p,"确认到账");
+  p.once("dialog",dialog=>dialog.accept());
+  await click(p,"授予永久支持者");
+  await button(p,"撤销身份").waitFor();
+  await click(p,"赞助");
+  await p.getByText("♡ 测试同学",{exact:true}).waitFor();
+  await click(p,"打卡");
+  await click(p,"金色年轮 · 支持者");
+  const poster=p.waitForEvent("download");
+  await click(p,"下载海报");
+  assert.ok(readFileSync(await (await poster).path()).length>10000);
+  await click(p,"报告");
+  await click(p,"本年度");
+  await p.getByText("浏览趋势").waitFor();
+  await click(p,"运营管理");
+  console.log("PASS pledge submission, approval, member, wall, PNG and annual report");
   await p.getByText("本站概况",{exact:true}).waitFor();
   await click(p,"设置");
   await ready(p);

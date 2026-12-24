@@ -115,7 +115,7 @@ export function cloudTransport(db, uid, owner) {
     if (payload && payload.owner !== owner) throw new Error("账号不一致");
     if (path === "/api/studio") {
       if (payload?.owner !== owner) throw new Error("账号不一致");
-      const {data,error}=await db.rpc("reader_studio",{p_uid:uid,p_input:payload});
+      const {data,error}=await db.rpc(payload.action?.startsWith("support.") ? "reader_support" : "reader_studio",{p_uid:uid,p_input:payload});
       if(error || !data) throw new Error("操作未完成，请检查权限和网络");
       if(payload.action==="retrieve" && data.manifest) {
         const [head,...books]=data.manifest.map(part=>JSON.parse(part));

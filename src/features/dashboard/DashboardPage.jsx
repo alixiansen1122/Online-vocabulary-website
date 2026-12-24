@@ -549,6 +549,8 @@ function SettingsIndex({ onStudio }) {
     <div className="studio-row settings-find">
       <input type="search" placeholder="搜索设置，如发音、字号" aria-label="搜索设置" value={text} onChange={event=>filter(event,event.target.value)} />
       <button type="button" onClick={() => onStudio()}>学习中心</button>
+      <button type="button" onClick={() => onStudio("appearance")}>主题与字体</button>
+      <button type="button" onClick={() => onStudio("support")}>赞助与感谢墙</button>
     </div>
     <nav className="settings-categories" aria-label="设置分类">
       {["","外观","学习设置","发音设置","操作设置","词书管理","账号与数据"].map(group=>

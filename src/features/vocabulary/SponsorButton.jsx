@@ -7,6 +7,7 @@ import "./sponsor.css";
 export function SponsorContent() {
   return <>
     <p className="mb-4 leading-7">求大佬们赞助一下服务器费用，在下感激不尽QWQ</p>
+    <p className="mb-4 text-sm">金额随意，学习功能照常免费。付款后可到「学习中心 → 赞助」登记，核实后可申请永久支持者身份。</p>
     <div className="sponsor-codes">
           <img src={alipay} alt="支付宝赞助收款码" width="1182" height="1772"/>
           <img src={wechat} alt="微信赞助收款码" width="1280" height="1742"/>
@@ -14,7 +15,7 @@ export function SponsorContent() {
   </>;
 }
 
-export default function SponsorButton() {
+export default function SponsorButton({onSupport}) {
   const dialog = useRef(null);
   const [open, setOpen] = useState(false);
   return <>
@@ -32,6 +33,7 @@ export default function SponsorButton() {
           <button type="button" aria-label="关闭赞助弹窗" onClick={() => dialog.current.close()}><X size={20}/></button>
         </header>
         {open && <SponsorContent />}
+        {onSupport && <button className="mt-4 w-full rounded-xl py-3 font-bold" style={{color:"var(--reader-bg)",background:"var(--pine)"}} onClick={()=>{dialog.current.close();onSupport();}}>登记赞助 · 查看感谢墙</button>}
       </div>
     </dialog>
   </>;
