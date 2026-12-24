@@ -32,7 +32,7 @@ function VoiceAnnouncement({ acknowledge }: { acknowledge: () => void }) {
     onCancel={event => event.preventDefault()} onKeyDown={event => event.stopPropagation()}
     className="fixed inset-0 m-auto max-h-[92dvh] w-[min(42rem,94vw)] overflow-hidden rounded-2xl shadow-xl backdrop:bg-black/50"
     style={{background:"var(--reader-bg)",color:"var(--reader-text)"}}>
-    <div className="max-h-[calc(92dvh-5rem)] overflow-y-auto overscroll-contain px-5 pt-5 pb-2">
+    <div className="max-h-[calc(92dvh-7rem)] overflow-y-auto overscroll-contain px-5 pt-5 pb-2">
     <p className="text-sm font-bold" style={{color:"var(--amber)"}}>更新公告</p>
     <h2 id="voice-update-title" className="mt-2 text-2xl font-bold">单词发音升级啦</h2>
     <p className="mt-4 leading-7">为了提升发音质量，已统一将美音和英音切换为付费生成的 <strong>Gemini 3.8 · Leda 女声</strong>。</p>
@@ -43,9 +43,14 @@ function VoiceAnnouncement({ acknowledge }: { acknowledge: () => void }) {
       <SponsorContent />
     </section>
     </div>
-    <div className="px-5 py-4">
-    <button type="button" className="w-full rounded-xl py-3 font-bold"
-      style={{background:"var(--pine)",color:"var(--reader-bg)"}} onClick={acknowledge}>看你表现</button>
+    <div className="px-3 py-3 sm:px-5">
+      <p className="mb-2 text-center text-xs" style={{color:"var(--reader-muted)"}}>赞助自愿，任选一个按钮即可继续学习</p>
+      <div className="grid grid-cols-2 gap-2">
+        {["已赞助喵Q。Q", "已赞助喵喵QWQ"].map(label => (
+          <button key={label} type="button" className="min-h-12 rounded-xl text-[clamp(12px,3.6vw,16px)] font-bold"
+            style={{background:"var(--pine)",color:"var(--reader-bg)"}} onClick={acknowledge}>{label}</button>
+        ))}
+      </div>
     </div>
   </dialog>;
 }

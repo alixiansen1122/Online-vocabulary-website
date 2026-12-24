@@ -90,7 +90,11 @@ async function acknowledgeVoice(p) {
   assert.equal(await notice.locator("img").count(),2);
   await notice.locator("img").evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
   assert.ok(await notice.evaluate(el=>el.scrollWidth<=el.clientWidth && el.querySelector("button").getBoundingClientRect().bottom<=innerHeight));
-  await click(p,"看你表现");
+  const labels = ["已赞助喵Q。Q", "已赞助喵喵QWQ"];
+  assert.deepEqual(await notice.getByRole("button").allTextContents(), labels);
+  const [left,right] = await notice.getByRole("button").evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect().toJSON()));
+  assert.ok(left.top === right.top && left.right < right.left && right.right <= p.viewportSize().width);
+  await click(p,labels[p.viewportSize().width < 600 ? 1 : 0]);
   await notice.waitFor({state:"hidden"});
 }
 async function login(p, name, wrong = false) {
