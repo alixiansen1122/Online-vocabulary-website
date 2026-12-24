@@ -102,7 +102,7 @@ export function DashboardPage({
 
       <section className="mx-auto max-w-3xl px-4 sm:px-5">
         <SettingsIndex onStudio={onStudio} />
-        <div data-settings="词书管理 章节进度 统计 复习 词条 词汇 生词本 导入 收藏 例句词 换书">
+        <div data-settings="词书管理 章节进度 统计 复习 释义复习 已浏览 词条 词汇 生词本 导入 收藏 例句词 换书">
         <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-2xl font-bold leading-tight sm:text-3xl">正在学习</h2>
           <div className="flex items-center gap-2">
@@ -207,6 +207,7 @@ export function DashboardPage({
               <p className="mt-1 text-sm text-slate-500">{activeBook.title} · {scheduledReviewCount} 词已安排后续复习 · 1/3/7/14/30 天</p>
             </div>
             <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => onReviewSpelling("meaning")} className="rounded-lg bg-orange-50 px-4 py-2.5 text-sm font-bold text-orange-700">释义复习</button>
               <button type="button" onClick={() => onReviewSpelling("plan")} className="rounded-lg bg-slate-100 px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-200">查看复习计划</button>
               {reviewCount > 0 && <button type="button" onClick={() => onReviewSpelling("due")} className="rounded-lg bg-orange-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-orange-600">开始今日复习</button>}
             </div>

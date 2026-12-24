@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, CalendarDays, History, Volume2 } from "lucide-react";
+import MeaningReview from "./MeaningReview.jsx";
 import SpellingPractice from "./SpellingPractice";
 import { hasScheduledSpellingReview, needsSpellingReview } from "./spellingRecords";
 import { speakWord } from "./offlineTts";
@@ -20,7 +21,7 @@ function reviewStatus(record, now) {
   return { label: days === 1 ? "明天复习" : `${days} 天后复习`, tone: "bg-emerald-50 text-emerald-700" };
 }
 
-export default function SpellingReviewPage({ book, records, autoAdvance, accent, separated, getPattern, onAttempt, onBack, initialScope = "due" }) {
+export default function SpellingReviewPage({ book, viewed, records, autoAdvance, accent, separated, getPattern, onAttempt, onBack, initialScope = "due" }) {
   const [scope, setScope] = useState(initialScope === "plan" ? "due" : initialScope);
   const [feedback, setFeedback] = useState(null);
   const [now] = useState(() => Date.now());
@@ -35,7 +36,7 @@ export default function SpellingReviewPage({ book, records, autoAdvance, accent,
   const mistakes = useMemo(() => [...history]
     .sort((a, b) => reviewPriority(records[b.id]) - reviewPriority(records[a.id])), [history, records]);
   const selectedWords = scope === "mistakes" ? mistakes : pending;
-  const [round, setRound] = useState(() => initialScope !== "plan" && selectedWords.length
+  const [round, setRound] = useState(() => ["due", "mistakes"].includes(initialScope) && selectedWords.length
     ? { words: [...selectedWords], index: 0, results: [], finished: false, id: 1 }
     : null);
   const initialPrompt = useRef(round?.words[0]?.term);
@@ -84,7 +85,7 @@ export default function SpellingReviewPage({ book, records, autoAdvance, accent,
       <header className="sticky top-0 z-20 border-b border-slate-100 bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-3xl items-center gap-3 px-4">
           <button type="button" aria-label="返回设置" onClick={onBack} className="rounded-lg p-2 hover:bg-slate-100"><ArrowLeft className="h-5 w-5" /></button>
-          <h1 className="text-lg font-bold">智能拼写复习</h1>
+          <h1 className="text-lg font-bold">单词复习</h1>
           <span className="ml-auto truncate text-sm text-slate-500">{book.title}</span>
         </div>
       </header>
@@ -123,19 +124,20 @@ export default function SpellingReviewPage({ book, records, autoAdvance, accent,
         ) : (
           <>
             <div className="rounded-xl border border-orange-100 bg-white p-5 sm:p-7">
-              <div className="mb-5 grid grid-cols-2 gap-2 rounded-lg bg-slate-100 p-1">
-                <button type="button" onClick={() => setScope("due")} className={`flex items-center justify-center gap-2 rounded-md px-3 py-2.5 text-sm font-bold transition ${scope === "due" ? "bg-white text-orange-600 shadow-sm" : "text-slate-500"}`}><CalendarDays className="h-4 w-4" />今日复习</button>
-                <button type="button" onClick={() => setScope("mistakes")} className={`flex items-center justify-center gap-2 rounded-md px-3 py-2.5 text-sm font-bold transition ${scope === "mistakes" ? "bg-white text-orange-600 shadow-sm" : "text-slate-500"}`}><History className="h-4 w-4" />只练错词</button>
+              <div className="mb-5 grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
+                <button type="button" onClick={() => setScope("due")} className={`flex items-center justify-center gap-1 rounded-md px-1 py-2.5 text-sm font-bold transition ${scope === "due" ? "bg-white text-orange-600 shadow-sm" : "text-slate-500"}`}><CalendarDays className="hidden h-4 w-4 sm:block" />今日复习</button>
+                <button type="button" onClick={() => setScope("mistakes")} className={`flex items-center justify-center gap-1 rounded-md px-1 py-2.5 text-sm font-bold transition ${scope === "mistakes" ? "bg-white text-orange-600 shadow-sm" : "text-slate-500"}`}><History className="hidden h-4 w-4 sm:block" />只练错词</button>
+                <button type="button" aria-pressed={scope === "meaning"} onClick={() => setScope("meaning")} className={"rounded-md px-1 py-2.5 text-sm font-bold " + (scope === "meaning" ? "bg-white text-orange-600 shadow-sm" : "text-slate-500")}>释义复习</button>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-4">
+              {scope === "meaning" ? <MeaningReview key={book.id} book={book} viewed={viewed} accent={accent}/> : <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h2 className="text-2xl font-bold">{selectedWords.length} 词{scope === "due" ? "今日到期" : "曾经拼错"}</h2>
                   <p className="mt-2 text-sm text-slate-500">已建立复习计划 {planned.length} 词 · 今日待复习 {pending.length} 词</p>
                 </div>
                 <button type="button" className={buttonClass} disabled={!selectedWords.length} onClick={() => start()}>{scope === "due" ? "开始今日复习" : "开始错词重练"}</button>
-              </div>
+              </div>}
             </div>
-            {planned.length ? <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            {scope === "meaning" ? null : planned.length ? <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
               <h2 className="border-b border-slate-100 px-5 py-4 text-base font-bold">复习计划 · {planned.length} 词</h2>
               <ul className="divide-y divide-slate-100">{[...planned].sort((a, b) => {
                 const aDue = Number(needsSpellingReview(records[a.id], now));

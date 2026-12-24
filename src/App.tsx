@@ -134,7 +134,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   }
 
   if (page === "spelling") {
-    return <div className="reader-theme min-h-screen" data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}><SpeechFeedback /><SpellingReviewPage autoAdvance={stored.autoAdvance} book={activeBook} records={stored.spellingRecords} accent={stored.accent} separated={stored.spellingSeparated} getPattern={spellingPattern} onAttempt={recordAttempt} onBack={() => setPage(directReview ? "words" : "dashboard")} initialScope={reviewScope} /></div>;
+    return <div className="reader-theme min-h-screen" data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}><SpeechFeedback /><SpellingReviewPage viewed={stored.viewed} autoAdvance={stored.autoAdvance} book={activeBook} records={stored.spellingRecords} accent={stored.accent} separated={stored.spellingSeparated} getPattern={spellingPattern} onAttempt={recordAttempt} onBack={() => setPage(directReview ? "words" : "dashboard")} initialScope={reviewScope} /></div>;
   }
 
   return (
@@ -192,7 +192,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
             />
           ) : (
             <WordListPage wordBooks={wordBooks} onStudio={onStudio} stored={stored}
-              onReview={() => { setDirectReview(true); setReviewScope("due"); setPage("spelling"); }}
+              onReview={() => { setDirectReview(true); setReviewScope("plan"); setPage("spelling"); }}
               syncMessage={syncMessage} syncStatus={syncStatus} onRetry={flushCloudState}
               key={activeBook.id}
               nextBook={nextBook}
