@@ -4,6 +4,16 @@ import alipay from "../../assets/sponsor/alipay.png";
 import wechat from "../../assets/sponsor/wechat.png";
 import "./sponsor.css";
 
+export function SponsorContent() {
+  return <>
+    <p className="mb-4 leading-7">求大佬们赞助一下服务器费用，在下感激不尽QWQ</p>
+    <div className="sponsor-codes">
+          <img src={alipay} alt="支付宝赞助收款码" width="1182" height="1772"/>
+          <img src={wechat} alt="微信赞助收款码" width="1280" height="1742"/>
+        </div>
+  </>;
+}
+
 export default function SponsorButton() {
   const dialog = useRef(null);
   const [open, setOpen] = useState(false);
@@ -21,11 +31,7 @@ export default function SponsorButton() {
           <h2>求大佬赞助</h2>
           <button type="button" aria-label="关闭赞助弹窗" onClick={() => dialog.current.close()}><X size={20}/></button>
         </header>
-        <p>求大佬们赞助一下服务器费用，在下感激不尽QWQ</p>
-        {open && <div className="sponsor-codes">
-          <img src={alipay} alt="支付宝赞助收款码" width="1182" height="1772"/>
-          <img src={wechat} alt="微信赞助收款码" width="1280" height="1742"/>
-        </div>}
+        {open && <SponsorContent />}
       </div>
     </dialog>
   </>;

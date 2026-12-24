@@ -12,6 +12,7 @@ import SpeechFeedback from "./SpeechFeedback.jsx";
 const StudyStatsPage = lazy(() => import("./StudyStatsPage.jsx"));
 import { DEFAULT_DETAIL_TAB } from "./features/vocabulary/tabs.js";
 import { spellingPattern } from "./core/terms.js";
+import { SponsorContent } from "./features/vocabulary/SponsorButton.jsx";
 import { WordListPage } from "./features/vocabulary/WordListPage.jsx";
 import { ShortcutHint } from "./features/vocabulary/ShortcutHint.jsx";
 import { DetailPane, DetailSheet } from "./features/vocabulary/WordDetail.jsx";
@@ -29,15 +30,23 @@ export default function App(props: Props) {
 function VoiceAnnouncement({ acknowledge }: { acknowledge: () => void }) {
   return <dialog aria-labelledby="voice-update-title" ref={node => { if (node && !node.open) node.showModal(); }}
     onCancel={event => event.preventDefault()} onKeyDown={event => event.stopPropagation()}
-    className="fixed inset-0 m-auto max-h-[90dvh] w-[min(26rem,90vw)] overflow-y-auto rounded-2xl p-6 shadow-xl backdrop:bg-black/50"
+    className="fixed inset-0 m-auto max-h-[92dvh] w-[min(42rem,94vw)] overflow-hidden rounded-2xl shadow-xl backdrop:bg-black/50"
     style={{background:"var(--reader-bg)",color:"var(--reader-text)"}}>
+    <div className="max-h-[calc(92dvh-5rem)] overflow-y-auto overscroll-contain px-5 pt-5 pb-2">
     <p className="text-sm font-bold" style={{color:"var(--amber)"}}>更新公告</p>
     <h2 id="voice-update-title" className="mt-2 text-2xl font-bold">单词发音升级啦</h2>
     <p className="mt-4 leading-7">为了提升发音质量，已统一将美音和英音切换为付费生成的 <strong>Gemini 3.8 · Leda 女声</strong>。</p>
     <p className="mt-3 leading-7">因为贫穷，例句暂时只能交给浏览器朗读了 QWQ</p>
     <p className="mt-3 leading-7">如果播放不流畅，可以在「设置 → 发音」里，把美音来源或英音来源改回「浏览器朗读」。</p>
-    <button type="button" className="mt-6 w-full rounded-xl py-3 font-bold"
-      style={{background:"var(--pine)",color:"var(--reader-bg)"}} onClick={acknowledge}>我知道了</button>
+    <section className="mt-5 border-t pt-4" style={{borderColor:"var(--line)"}}>
+      <h3 className="mb-2 text-lg font-bold" style={{color:"var(--amber)"}}>求大佬赞助</h3>
+      <SponsorContent />
+    </section>
+    </div>
+    <div className="px-5 py-4">
+    <button type="button" className="w-full rounded-xl py-3 font-bold"
+      style={{background:"var(--pine)",color:"var(--reader-bg)"}} onClick={acknowledge}>看你表现</button>
+    </div>
   </dialog>;
 }
 

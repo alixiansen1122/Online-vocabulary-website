@@ -86,7 +86,11 @@ async function acknowledgeVoice(p) {
   await p.keyboard.press("Escape");
   await p.mouse.click(2,2);
   assert.ok(await notice.isVisible());
-  await click(p,"我知道了");
+  await notice.getByText("求大佬们赞助一下服务器费用，在下感激不尽QWQ").waitFor();
+  assert.equal(await notice.locator("img").count(),2);
+  await notice.locator("img").evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
+  assert.ok(await notice.evaluate(el=>el.scrollWidth<=el.clientWidth && el.querySelector("button").getBoundingClientRect().bottom<=innerHeight));
+  await click(p,"看你表现");
   await notice.waitFor({state:"hidden"});
 }
 async function login(p, name, wrong = false) {
