@@ -6,6 +6,7 @@ import { Scan, Minimize, ArrowLeft, ArrowRight, BookOpen, Eye, EyeOff, Keyboard,
 import { speakWord } from "../../offlineTts.js";
 import SpellingPractice from "../../SpellingPractice.jsx";
 import MemoryImageCard from "../../MemoryImageCard.jsx";
+import SponsorButton from "./SponsorButton.jsx";
 import { WordVoice } from "./WordVoice.jsx";
 import { IconButton } from "../../shared/IconButton.jsx";
 import { staticBilingualExamples } from "./examples.js";
@@ -83,6 +84,7 @@ export function DetailPane({
           {position && <span>第 {position.chapterNumber} 章</span>}
           <strong>{title || word.source || "单词详情"}</strong>
         </div>
+        {!readerTools.focusMode && <SponsorButton />}
         {readerTools.toggleFocus && <button type="button" className="field-visibility" data-reader-action="focus"
           aria-label={readerTools.focusMode ? "退出专注" : "专注模式"} aria-pressed={readerTools.focusMode} onClick={readerTools.toggleFocus}>
           {readerTools.focusMode ? <Minimize size={17} /> : <Scan size={17} />}<span>{readerTools.focusMode ? "退出" : "专注"}</span>

@@ -67,7 +67,7 @@ export function useReaderShortcuts({ stored, setStored, setDetailTab, selectedWo
 
   useEffect(() => {
     const handleKeyboardShortcut = (event) => {
-      if (event.isComposing || document.querySelector('[aria-label="关闭大图"], .rich-note-editor.fixed, [data-imagery-editor]')) return;
+      if (event.isComposing || document.querySelector('dialog[open], [aria-label="关闭大图"], .rich-note-editor.fixed, [data-imagery-editor]')) return;
       if (page !== "words" || event.ctrlKey || event.metaKey || event.altKey || document.querySelector("#chapter-jump-menu, .theme-color-popover")) return;
       const eventTarget = event.target;
       const isSpellingInput = eventTarget instanceof Element && eventTarget.matches("input[data-spelling-input='true']");
