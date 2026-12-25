@@ -12,7 +12,9 @@ import SpeechFeedback from "./SpeechFeedback.jsx";
 const StudyStatsPage = lazy(() => import("./StudyStatsPage.jsx"));
 import { DEFAULT_DETAIL_TAB } from "./features/vocabulary/tabs.js";
 import { spellingPattern } from "./core/terms.js";
-import { useAppearance } from "./features/studio/appearance.js";
+import { useStudyTime } from "./features/studio/studyTime.js";
+import "./features/studio/skins.css";
+import { useAppearance, useSupporter } from "./features/studio/appearance.js";
 import { SponsorContent } from "./features/vocabulary/SponsorButton.jsx";
 import { WordListPage } from "./features/vocabulary/WordListPage.jsx";
 import { ShortcutHint } from "./features/vocabulary/ShortcutHint.jsx";
@@ -110,7 +112,9 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   }, [focusMode, page, selectedWord, detailWord, stored.directMeanings, stored.focusReveal, stored.meaningsHidden, detailTab, setStored]);
   const opposite = readerThemeStyle(stored.backgroundColor).colorScheme === "dark" ? DEFAULT_BACKGROUND_COLOR : NIGHT_BACKGROUND_COLOR;
   const backgroundColor = (cloud ? stored.quickTheme && opposite : temporaryColor) || stored.backgroundColor;
-  const display = useAppearance(initialCurrentUser?.userId || "portable",backgroundColor,stored.plainTerm);
+  const owner = initialCurrentUser?.userId || "portable";
+  const access = useSupporter(accountUser);
+  const display = useAppearance(owner,backgroundColor,stored.plainTerm,access.member);
   const themeStyle = {
     ...readerThemeStyle(backgroundColor),
     "--term-scale": stored.termScale / 100, "--meaning-scale": stored.meaningScale / 100,
@@ -134,6 +138,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   }, [paper]);
 
   const [area, setArea] = useState("home");
+  useStudyTime(owner, (!cloud || cloudReady) && stored.ledaNotice !== 1 && (page==="words" || page==="spelling" || (page==="studio" && ["review","quiz","reading"].includes(area))));
   const onStudio = (area = "home") => { setDetailId(null); setArea(area); setPage("studio"); flushStudyEvents(); };
   const lexicon = useMemo(() => dictionary(wordById.values()), [wordById]);
   const learning = { stored, lexicon, wordBooks, favoriteBook, onSaveLookup, toggleFavorite, open:openWordFromDashboard, onStudio };
@@ -157,24 +162,24 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   if (cloud && !cloudReady) return <div className="account-loading">{syncMessage}</div>;
 
   if (initialCurrentUser?.userId.startsWith("cloudbase:") && stored.ledaNotice === 1) {
-    return <div className="reader-theme min-h-screen" data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
+    return <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
       <VoiceAnnouncement acknowledge={() => preference("ledaNotice", 2)} />
     </div>;
   }
-  if (page === "studio") return <div className="reader-theme min-h-screen" data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
-    <Studio {...learning} display={display} resetTemporary={()=>setTemporaryColor(null)} area={area} setArea={setArea} setStored={setStored} wordById={wordById} selectedWord={selectedWord} book={activeBook} local={local} user={accountUser} gallery={gallery} back={() => setPage("words")} settings={() => setPage("dashboard")} />
+  if (page === "studio") return <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
+    <Studio {...learning} owner={owner} access={access} display={display} resetTemporary={()=>setTemporaryColor(null)} area={area} setArea={setArea} setStored={setStored} wordById={wordById} selectedWord={selectedWord} book={activeBook} local={local} user={accountUser} gallery={gallery} back={() => setPage("words")} settings={() => setPage("dashboard")} />
   </div>;
 
   if (page === "stats") {
-    return <div className="reader-theme" data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}><StudyStatsPage localStats={local?.stats} viewed={stored.viewed} spellingRecords={stored.spellingRecords} wordById={wordById} onOpenWord={openWordFromDashboard} onBack={() => setPage("dashboard")} statsRevision={statsRevision} /></div>;
+    return <div className="reader-theme" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}><StudyStatsPage localStats={local?.stats} viewed={stored.viewed} spellingRecords={stored.spellingRecords} wordById={wordById} onOpenWord={openWordFromDashboard} onBack={() => setPage("dashboard")} statsRevision={statsRevision} /></div>;
   }
 
   if (page === "spelling") {
-    return <div className="reader-theme min-h-screen" data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}><SpeechFeedback /><SpellingReviewPage viewed={stored.viewed} autoAdvance={stored.autoAdvance} book={activeBook} records={stored.spellingRecords} accent={stored.accent} separated={stored.spellingSeparated} getPattern={spellingPattern} onAttempt={recordAttempt} onBack={() => setPage(directReview ? "words" : "dashboard")} initialScope={reviewScope} /></div>;
+    return <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}><SpeechFeedback /><SpellingReviewPage viewed={stored.viewed} autoAdvance={stored.autoAdvance} book={activeBook} records={stored.spellingRecords} accent={stored.accent} separated={stored.spellingSeparated} getPattern={spellingPattern} onAttempt={recordAttempt} onBack={() => setPage(directReview ? "words" : "dashboard")} initialScope={reviewScope} /></div>;
   }
 
   return (
-    <div className="reader-theme min-h-screen" data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
+    <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
       <SpeechFeedback />
       <div className={`reader-layout reader-${page} ${readerTools.focusMode ? "is-focused" : ""} lg:grid lg:h-screen lg:overflow-hidden`}>
         <div className="lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-slate-200">

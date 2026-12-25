@@ -63,6 +63,7 @@ export function Support({community,info,refresh,admin=false}) {
   return <>
     <section><h2>{info?.member?"♡ 永久支持者":"为网站续杯"}</h2>
       <Progress info={info}/>
+      <p>永久支持者可使用七套主题、本机字体与背景、金色年轮海报、近 30 天和年度分析，以及抢先体验功能。人工授权，无需续订。</p>
       <p>网站由我独立维护，感谢你分担服务器、云同步和发音制作费用。赞助自愿，金额不限，原有学习功能继续免费。</p>
       <div className="studio-row"><SponsorButton/><button onClick={()=>run(refresh)}>刷新进度</button></div>
       {!info&&<p>进度暂不可用，请刷新。</p>}

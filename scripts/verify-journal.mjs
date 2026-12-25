@@ -30,18 +30,14 @@ try {
 
   await click("设置");
   await click("主题与字体");
-  await page.getByRole("button",{name:/深海来信/}).click();
   const fits=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.locator(".palette-grid").waitFor();
+  assert.equal(await page.locator(".palette-grid button:disabled").count(),7);
+  assert.ok(await page.locator(".study-studio select").first().isDisabled());
   await fits();
-  const font=page.locator(".study-studio select").first();
-  await font.selectOption("Verdana");
-  await page.getByText("已保存到此浏览器").waitFor();
-  await page.locator('input[accept^="image/jpeg"]').setInputFiles({name:"sample.png",mimeType:"image/png",buffer:await page.screenshot()});
-  await button("移除背景").waitFor();
   await click("返回词汇");
   if(mobile)await click("单词详情");
   await panel.locator(".reader-detail-scroll").first().waitFor();
-  assert.ok(await panel.locator(".reader-detail-scroll").first().evaluate(el=>getComputedStyle(el).backgroundImage.includes('data:image/png')&&getComputedStyle(el).getPropertyValue('--term-font').includes('Verdana')));
   await panel.getByRole("button",{name:"求大佬赞助"}).click();
   const afdian=page.getByRole("link",{name:"去爱发电赞助"});
   assert.equal(await afdian.getAttribute("href"),"https://ifdian.net/a/ciyaQWQ");
@@ -54,10 +50,11 @@ try {
   const f=page.waitForEvent("download");await click("下载海报");await (await f).saveAs(".cache/poster-"+width+".png");
   await fits();
   await click("报告");
-  for(const name of ["近 7 天","近 30 天","本年度"]){await click(name);await page.getByText("浏览趋势").waitFor();await fits();}
-  await click("主题");await click("恢复默认字体与背景");await button("移除背景").waitFor({state:"hidden"});
+  for(const name of ["近 7 天"]){await click(name);await page.getByText("浏览趋势").waitFor();await fits();}
+  assert.ok(await button("本年度").isDisabled());
+  assert.ok(await button("近 30 天").isDisabled());
   assert.deepEqual(errors,[]);
-  console.log("PASS",width,"theme, font, wallpaper, support, poster, report");
+  console.log("PASS",width,"free tier, locked themes and fonts, support, poster, weekly report");
   await page.close();
  }
 }finally{await browser.close()}

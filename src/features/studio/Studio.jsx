@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { Camera, ChartColumn, Heart, Palette, ArrowLeft, Settings, Sprout, CalendarDays, Layers, ListChecks, BookOpen, SpellCheck, Library, MessageCircle, HardDrive, SlidersHorizontal } from "lucide-react";
+import { hours,duration } from "./studyTime.js";
 import { chinaDateKey } from "../../studyStats.js";
 import { analyzeErrors, comparison, levelOf, levels, passageWords, shuffle } from "./learning.js";
 import { queue, rate } from "./schedule.js";
@@ -25,11 +26,15 @@ export default function Studio(props) {
   const [run,start]=useState(null);
   const community=useCommunity(user);
   const today=chinaDateKey(now);
-  const [info,setInfo]=useState();
+  const {access,owner}=props;
+  const {member}=access;
+  const [info,saveInfo]=useState();
+  function setInfo(value){ saveInfo(value);access.receive(value); }
+  const elapsed=hours(owner,today).reduce((a,b)=>a+b,0);
   async function refresh(){ setInfo(await community.call({action:"support.info",syncOrders:true})); }
   useEffect(()=>{
     let current=true;
-    if(community.connected && ["home","support","poster","admin"].includes(area))
+    if(community.connected && ["home","support","poster","admin","appearance","report"].includes(area))
       community.call({action:"support.info",syncOrders:area==="support"||area==="admin"}).then(data=>{if(current)setInfo(data);}).catch(()=>{if(current)setInfo(null);});
     return ()=>{current=false;};
   },[community.call,community.connected,area,today]);
@@ -60,7 +65,7 @@ export default function Studio(props) {
   const tabs=community.index?.admin ? {...pages,admin:"运营管理"} : pages;
   return <main className="study-studio">
     <header className="studio-row"><button aria-label="返回词汇" onClick={back}><ArrowLeft size={18}/> 词汇</button>
-      <h1><Sprout size={21}/> 学习中心{info?.member && <small>♡ 永久支持者</small>}</h1><button onClick={settings}><Settings size={17}/> 设置</button></header>
+      <h1><Sprout size={21}/> 学习中心{member && <small>♡ 永久支持者</small>}</h1><button onClick={settings}><Settings size={17}/> 设置</button></header>
     <nav className="studio-row">{Object.entries(tabs).map(([k,v])=>{const Icon=icons[k];return <button key={k} aria-pressed={area===k} onClick={()=>go(k)}><Icon size={16}/>{v}</button>;})}</nav>
     {area==="home" && <>
       {notice && <button className="bulletin" onClick={()=>go("community")}>{notice.title} · ›</button>}
@@ -83,7 +88,7 @@ export default function Studio(props) {
           <small>目标按全站去重词数计算，范围 1–500。</small>
         </section>
         <section><h3>学习足迹</h3>
-          {stats ? <><p>连续学习 <b>{stats.activity.current}</b> 天</p><p>今天浏览 {day?.wordViews||0} 词</p>
+          {stats ? <><p>今日学习 {duration(elapsed)} · 本机</p><p>连续学习 <b>{stats.activity.current}</b> 天</p><p>今天浏览 {day?.wordViews||0} 词</p>
           <p>拼写正确率 {day?.spellingAttempts?Math.round(100*day.correct/day.spellingAttempts)+"%":"—"}</p></> : stats===null?"暂时无法读取统计":"读取中…"}
           <button onClick={()=>go("errors")}>易错词 {errors.mistakes.length} 个</button>
         </section>
@@ -94,9 +99,9 @@ export default function Studio(props) {
       <section><h3>本书掌握度</h3><div className="studio-row">{levels.map((l,i)=><span key={l}><i className="study-dot" data-level={l}/>{l} {book.words.filter(w=>levelOf(stored,w.id)===i).length}</span>)}</div>
         <label><input type="checkbox" checked={stored.startHome} onChange={()=>setStored(s=>({...s,startHome:!s.startHome}))}/> 下次打开先看学习中心</label></section>
     </>}
-    {area==="appearance" && <Appearance {...props}/>}
-    {area==="poster" && <Poster stats={stats} today={today} member={info?.member}/>}
-    {area==="report" && <Report {...props} today={today} stats={stats} errors={errors}/>}
+    {area==="appearance" && <Appearance {...props} member={member} support={()=>go("support")}/>}
+    {area==="poster" && <Poster stats={stats} today={today} member={member} elapsed={elapsed}/>}
+    {area==="report" && <Report key={String(member)} member={member} support={()=>go("support")} {...props} today={today} stats={stats} errors={errors}/>}
     {(area==="support" || (area==="admin"&&community.index?.admin)) && <Support key={area} admin={area==="admin"} community={community} info={info} refresh={refresh}/>}
     {run && <Session {...props} go={go} run={run} start={start} exit={()=>go(area)}/>}
     {!run && area==="review" && <section><h2>间隔复习</h2><p>先回想，再按实际记忆评分。FSRS 会据此安排下次复习，拼写复习仍按原计划进行。</p>

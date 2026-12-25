@@ -1,0 +1,61 @@
+/* Keep the writing area quiet. Each miniature uses the same surface as the reader. */
+[data-skin="1"] {
+  --curve:24px; --face:Georgia,"Songti SC",serif; --lift:-3px;
+  --wash:radial-gradient(ellipse 18% 42% at 94% 6%,#da699b20,transparent),radial-gradient(ellipse 6px 3px at 12px 12px,#cb679518 85%,transparent);
+  --tile:cover,67px 63px;
+}
+[data-skin="2"] {
+  --curve:16px; --face:Cambria,Georgia,serif;
+  --wash:radial-gradient(ellipse at 92% 0%,#23dac51c,transparent 54%),repeating-radial-gradient(ellipse at 100% 130%,transparent 0 24px,#72f4df0a 25px 26px,transparent 27px 42px);
+}
+[data-skin="3"] {
+  --curve:5px; --face:"Book Antiqua",Palatino,serif;
+  --wash:linear-gradient(110deg,#b5652512,transparent 45%),repeating-linear-gradient(0deg,#995c1510 0 1px,transparent 1px 34px);
+}
+[data-skin="4"] {
+  --curve:19px; --face:Georgia,serif; --lift:-3px;
+  --wash:radial-gradient(ellipse at 80% 12%,#9775ff21,transparent 45%),radial-gradient(circle at 10% 40%,#ffe8cb40 1px,transparent 1.4px),radial-gradient(circle at 76% 20%,#c6adff38 1px,transparent 1.6px);
+  --tile:cover,71px 89px,113px 137px;
+}
+[data-skin="5"] {
+  --curve:32px; --face:"Trebuchet MS",Arial,sans-serif;
+  --wash:radial-gradient(circle at 100% 0%,#d4ae2626,transparent 52%),radial-gradient(circle,#45652c10 1px,transparent 1.4px);
+  --tile:cover,18px 18px;
+}
+[data-skin="6"] {
+  --curve:3px; --face:"Times New Roman",KaiTi,serif;
+  --wash:radial-gradient(ellipse 55% 27% at 100% 100%,#2c56531a,transparent),radial-gradient(ellipse 38% 19% at 67% 101%,#34575014,transparent);
+}
+[data-skin="7"] {
+  --curve:10px; --face:Cambria,Georgia,serif;
+  --wash:linear-gradient(120deg,#faa65a10,transparent 60%),repeating-linear-gradient(45deg,#f3c69e08 0 1px,transparent 1px 9px);
+}
+.reader-theme[data-skin] .reader-detail-scroll:not([hidden]),
+.reader-theme[data-skin] .study-studio .studio-hero,
+.study-studio .palette-grid button[data-skin] {
+  background-image:var(--wash);
+  background-size:var(--tile,cover);
+  border-radius:var(--curve);
+}
+.reader-theme[data-skin] .reader-detail-scroll:not([hidden]) {border-radius:0}
+.reader-theme[style*="--personal-image"] .reader-detail-scroll:not([hidden]) {
+  background-image:linear-gradient(color-mix(in srgb,var(--reader-bg) var(--veil),transparent),color-mix(in srgb,var(--reader-bg) var(--veil),transparent)),var(--personal-image);
+  background-size:cover; background-position:center;
+}
+.reader-theme[data-skin] .field-reveal,
+.reader-theme[data-skin] :is(.field-heading,.study-studio) button:not(.sponsor-button){
+  border-radius:var(--curve);
+}
+.study-studio .palette-grid button[data-skin] b {font-family:var(--face)!important}
+.study-studio .palette-grid button[data-skin]:disabled {opacity:.82}
+@media (prefers-reduced-motion:no-preference) and (hover:hover) {
+  .reader-theme[data-skin] :is(.field-heading,.study-studio) button:enabled {
+    transition:transform .18s ease,box-shadow .18s ease;
+  }
+  .reader-theme[data-skin] :is(.field-heading,.study-studio) button:enabled:hover {
+    transform:translateY(var(--lift,-1px));box-shadow:0 4px 12px color-mix(in srgb,var(--pine) 14%,transparent);
+  }
+}
+.hours-chart{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;align-items:end}
+.hours-chart i{display:block;background:var(--pine);border-radius:4px}
+.hours-chart small{display:block;height:22px;font-size:11px}

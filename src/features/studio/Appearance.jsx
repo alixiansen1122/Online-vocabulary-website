@@ -1,7 +1,7 @@
 import {useState} from "react";
 import {fonts,palettes} from "./appearance.js";
 
-export function Appearance({display,stored,setStored,resetTemporary}) {
+export function Appearance({member,support,display,stored,setStored,resetTemporary}) {
   const {active,ready,update}=display;
   const [notice,say]=useState("");
   const [busy,wait]=useState(false);
@@ -30,15 +30,16 @@ export function Appearance({display,stored,setStored,resetTemporary}) {
     });
   }
   return <><section><h2>阅读主题</h2>
-    <div className="palette-grid">{palettes.map(([name,color,ink,accent])=>
-      <button key={name} aria-pressed={stored.backgroundColor===color&&!stored.quickTheme}
-        style={{background:color,color:ink,border:"2px solid "+(stored.backgroundColor===color?ink:"transparent")}}
+    {!member&&<><p>永久支持者可使用七套主题、自定义字体和背景图片。基础配色与自定义颜色仍然免费，已保存的文件会保留。</p><button onClick={support}>了解永久支持者</button></>}
+    <div className="palette-grid">{palettes.map(([name,color,ink,accent],i)=>
+      <button disabled={!member} data-skin={i+1} key={name} aria-pressed={member&&stored.backgroundColor===color&&!stored.quickTheme}
+        style={{backgroundColor:color,color:ink,border:"2px solid "+(member&&stored.backgroundColor===color?ink:"transparent")}}
         onClick={()=>{resetTemporary();setStored(s=>({...s,backgroundColor:color,quickTheme:false}));}}>
         <b aria-hidden="true" style={{color:accent,fontFamily:"var(--serif)",fontSize:26}}>Aa</b>{name}</button>)}</div>
     <p>主题颜色跟随账号。原有颜色和自定义色仍可在外观设置中选择。</p>
   </section>
   <section><h2>字体与背景</h2><p>字体与图片仅保存在此设备的当前浏览器，按账号隔离，不上传。单个文件最大 10 MB。</p>
-    <fieldset disabled={!ready||busy}>
+    <fieldset disabled={!member||!ready||busy}>
       <label>阅读字体 <select value={active.file?"local":active.font||""} onChange={e=>{const font=e.target.value;save(()=>({font,file:null}));}}>
         <option value="">跟随原有字体设置</option>{fonts.map(f=><option key={f}>{f}</option>)}
         {active.file&&<option value="local">{active.font}</option>}</select></label>

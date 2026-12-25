@@ -16,7 +16,29 @@ function assets(){
   if(!db){db=new Dexie("reader-display-files");db.version(1).stores({files:"id"});}
   return db.table("files");
 }
-export function useAppearance(owner,color,plain){
+export function useSupporter(user){
+  const owner=user?.userId,transport=user?.transport;
+  const [result,set]=useState(null);
+  useEffect(()=>{
+    if(!transport)return;
+    let live=true,sequence=0;
+    async function check(){
+      const n=++sequence;
+      try{
+        const r=await transport("/api/studio",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({owner,action:"support.info"})});
+        const data=await r.json();
+        if(live&&n===sequence&&r.ok&&typeof data.member==="boolean")set({owner,member:data.member});
+      }catch{}
+    }
+    check();
+    window.addEventListener("focus",check);
+    const timer=setInterval(()=>{if(!document.hidden)check();},300000);
+    return ()=>{live=false;clearInterval(timer);window.removeEventListener("focus",check);};
+  },[owner,transport]);
+  return {member:!!transport&&result?.owner===owner&&result?.member===true,
+    receive:info=>{if(typeof info?.member==="boolean")set({owner,member:info.member});}};
+}
+export function useAppearance(owner,color,plain,member){
   const [files,set]=useState({});
   const [ready,loaded]=useState(false);
   useEffect(()=>{
@@ -25,7 +47,7 @@ export function useAppearance(owner,color,plain){
     assets().get(owner).then(data=>{if(live)set(data||{});}).catch(()=>{}).finally(()=>{if(live)loaded(true);});
     return ()=>{live=false;};
   },[owner]);
-  const active=files.id===owner?files:{};
+  const active=member&&files.id===owner?files:{};
   const [customFont,enable]=useState(false);
   useEffect(()=>{
     enable(false);
@@ -35,17 +57,19 @@ export function useAppearance(owner,color,plain){
     face.load().then(()=>{if(live){document.fonts.add(face);enable(true);}}).catch(()=>{});
     return ()=>{live=false;document.fonts.delete(face);};
   },[active.file]);
-  const palette=palettes.find(p=>p[1]===color);
-  const font=customFont?"ReaderPersonal":fonts.includes(active.font)?active.font:"";
+  const index=member?palettes.findIndex(p=>p[1]===color):-1;
+  const palette=palettes[index];
+  const font=customFont&&active.file?"ReaderPersonal":fonts.includes(active.font)?active.font:"";
   const style={
     ...(palette?{"--pine":palette[2],"--active":palette[2],"--amber":palette[3],"--sun":palette[3]}:{}),
-    ...(font?{"--serif":'"'+font+'", Georgia, serif',"--term-font":'"'+font+'", Georgia, serif'}:{"--term-font":plain?"Arial, sans-serif":"var(--serif)"}),
+    ...(font?{"--serif":'"'+font+'", Georgia, serif',"--term-font":'"'+font+'", Georgia, serif'}:{"--term-font":plain?"Arial, sans-serif":"var(--face,var(--serif))"}),
     ...(active.image?{"--personal-image":'url("'+active.image+'")',"--veil":(active.veil??88)+"%"}:{})
   };
   async function update(values){
+    if(!member||!ready)throw Error("Unavailable");
     const next={...active,...values,id:owner};
     await assets().put(next);
     set(next);
   }
-  return {active,ready,update,style};
+  return {active,ready,update,style,skin:palette?index+1:undefined};
 }
