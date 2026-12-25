@@ -59,9 +59,9 @@ function started(text, accent, source, language) {
   window.dispatchEvent(new CustomEvent("reader-speech-start", {detail:{text, accent, source, language}}));
 }
 
-function playWord(word, accent, rate, finished, sentence) {
+function playWord(word, accent, rate, finished, sentence, onError) {
   const synthesis = speechSynthesisApi();
-  if (!synthesis) return;
+  if (!synthesis) { onError?.(); return; }
 
   refreshVoices();
   if (synthesis.paused) synthesis.resume();
@@ -74,6 +74,7 @@ function playWord(word, accent, rate, finished, sentence) {
   const voice = voiceFor(accent);
   if (!voice && navigator.onLine === false) {
     notifySpeechError(word, accent, rate, "voice-unavailable", sentence);
+    onError?.();
     return;
   }
   if (voice) {
@@ -100,10 +101,16 @@ function playWord(word, accent, rate, finished, sentence) {
     window.clearTimeout(startTimer);
     startTimer = null;
     activeUtterance = null;
-    if (!["canceled", "interrupted"].includes(event.error)) notifySpeechError(word, accent, rate, event.error, sentence);
+    if (!["canceled", "interrupted"].includes(event.error)) {
+      notifySpeechError(word, accent, rate, event.error, sentence);
+      onError?.();
+    }
   };
   startTimer = window.setTimeout(() => {
-    if (activeUtterance === utterance) notifySpeechError(word, accent, rate, "timeout", sentence);
+    if (activeUtterance === utterance) {
+      notifySpeechError(word, accent, rate, "timeout", sentence);
+      onError?.();
+    }
   }, 8000);
   try { synthesis.speak(utterance); }
   catch { utterance.onerror({ error: "synthesis-failed" }); }
@@ -161,11 +168,14 @@ export function speakWord(text, accent = "us", options = {}) {
     if (id !== sequence) return;
     if (options.compare) {
       repeatTimer = window.setTimeout(() => {
-        if (id === sequence) speakWord(word, accent === "us" ? "uk" : "us", { once:true });
+        if (id === sequence) speakWord(word, accent === "us" ? "uk" : "us", { once: true, onDone: options.onDone });
       }, 400);
       return;
     }
-    if (--remaining <= 0) return;
+    if (--remaining <= 0) {
+      options.onDone?.();
+      return;
+    }
     repeatTimer = window.setTimeout(start, 600);
   }
 
@@ -174,8 +184,14 @@ export function speakWord(text, accent = "us", options = {}) {
   function browser() {
     if (id !== sequence) return;
     browserOnly = true;
-    if (!speechSynthesisApi()) return notifySpeechError(word, accent, rate, "unsupported", sentence);
-    playWord(word, accent, rate, finished, sentence);
+    if (!speechSynthesisApi()) {
+      notifySpeechError(word, accent, rate, "unsupported", sentence);
+      options.onDone?.();
+      return;
+    }
+    playWord(word, accent, rate, finished, sentence, () => {
+      if (id === sequence) options.onDone?.();
+    });
   }
 
   function start() {
@@ -234,6 +250,43 @@ export function speakWord(text, accent = "us", options = {}) {
 
 export function speakNavigationWord(text, accent = "us") {
   speakWord(text, accent, { delay: NAVIGATION_SPEECH_DELAY });
+}
+
+export function speakChinese(text, rate = 1.05, onDone) {
+  const cleaned = String(text || "")
+    .replace(/\b(?:adj|adv|aux|conj|det|int|n|num|phr|pl|prep|pron|v|vi|vt)\.\s*/gi, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 120);
+  const synthesis = speechSynthesisApi();
+  if (!cleaned || !synthesis) { onDone?.(); return; }
+  cancelSpeech();
+  const id = sequence;
+  refreshVoices();
+  if (synthesis.paused) synthesis.resume();
+  const utterance = new SpeechSynthesisUtterance(cleaned);
+  utterance.lang = "zh-CN";
+  utterance.rate = speechRate(rate);
+  const zhVoice = cachedVoices.find(v => /^zh(?:[-_]CN)?$/i.test(v.lang)) || cachedVoices.find(v => /^zh/i.test(v.lang));
+  if (zhVoice) {
+    utterance.voice = zhVoice;
+    utterance.lang = zhVoice.lang;
+  }
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    window.clearTimeout(startTimer);
+    startTimer = null;
+    if (activeUtterance === utterance) activeUtterance = null;
+    if (id === sequence) onDone?.();
+  };
+  activeUtterance = utterance;
+  utterance.onend = finish;
+  utterance.onerror = finish;
+  startTimer = window.setTimeout(finish, 9000);
+  try { synthesis.speak(utterance); }
+  catch { finish(); }
 }
 
 if (typeof window !== "undefined" && window.speechSynthesis) {

@@ -67,7 +67,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
     memoryImage, shortcutKeys, changeShortcut, resetShortcuts, changeSentenceRate, changeBook, importBook, exportData, importData, recordAttempt,
     addSearchHistory, removeSearchHistory, clearSearchHistory, openWordFromDashboard, openWordFromSearch,
     moveWordSelection, detailIndex, selectWord, onSaveLookup, createNotebook, toggleFavorite, toggleFamilyFavorite, meaningsHidden, toggleMeanings, toggleAccent, toggleWordPosition, openDetail,
-    enrollReview, enrollLegacyWords, rateCard,
+    enrollReview, enrollLegacyWords, enrollTomorrowWords, favoriteWords, rateCard,
     changeNote, changeImagery, playExampleAtIndex,
   } = useReader(initialCurrentUser);
 
@@ -139,7 +139,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   }, [paper]);
 
   const [area, setArea] = useState("home");
-  useStudyTime(owner, (!cloud || cloudReady) && stored.ledaNotice !== 1 && (page==="words" || page==="spelling" || (page==="studio" && ["review","quiz","reading"].includes(area))));
+  useStudyTime(owner, (!cloud || cloudReady) && stored.ledaNotice !== 1 && (page==="words" || page==="spelling" || (page==="studio" && ["review","walkman","quiz","reading"].includes(area))));
   const onStudio = (area = "home") => { setDetailId(null); setArea(area); setPage("studio"); flushStudyEvents(); };
   const lexicon = useMemo(() => dictionary(wordById.values()), [wordById]);
   const allWords = useMemo(() => [...wordById.values()], [wordById]);
@@ -161,6 +161,13 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
     position: stored.showWordPosition ? listIndexes.items[listIndexes.byWordId.get(selectedWord?.id)]?.position : null,
   };
 
+  const updateBanner = installation.updateAvailable ? (
+    <div role="status" className="fixed bottom-16 right-4 z-50 flex items-center gap-3 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-bold text-white shadow-xl sm:bottom-5">
+      <span>发现新版本</span>
+      <button type="button" onClick={installation.applyUpdate} className="rounded-lg bg-orange-500 px-3 py-1 text-xs font-bold text-white hover:bg-orange-600">立即刷新</button>
+    </div>
+  ) : null;
+
   if (cloud && !cloudReady) return <div className="account-loading">{syncMessage}</div>;
 
   if (initialCurrentUser?.userId.startsWith("cloudbase:") && stored.ledaNotice === 1) {
@@ -169,19 +176,21 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
     </div>;
   }
   if (page === "studio") return <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
-    <Studio {...learning} owner={owner} access={access} display={display} resetTemporary={()=>setTemporaryColor(null)} area={area} setArea={setArea} setStored={setStored} onRateCard={rateCard} onEnrollLegacy={enrollLegacyWords} wordById={wordById} selectedWord={selectedWord} book={activeBook} local={local} user={accountUser} gallery={gallery} back={() => setPage("words")} settings={() => setPage("dashboard")} />
+    {updateBanner}
+    <Studio {...learning} owner={owner} access={access} display={display} resetTemporary={()=>setTemporaryColor(null)} area={area} setArea={setArea} setStored={setStored} onRateCard={rateCard} onEnrollLegacy={enrollLegacyWords} onEnrollTomorrow={enrollTomorrowWords} onFavoriteWords={favoriteWords} wordById={wordById} selectedWord={selectedWord} book={activeBook} local={local} user={accountUser} gallery={gallery} back={() => setPage("words")} settings={() => setPage("dashboard")} />
   </div>;
 
   if (page === "stats") {
-    return <div className="reader-theme" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}><StudyStatsPage localStats={local?.stats} viewed={stored.viewed} spellingRecords={stored.spellingRecords} wordById={wordById} onOpenWord={openWordFromDashboard} onBack={() => setPage("dashboard")} statsRevision={statsRevision} /></div>;
+    return <div className="reader-theme" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>{updateBanner}<StudyStatsPage localStats={local?.stats} viewed={stored.viewed} spellingRecords={stored.spellingRecords} wordById={wordById} onOpenWord={openWordFromDashboard} onBack={() => setPage("dashboard")} statsRevision={statsRevision} /></div>;
   }
 
   if (page === "spelling") {
-    return <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}><SpeechFeedback /><SpellingReviewPage stored={stored} allWords={allWords} viewed={stored.viewed} autoAdvance={stored.autoAdvance} book={activeBook} records={stored.spellingRecords} accent={stored.accent} separated={stored.spellingSeparated} getPattern={spellingPattern} onAttempt={recordAttempt} onRateCard={rateCard} onEnrollLegacy={enrollLegacyWords} onOpenWord={openWordFromDashboard} onBack={() => setPage(directReview ? "words" : "dashboard")} initialScope={reviewScope} /></div>;
+    return <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>{updateBanner}<SpeechFeedback /><SpellingReviewPage stored={stored} allWords={allWords} viewed={stored.viewed} autoAdvance={stored.autoAdvance} book={activeBook} records={stored.spellingRecords} accent={stored.accent} separated={stored.spellingSeparated} getPattern={spellingPattern} onAttempt={recordAttempt} onRateCard={rateCard} onEnrollLegacy={enrollLegacyWords} onOpenWord={openWordFromDashboard} onBack={() => setPage(directReview ? "words" : "dashboard")} initialScope={reviewScope} /></div>;
   }
 
   return (
     <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
+      {updateBanner}
       <SpeechFeedback />
       <div className={`reader-layout reader-${page} ${readerTools.focusMode ? "is-focused" : ""} lg:grid lg:h-screen lg:overflow-hidden`}>
         <div className="lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-slate-200">

@@ -1,10 +1,9 @@
 import { useEffect, useState, useMemo } from "react";
-import { Camera, ChartColumn, Heart, Palette, ArrowLeft, Settings, Sprout, CalendarDays, Layers, ListChecks, BookOpen, SpellCheck, Library, MessageCircle, HardDrive, SlidersHorizontal } from "lucide-react";
+import { Camera, ChartColumn, Headphones, Heart, Palette, ArrowLeft, Settings, Sprout, CalendarDays, Layers, ListChecks, BookOpen, SpellCheck, Library, MessageCircle, HardDrive, SlidersHorizontal } from "lucide-react";
 import { hours,duration } from "./studyTime.js";
 import { chinaDateKey } from "../../studyStats.js";
-import { analyzeErrors, comparison, levelOf, levels, passageWords, shuffle } from "./learning.js";
+import { analyzeErrors, comparison, levelOf, levels, shuffle } from "./learning.js";
 import { EBBINGHAUS_INTERVAL_DAYS, effectiveCutoff, formatDueLabel, formatNextInterval, isLegacyRecentDue, queue, rate, stageOf } from "./schedule.js";
-import { InteractiveText } from "./InteractiveText.jsx";
 import Synonyms from "../vocabulary/Synonyms.jsx";
 import { Vault } from "./Vault.jsx";
 import { useCommunity } from "./useCommunity.js";
@@ -12,17 +11,19 @@ import { Support, Progress } from "./Support.jsx";
 import { Poster, Report } from "./Journal.jsx";
 import { Appearance } from "./Appearance.jsx";
 import { Community } from "./Community.jsx";
+import { Walkman } from "./Walkman.jsx";
+import { SynonymQuiz } from "./SynonymQuiz.jsx";
+import { ReadingLab } from "./ReadingLab.jsx";
 
-const primaryPages={home:"今日",review:"记忆卡",quiz:"测验",reading:"阅读",report:"报告",appearance:"主题",support:"赞助"};
+const primaryPages={home:"今日",review:"记忆卡",walkman:"随身听",quiz:"测验",reading:"阅读",report:"报告",appearance:"主题",support:"赞助"};
 const secondaryPages={poster:"打卡",errors:"易错词",community:"公告与词书",feedback:"反馈",backup:"备份"};
-const icons={home:CalendarDays,poster:Camera,report:ChartColumn,appearance:Palette,support:Heart,review:Layers,quiz:ListChecks,reading:BookOpen,errors:SpellCheck,community:Library,feedback:MessageCircle,backup:HardDrive,admin:SlidersHorizontal};
+const icons={home:CalendarDays,walkman:Headphones,poster:Camera,report:ChartColumn,appearance:Palette,support:Heart,review:Layers,quiz:ListChecks,reading:BookOpen,errors:SpellCheck,community:Library,feedback:MessageCircle,backup:HardDrive,admin:SlidersHorizontal};
 const ratings=["忘记","模糊","记得","已掌握"];
 
 export default function Studio(props) {
   const {book,stored,area,setArea,back,settings,selectedWord,local,user,wordById,open,setStored,lexicon}=props;
   const [stats,report]=useState();
   const [now,clock]=useState(Date.now);
-  const [text,write]=useState("");
   const [run,start]=useState(null);
   const community=useCommunity(user);
   const today=chinaDateKey(now);
@@ -49,9 +50,8 @@ export default function Studio(props) {
     local.stats(Number(today.slice(0,4))).then(v=>{if(current)report(v);}).catch(()=>{if(current)report(null);});
     return ()=>{current=false;};
   },[local,today,area]);
-  const {due,seen,fresh,legacyOlder,todayEnrolled}=useMemo(()=>queue(book.words,stored,now),[book,stored,now]);
+  const {due,seen,fresh,legacyOlder,todayEnrolled,todayViewed}=useMemo(()=>queue(book.words,stored,now),[book,stored,now]);
   const errors=useMemo(()=>analyzeErrors(stored.spellingRecords,wordById),[stored.spellingRecords,wordById]);
-  const passage=useMemo(()=>passageWords(lexicon,text),[lexicon,text]);
   const done=Object.values(stored.cards).filter(c=>c.reps>0 && chinaDateKey(c.last_review)===today).length;
   const learned=Object.values(stored.viewed).filter(t=>chinaDateKey(t)===today).length;
   const viewedCount=book.words.length-fresh.length;
@@ -103,7 +103,8 @@ export default function Studio(props) {
         <label><input type="checkbox" checked={stored.startHome} onChange={()=>setStored(s=>({...s,startHome:!s.startHome}))}/> 下次打开先看学习中心</label></section>
     </>}
     {area==="appearance" && <Appearance {...props} member={member} support={()=>go("support")}/>}
-    {area==="poster" && <Poster stats={stats} today={today} member={member} elapsed={elapsed}/>}
+    {area==="walkman" && <Walkman book={book} stored={stored} due={due} todayViewed={todayViewed} wordById={wordById} open={open}/>}
+    {area==="poster" && <Poster stats={stats} today={today} member={member} elapsed={elapsed} reviewedToday={done} dueRemaining={due.length}/>}
     {area==="report" && <Report key={String(member)} member={member} support={()=>go("support")} {...props} today={today} stats={stats} errors={errors}/>}
     {(area==="support" || (area==="admin"&&community.index?.admin)) && <Support key={area} admin={area==="admin"} community={community} info={info} refresh={refresh} onOpenAdmin={()=>go("admin")}/>}
     {run && <Session {...props} now={now} go={go} run={run} start={start} exit={()=>go(area)}/>}
@@ -116,17 +117,7 @@ export default function Studio(props) {
       {book.words.filter(w=>stored.cards[w.id]).sort((a,b)=>stored.cards[a.id].due-stored.cards[b.id].due).slice(0,12).map(w=><p key={w.id}>{w.term} · 阶段 {stageOf(stored.cards[w.id])}/{EBBINGHAUS_INTERVAL_DAYS.length} · {levels[levelOf(stored,w.id)]} · {formatDueLabel(stored.cards[w.id],now)}</p>)}
     </section>}
     {!run && area==="quiz" && <Quiz {...props} begin={begin}/>}
-    {area==="reading" && <section><h2>篇章阅读</h2><p>粘贴英文或导入 TXT。文章仅用于本次阅读，离开学习中心后清空。绿色标出已学词，橙色标出未学词。点词或选中短语查看词库释义，双击复制。</p>
-      <input type="file" accept=".txt,text/plain" onChange={async e=>{const f=e.target.files[0]; e.target.value=""; if(!f)return;
-        if(f.size>160000) {window.alert("文件过长，请分段导入，每段最多 4 万字符。");return;}
-        const source=await f.text();
-        if(source.length>40000) {window.alert("文章超过 4 万字符，请分段导入。");return;}
-        write(source);
-      }}/>
-      <textarea maxLength={40000} value={text} placeholder="Paste your text here…" onChange={e=>write(e.target.value)}/>
-      <div className="studio-row">匹配 {passage.length} 词 <button disabled={!passage.length} onClick={()=>begin(shuffle(passage).slice(0,10),true)}>阅读测验</button></div>
-      <InteractiveText text={text} learning={props} reading/>
-    </section>}
+    {area==="reading" && <ReadingLab owner={owner} lexicon={lexicon} learning={props} stored={stored} begin={begin} onEnrollWords={props.onEnrollTomorrow} onFavoriteWords={props.onFavoriteWords}/>}
     {area==="errors" && <section><h2>易错拼写</h2><p>每个词取最近一次错拼的首个差异，∅ 表示缺字或多字。按错误次数列出前 100 词。</p>
       <p>字母 · {errors.letters || "暂无记录"}</p><p>音节 · {errors.syllables||"暂无记录"}</p>
       {errors.mistakes.slice(0,100).map(({word,r})=><div className="studio-row" key={word.id}><button onClick={()=>open(word.id)}>{word.term}</button><del>{r.lastWrongInput}</del> 累计 {r.errors} 次</div>)}
@@ -136,18 +127,22 @@ export default function Studio(props) {
   </main>;
 }
 
-function Quiz({book,stored,begin,wordById}) {
+function Quiz({book,stored,begin,wordById,open}) {
   const [scope,choose]=useState("book");
   const [level,set]=useState("");
   const source=scope==="favorites" ? stored.favorites.map(id=>wordById.get(id)).filter(Boolean)
     : scope==="book"?book.words:book.chapters[Number(scope)].words;
   const pool=source.filter(w=>level===""||levelOf(stored,w.id)===Number(level));
-  return <section><h2>随机测验</h2>
-    <div className="studio-row"><select aria-label="测验范围" value={scope} onChange={e=>choose(e.target.value)}><option value="book">当前词书</option><option value="favorites">生词本</option>
-      {book.chapters.map((ch,i)=><option key={ch.id} value={i}>{ch.title}</option>)}</select>
-      <select aria-label="掌握程度" value={level} onChange={e=>set(e.target.value)}><option value="">所有程度</option>{levels.map((l,i)=><option key={l} value={i}>{l}</option>)}</select>
-      <button className="primary" disabled={!pool.length} onClick={()=>begin(shuffle(pool).slice(0,10),true)}>开始 {Math.min(pool.length,10)} 题</button>
-    </div><small>每组随机抽取最多 10 词，答完显示成绩。测验不改变复习间隔。</small></section>;
+  return <>
+    <section><h2>随机释义测验</h2>
+      <div className="studio-row"><select aria-label="测验范围" value={scope} onChange={e=>choose(e.target.value)}><option value="book">当前词书</option><option value="favorites">生词本</option>
+        {book.chapters.map((ch,i)=><option key={ch.id} value={i}>{ch.title}</option>)}</select>
+        <select aria-label="掌握程度" value={level} onChange={e=>set(e.target.value)}><option value="">所有程度</option>{levels.map((l,i)=><option key={l} value={i}>{l}</option>)}</select>
+        <button className="primary" disabled={!pool.length} onClick={()=>begin(shuffle(pool).slice(0,10),true)}>开始 {Math.min(pool.length,10)} 题</button>
+      </div><small>每组随机抽取最多 10 词，答完显示成绩。测验不改变复习间隔。</small>
+    </section>
+    <SynonymQuiz sourceWords={pool} accent={stored.accent} open={open}/>
+  </>;
 }
 
 function Session({go,run,start,exit,stored,setStored,onRateCard,book,lexicon,open,now}) {

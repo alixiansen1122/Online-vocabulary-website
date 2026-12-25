@@ -145,7 +145,7 @@ export function useReader(initialCurrentUser) {
     });
   }, [setStored]);
 
-  const enrollLegacyWords = useCallback((wordIds) => {
+  const enrollLegacyWords = useCallback((wordIds, dueToday = true) => {
     if (!wordIds?.length) return 0;
     let added = 0;
     setStored((current) => {
@@ -156,7 +156,7 @@ export function useReader(initialCurrentUser) {
       for (const id of wordIds) {
         if (cards[id]) continue;
         if (cards === current.cards) cards = { ...current.cards };
-        cards[id] = enrollCard(now, { dueToday: true });
+        cards[id] = enrollCard(now, { dueToday });
         added += 1;
       }
       if (cards === current.cards) return current;
@@ -164,6 +164,26 @@ export function useReader(initialCurrentUser) {
     });
     return added;
   }, [setStored]);
+
+  const enrollTomorrowWords = useCallback((wordIds) => enrollLegacyWords(wordIds, false), [enrollLegacyWords]);
+
+  const favoriteWords = useCallback((wordIds) => {
+    if (!wordIds?.length) return 0;
+    let added = 0;
+    const targetBookId = favoriteBook.id;
+    setStored((current) => {
+      let next = current;
+      for (const id of wordIds) {
+        const updated = changeMark(next, targetBookId, id, true);
+        if (updated !== next) {
+          next = updated;
+          added += 1;
+        }
+      }
+      return next;
+    });
+    return added;
+  }, [favoriteBook.id, setStored]);
 
   const rateCard = useCallback((wordId, rating, options = {}) => {
     const word = wordById.get(wordId);
@@ -420,7 +440,7 @@ export function useReader(initialCurrentUser) {
     addSearchHistory, removeSearchHistory, clearSearchHistory, openWordFromDashboard, openWordFromSearch,
     moveWordSelection, detailIndex: activeWordIndexById.get(detailId) ?? -1,
     selectWord, onSaveLookup, createNotebook, toggleFavorite, toggleFamilyFavorite, meaningsHidden, toggleMeanings, toggleAccent, toggleWordPosition, openDetail,
-    enrollReview, enrollLegacyWords, rateCard,
+    enrollReview, enrollLegacyWords, enrollTomorrowWords, favoriteWords, rateCard,
     changeNote, changeImagery, playExampleAtIndex,
   };
 }

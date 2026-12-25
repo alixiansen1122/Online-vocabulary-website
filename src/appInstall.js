@@ -10,12 +10,19 @@ function currentPlatform() {
   return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "ios" : /Android/.test(ua) ? "android" : "other";
 }
 
+function currentEntryScript() {
+  if (typeof document === "undefined") return "";
+  const el = document.querySelector('script[type="module"][src*="/assets/index-"]');
+  return el?.getAttribute("src") || "";
+}
+
 export function useAppInstall() {
   const [promptEvent, setPromptEvent] = useState(null);
   const [installed, setInstalled] = useState(isStandalone);
   const [platform] = useState(currentPlatform);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [updateAvailable, setUpdateAvailable] = useState(false);
 
   useEffect(() => {
     const media = window.matchMedia("(display-mode: standalone)");
@@ -25,14 +32,41 @@ export function useAppInstall() {
     window.addEventListener("beforeinstallprompt", capture);
     window.addEventListener("appinstalled", completed);
     media.addEventListener("change", update);
+
+    const hadController = Boolean(navigator.serviceWorker?.controller);
+    const onControllerChange = () => { if (hadController) setUpdateAvailable(true); };
     if ("serviceWorker" in navigator && window.isSecureContext) {
+      navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
       navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {
         // Installation guidance remains usable if the browser disallows workers.
       });
     }
+
+    const activeSrc = currentEntryScript();
+    let lastChecked = 0;
+    const checkVersion = async () => {
+      if (!activeSrc || document.hidden || navigator.onLine === false) return;
+      const now = Date.now();
+      if (now - lastChecked < 10 * 60 * 1000) return;
+      lastChecked = now;
+      try {
+        const res = await fetch("/index.html?v=" + now, { cache: "no-store" });
+        if (!res.ok) return;
+        const html = await res.text();
+        const match = html.match(/src="(\/assets\/index-[^"]+\.js)"/);
+        if (match && match[1] !== activeSrc) setUpdateAvailable(true);
+      } catch { /* ignore network errors during background version check */ }
+    };
+    const onVisible = () => { if (!document.hidden) checkVersion(); };
+    document.addEventListener("visibilitychange", onVisible);
+    const initialTimer = window.setTimeout(checkVersion, 15000);
+
     return () => {
+      window.clearTimeout(initialTimer);
       window.removeEventListener("beforeinstallprompt", capture);
       window.removeEventListener("appinstalled", completed);
+      document.removeEventListener("visibilitychange", onVisible);
+      navigator.serviceWorker?.removeEventListener("controllerchange", onControllerChange);
       media.removeEventListener("change", update);
     };
   }, []);
@@ -51,5 +85,5 @@ export function useAppInstall() {
       setBusy(false);
     }
   };
-  return { installed, platform, canPrompt: Boolean(promptEvent), install, message, busy };
+  return { installed, platform, canPrompt: Boolean(promptEvent), install, message, busy, updateAvailable, applyUpdate: () => window.location.reload() };
 }

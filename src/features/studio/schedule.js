@@ -205,3 +205,25 @@ export function queue(words, state, now = Date.now()) {
   scheduled.sort((a, b) => state.cards[a.id].due - state.cards[b.id].due);
   return { due, seen, fresh, scheduled, todayEnrolled, todayViewed, legacyOlder, legacyRecentIds };
 }
+
+export function forecast(words, state, days = 7, now = Date.now()) {
+  const today = chinaDateKey(now);
+  const { due, scheduled } = queue(words, state, now);
+  const buckets = new Map();
+  for (let i = 0; i < days; i += 1) {
+    const date = shiftDateKey(today, i);
+    buckets.set(date, {
+      date,
+      label: i === 0 ? "今天" : i === 1 ? "明天" : date.slice(5),
+      count: i === 0 ? due.length : 0,
+    });
+  }
+  for (const w of scheduled) {
+    const card = state.cards?.[w.id];
+    if (!card || isMasteredCard(card)) continue;
+    const date = chinaDateKey(card.due);
+    const bucket = buckets.get(date);
+    if (bucket) bucket.count += 1;
+  }
+  return [...buckets.values()];
+}

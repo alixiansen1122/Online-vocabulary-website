@@ -5,7 +5,7 @@ import JSZip from "jszip";
 import Dexie from "dexie";
 import { LearningDB } from "./services/database.ts";
 import { rows } from "./core/changes.ts";
-import {EBBINGHAUS_INTERVAL_DAYS,enrollCard,rate,queue,stageOf,formatDueLabel} from "./features/studio/schedule.js";
+import {EBBINGHAUS_INTERVAL_DAYS,enrollCard,forecast,rate,queue,stageOf,formatDueLabel} from "./features/studio/schedule.js";
 import {dotLevelOf,levelOf,comparison,passageWords,dictionary,analyzeErrors} from "./features/studio/learning.js";
 import {chinaDayStart} from "./studyStats.js";
 import {publicationBook,warning} from "./features/studio/publications.js";
@@ -126,6 +126,21 @@ test("fixed Ebbinghaus 1/3/7/14/30 schedule aligns to China midnight and separat
   assert.deepEqual(q.due.map(w=>w.id),["recent"]);
   assert.deepEqual(q.legacyOlder.map(w=>w.id),["older"]);
   assert.equal(q.due.some(w=>w.id==="glanced"),false);
+
+  const fState={
+    ...defaultState(),
+    ebbinghausSince:chinaDayStart("2026-12-25"),
+    cards:{
+      sea:enrollCard(Date.parse("2026-12-26T09:00:00+08:00")),
+      recent:rate(enrollCard(Date.parse("2026-12-25T10:00:00+08:00")),3,Date.parse("2026-12-26T09:00:00+08:00")),
+      older:rate(null,4,Date.parse("2026-12-26T09:00:00+08:00")),
+    },
+  };
+  const days=forecast([sea,recent,older],fState,7,Date.parse("2026-12-26T10:00:00+08:00"));
+  assert.equal(days.length,7);
+  assert.equal(days[0].count,0);
+  assert.equal(days[1].count,1);
+  assert.equal(days[3].count,1);
 });
 
 test("dot mode defaults to 5-tier mastery and supports daily refresh with due highlight",()=>{

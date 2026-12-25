@@ -11,7 +11,7 @@ const themes=[
   ["金色年轮","#302519","#f5dcaa","#f8bd62"]
 ];
 
-function paint(canvas,theme,day,date,streak,elapsed) {
+function paint(canvas,theme,day,date,streak,elapsed,reviewedToday=0,dueRemaining=0) {
   const ctx=canvas.getContext("2d");
   const [,paper,ink,accent]=themes[theme];
   function label(value,x,y,size,color=ink,font="sans-serif"){
@@ -31,8 +31,13 @@ function paint(canvas,theme,day,date,streak,elapsed) {
   ctx.restore();
   label(day?.wordViews||0,55,416,184,ink,"Georgia");
   label("今日浏览单词",68,502,40);
-  [["连续学习",streak+" 天"],["学习时长",duration(elapsed)],["正确率",percent(day?.correct,day?.spellingAttempts)]].forEach(([k,v],i)=>{
-    label(k,68+i*290,650,32);label(v,68+i*290,734,v.length>7?40:54,accent);
+  if (reviewedToday > 0 && dueRemaining === 0) {
+    label("✓ 今日艾宾浩斯已清零 · 复习 "+reviewedToday+" 词",68,566,28,accent);
+  } else if (reviewedToday > 0) {
+    label("今日曲线复习 "+reviewedToday+" 词",68,566,28,accent);
+  }
+  [["连续学习",streak+" 天"],["曲线复习",reviewedToday+" 词"],["学习时长",duration(elapsed)]].forEach(([k,v],i)=>{
+    label(k,68+i*290,656,32);label(v,68+i*290,740,v.length>7?40:54,accent);
   });
   ctx.fillStyle=ink;ctx.fillRect(64,822,832,3);
   label("每一天，都多认识几个词。",64,957,38);
@@ -45,12 +50,12 @@ function paint(canvas,theme,day,date,streak,elapsed) {
   for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(qr.isDark(i,j))ctx.fillRect(594+pad+j*s,900+pad+i*s,s,s);
 }
 
-export function Poster({stats,today,member,elapsed}){
+export function Poster({stats,today,member,elapsed,reviewedToday=0,dueRemaining=0}){
   const ref=useRef(null);
   const [theme,set] =useState(0),[status,say]=useState("");
   const day=stats?.days.find(d=>d.date===today);
   const active=member?theme:Math.min(theme,1);
-  useEffect(()=>{if(ref.current)paint(ref.current,active,day,today,stats.activity.current,elapsed);},[elapsed,active,day,today,stats]);
+  useEffect(()=>{if(ref.current)paint(ref.current,active,day,today,stats.activity.current,elapsed,reviewedToday,dueRemaining);},[elapsed,active,day,today,stats,reviewedToday,dueRemaining]);
   async function share(download){
     try{
       const blob=await new Promise(resolve=>ref.current.toBlob(resolve,"image/png"));
@@ -69,7 +74,7 @@ export function Poster({stats,today,member,elapsed}){
       <canvas ref={ref} aria-label="学习打卡海报预览" width="960" height="1280" style={{width:"100%",maxWidth:360,borderRadius:16}}/>
       <div><h3>选择模板</h3><div className="studio-row">{themes.map(([name],i)=>
         <button key={name} aria-pressed={i===active} disabled={i===2&&!member} onClick={()=>set(i)}>{name}{i===2?" · 支持者":""}</button>)}</div>
-        <p>本机今日学习 {duration(elapsed)}，拼写 {day?.spellingAttempts||0} 次。只展示今天的学习数字与网站二维码，不包含账号、笔记或具体单词。</p>
+        <p>本机今日学习 {duration(elapsed)}，曲线复习 {reviewedToday} 词，拼写 {day?.spellingAttempts||0} 次。只展示今天的学习数字与网站二维码，不包含账号、笔记或具体单词。</p>
         <div className="studio-row"><button className="primary" onClick={()=>share(true)}>下载海报</button>
         <button onClick={()=>share(false)}>分享海报</button></div>
         <button onClick={async()=>{try{await navigator.clipboard.writeText(site);say("网站链接已复制");}catch{say(site);}}}>复制网站链接</button>

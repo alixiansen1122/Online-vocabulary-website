@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BookOpen, ChevronDown, ChevronUp, Volume2 } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronUp, Headphones, Volume2 } from "lucide-react";
 import { speakWord } from "./offlineTts";
 import { reviewGroups, viewedWords } from "./meaningReview.js";
 import { WordSplits } from "./features/vocabulary/Term.jsx";
@@ -8,6 +8,7 @@ import { staticBilingualExamples } from "./features/vocabulary/examples.js";
 import {
   EBBINGHAUS_INTERVAL_DAYS,
   dueSourceLabel,
+  forecast,
   formatDueLabel,
   formatNextInterval,
   isMasteredCard,
@@ -119,6 +120,7 @@ export default function MeaningReview({ book, allWords, stored, viewed, accent, 
   const [freeSize, setFreeSize] = useState(20);
   const [freeRandom, setFreeRandom] = useState(false);
   const [freeGroup, setFreeGroup] = useState(0);
+  const [blind, setBlind] = useState(false);
   const [aidOpen, setAidOpen] = useState(false);
   const [run, setRun] = useState(null);
   const [now, setNow] = useState(() => Date.now());
@@ -140,6 +142,8 @@ export default function MeaningReview({ book, allWords, stored, viewed, accent, 
   }, [allWords, book.words, range]);
 
   const plan = useMemo(() => queue(sourceWords, state, now), [now, sourceWords, state]);
+  const forecastDays = useMemo(() => forecast(sourceWords, state, 7, now), [now, sourceWords, state]);
+  const forecastMax = useMemo(() => Math.max(1, ...forecastDays.map((d) => d.count)), [forecastDays]);
   const dueSources = useMemo(() => {
     const counts = new Map();
     for (const word of plan.due) {
@@ -245,6 +249,11 @@ export default function MeaningReview({ book, allWords, stored, viewed, accent, 
         speakWord(word.term, accent);
         return;
       }
+      if (key === "b" || key === "B") {
+        event.preventDefault();
+        setBlind((v) => !v);
+        return;
+      }
       if (!run.revealed && (key === " " || key === "Enter")) {
         event.preventDefault();
         setRun((current) => (current ? { ...current, revealed: true } : current));
@@ -324,6 +333,43 @@ export default function MeaningReview({ book, allWords, stored, viewed, accent, 
             ))}
           </div>
         )}
+
+        {(plan.due.length > 0 || plan.scheduled.length > 0) && (
+          <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
+            <div className="flex items-center justify-between text-xs font-bold text-slate-600">
+              <span>未来 7 天复习预告</span>
+              <span className="font-normal text-slate-400">总计 {forecastDays.reduce((a, b) => a + b.count, 0)} 词</span>
+            </div>
+            <div className="mt-3 grid grid-cols-7 items-end gap-1.5" aria-label="未来 7 天到期复习数量">
+              {forecastDays.map((day, idx) => (
+                <div key={day.date} className="flex flex-col items-center gap-1" title={`${day.date}：${day.count} 词`}>
+                  <span className="text-[11px] font-bold tabular-nums text-slate-600">{day.count}</span>
+                  <div className="flex h-14 w-full items-end justify-center">
+                    <div
+                      className={`w-full max-w-7 rounded-t-md transition-all ${idx === 0 ? "bg-orange-500" : "bg-slate-300"}`}
+                      style={{ height: `${day.count ? Math.max(12, Math.round((day.count / forecastMax) * 100)) : 4}%` }}
+                    />
+                  </div>
+                  <span className={`text-[10px] font-semibold ${idx === 0 ? "text-orange-600" : "text-slate-400"}`}>{day.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm">
+          <span className="flex items-center gap-2 font-bold text-slate-700">
+            <Headphones className="h-4 w-4 text-orange-600" />
+            盲听模式（隐藏拼写，听读音回忆词义）
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={blind}
+            onChange={(e) => setBlind(e.target.checked)}
+            className="h-4 w-4 accent-orange-500"
+          />
+        </label>
 
         {plan.due.length > 20 && (
           <fieldset className="mt-4">
@@ -493,9 +539,19 @@ export default function MeaningReview({ book, allWords, stored, viewed, accent, 
 
     return (
       <div className="text-center">
-        <div className="flex items-center justify-between text-sm text-slate-500">
+        <div className="flex items-center justify-between gap-2 text-sm text-slate-500">
           <span>艾宾浩斯复习 · {sourceBadge}</span>
-          <button type="button" className="p-2" onClick={() => setRun(null)}>结束本轮</button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              aria-pressed={blind}
+              onClick={() => setBlind((v) => !v)}
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-bold ${blind ? "bg-orange-100 text-orange-700" : "bg-slate-100 text-slate-600"}`}
+            >
+              <Headphones className="h-3.5 w-3.5" />{blind ? "盲听中" : "盲听"}
+            </button>
+            <button type="button" className="p-2" onClick={() => setRun(null)}>结束本轮</button>
+          </div>
         </div>
         {word ? (
           <>
@@ -504,9 +560,17 @@ export default function MeaningReview({ book, allWords, stored, viewed, accent, 
               <p className="mt-4 text-sm text-slate-500">
                 {run.position + 1} / {run.words.length} · 阶段 {stageOf(currentCard)}/{EBBINGHAUS_INTERVAL_DAYS.length}
               </p>
-              <h2 className="my-5 break-words font-serif text-4xl sm:text-5xl">{word.term}</h2>
+              {blind && !run.revealed ? (
+                <div className="my-6 rounded-2xl border border-orange-100 bg-orange-50/50 px-4 py-7">
+                  <Headphones className="mx-auto h-9 w-9 text-orange-500" />
+                  <p className="mt-2 text-base font-bold text-slate-700">听读音回忆英文与释义</p>
+                  <p className="mt-1 text-xs text-slate-400">翻卡后同时显示拼写与释义</p>
+                </div>
+              ) : (
+                <h2 className="my-5 break-words font-serif text-4xl sm:text-5xl">{word.term}</h2>
+              )}
               <button type="button" className={secondary} onClick={() => speakWord(word.term, accent)}>
-                <Volume2 className="mr-2 inline h-4 w-4" />播放读音
+                <Volume2 className="mr-2 inline h-4 w-4" />{blind && !run.revealed ? "重播读音" : "播放读音"}
               </button>
               {run.revealed && (
                 <>
@@ -535,10 +599,10 @@ export default function MeaningReview({ book, allWords, stored, viewed, accent, 
               </div>
             ) : (
               <button type="button" className={primary + " mt-8 w-full"} onClick={() => setRun({ ...run, revealed: true })}>
-                查看释义
+                {blind ? "显示单词与释义" : "查看释义"}
               </button>
             )}
-            <p className="mt-4 hidden text-xs text-slate-400 sm:block">快捷键：空格 翻卡 · 1–4 评分 · R 播音 · D 展开助记</p>
+            <p className="mt-4 hidden text-xs text-slate-400 sm:block">快捷键：空格 翻卡 · 1–4 评分 · R 播音 · B 盲听 · D 展开助记</p>
           </>
         ) : (
           <>
@@ -564,18 +628,36 @@ export default function MeaningReview({ book, allWords, stored, viewed, accent, 
   const word = words[position];
   return (
     <div className="text-center">
-      <div className="flex items-center justify-between text-sm text-slate-500">
+      <div className="flex items-center justify-between gap-2 text-sm text-slate-500">
         <span>{label || `${freeRandom ? "随机" : "顺序"} · 第 ${number + 1} / ${groups.length} 组`}</span>
-        <button type="button" className="p-2" onClick={() => setRun(null)}>返回概览</button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-pressed={blind}
+            onClick={() => setBlind((v) => !v)}
+            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-bold ${blind ? "bg-orange-100 text-orange-700" : "bg-slate-100 text-slate-600"}`}
+          >
+            <Headphones className="h-3.5 w-3.5" />{blind ? "盲听中" : "盲听"}
+          </button>
+          <button type="button" className="p-2" onClick={() => setRun(null)}>返回概览</button>
+        </div>
       </div>
       {word ? (
         <>
           <progress className="mt-3 w-full accent-orange-500" aria-label="本组进度" value={position} max={words.length} />
           <div aria-live="polite">
             <p className="mt-4 text-sm text-slate-500">{position + 1} / {words.length}</p>
-            <h2 className="my-5 break-words font-serif text-4xl sm:text-5xl">{word.term}</h2>
+            {blind && !revealed ? (
+              <div className="my-6 rounded-2xl border border-orange-100 bg-orange-50/50 px-4 py-7">
+                <Headphones className="mx-auto h-9 w-9 text-orange-500" />
+                <p className="mt-2 text-base font-bold text-slate-700">听读音回忆英文与释义</p>
+                <p className="mt-1 text-xs text-slate-400">翻卡后同时显示拼写与释义</p>
+              </div>
+            ) : (
+              <h2 className="my-5 break-words font-serif text-4xl sm:text-5xl">{word.term}</h2>
+            )}
             <button type="button" className={secondary} onClick={() => speakWord(word.term, accent)}>
-              <Volume2 className="mr-2 inline h-4 w-4" />播放读音
+              <Volume2 className="mr-2 inline h-4 w-4" />{blind && !revealed ? "重播读音" : "播放读音"}
             </button>
             {revealed && (
               <>
@@ -593,10 +675,10 @@ export default function MeaningReview({ book, allWords, stored, viewed, accent, 
             </div>
           ) : (
             <button type="button" className={primary + " mt-8 w-full"} onClick={() => setRun({ ...run, revealed: true })}>
-              查看释义
+              {blind ? "显示单词与释义" : "查看释义"}
             </button>
           )}
-          <p className="mt-4 hidden text-xs text-slate-400 sm:block">快捷键：空格 翻卡 · 1 没记住 / 2 记住了 · R 播音 · D 展开助记</p>
+          <p className="mt-4 hidden text-xs text-slate-400 sm:block">快捷键：空格 翻卡 · 1 没记住 / 2 记住了 · R 播音 · B 盲听 · D 展开助记</p>
         </>
       ) : (
         <>
