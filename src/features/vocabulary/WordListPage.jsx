@@ -1,4 +1,6 @@
-import { levelOf, levels } from "../studio/learning.js";
+import { dotLevelOf, levelOf } from "../studio/learning.js";
+import { isDueForReview, queue } from "../studio/schedule.js";
+import { chinaDateKey } from "../../studyStats.js";
 import { Sprout, ListChecks } from "lucide-react";
 import { ReaderMark } from "../../shared/ReaderMark.jsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -41,9 +43,63 @@ export function WordListPage({
   const chapters = book.chapters;
   const [chapterPickerOpen, setChapterPickerOpen] = useState(false);
   const [colorPickerOpen, setColorPickerOpen] = useState(false);
+  const [filter, setFilter] = useState("all");
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const refresh = () => setNow(Date.now());
+    const id = window.setInterval(refresh, 60000);
+    const onVisible = () => { if (!document.hidden) refresh(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
+  const dueCount = useMemo(() => queue(book.words, stored, now).due.length, [book.words, stored, now]);
+  const todayKey = chinaDateKey(now);
+  const isUnseen = useCallback((wordId) => (
+    stored.dailyDot
+      ? !(stored.viewed?.[wordId] && chinaDateKey(stored.viewed[wordId]) === todayKey)
+      : levelOf(stored, wordId) === 0
+  ), [stored, todayKey]);
+  const filterCounts = useMemo(() => {
+    let unseen = 0;
+    let fav = 0;
+    for (const w of book.words) {
+      if (isUnseen(w.id)) unseen += 1;
+      if (favoriteSet.has(w.id)) fav += 1;
+    }
+    return { all: book.words.length, unseen, due: dueCount, favorite: fav };
+  }, [book.words, dueCount, favoriteSet, isUnseen]);
+  const activeIndexes = useMemo(() => {
+    if (filter === "all") return listIndexes;
+    const items = [];
+    const byWordId = new Map();
+    const byChapterId = new Map();
+    let pendingChapter = null;
+    for (const entry of listIndexes.items) {
+      if (entry.type === "chapter") {
+        pendingChapter = entry;
+        continue;
+      }
+      const id = entry.word.id;
+      const keep = filter === "unseen" ? isUnseen(id)
+        : filter === "due" ? isDueForReview(stored, id, now)
+        : favoriteSet.has(id);
+      if (!keep) continue;
+      if (pendingChapter) {
+        byChapterId.set(pendingChapter.chapter.id, items.length);
+        items.push(pendingChapter);
+        pendingChapter = null;
+      }
+      byWordId.set(id, items.length);
+      items.push(entry);
+    }
+    return { items, byWordId, byChapterId };
+  }, [favoriteSet, filter, isUnseen, listIndexes, now, stored]);
   const scrollParentRef = useRef(null);
-  const listItems = listIndexes.items;
-  const selectedChapterId = listItems[listIndexes.byWordId.get(selectedId)]?.chapterId;
+  const listItems = activeIndexes.items;
+  const selectedChapterId = listItems[activeIndexes.byWordId.get(selectedId)]?.chapterId;
   // A new key function invalidates the virtualizer's measurement cache.
   const getItemKey = useCallback(index => listItems[index]?.key || index, [listItems]);
   const rowVirtualizer = useVirtualizer({
@@ -79,18 +135,18 @@ export function WordListPage({
   // On mount, book change or initial hydration, bring an off-screen bookmark
   // into the virtualized window. Manual clicks keep their scroll position.
   useEffect(() => {
-    const index = listIndexes.byWordId.get(pendingScrollId || selectedId);
+    const index = activeIndexes.byWordId.get(pendingScrollId || selectedId);
     if (index === undefined && !pendingScrollId) return;
     const frame = requestAnimationFrame(() => {
       if (index !== undefined) rowVirtualizer.scrollToIndex(index, { align: pendingScrollId ? "center" : "auto" });
       if (pendingScrollId) onPendingScrollHandled();
     });
     return () => cancelAnimationFrame(frame);
-  }, [listIndexes, onPendingScrollHandled, pendingScrollId, rowVirtualizer, selectedId]);
+  }, [activeIndexes, onPendingScrollHandled, pendingScrollId, rowVirtualizer, selectedId]);
 
   const jumpToChapter = (chapterId) => {
     setChapterPickerOpen(false);
-    const index = listIndexes.byChapterId.get(chapterId);
+    const index = activeIndexes.byChapterId.get(chapterId);
     if (index !== undefined) rowVirtualizer.scrollToIndex(index, { align: "start", behavior: "smooth" });
   };
 
@@ -227,6 +283,30 @@ export function WordListPage({
         </div>
       </header>
 
+      <div className="mx-auto flex w-full max-w-3xl shrink-0 items-center gap-1.5 overflow-x-auto px-3 pb-2 pt-0.5 text-xs sm:px-5" role="tablist" aria-label="词表筛选">
+        {[
+          ["all", "全部", filterCounts.all],
+          ["unseen", stored.dailyDot ? "今日未看" : "未学习", filterCounts.unseen],
+          ["due", "待复习", filterCounts.due],
+          ["favorite", "已收藏", filterCounts.favorite],
+        ].map(([key, label, count]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={filter === key}
+            onClick={() => setFilter(key)}
+            className={`shrink-0 rounded-full px-3 py-1 font-bold transition ${
+              filter === key
+                ? "bg-orange-500 text-white shadow-sm"
+                : "bg-black/5 text-slate-600 hover:bg-black/10"
+            }`}
+          >
+            {label} <span className="opacity-75">{count}</span>
+          </button>
+        ))}
+      </div>
+
       <section ref={scrollParentRef} className="reader-word-scroll mx-auto min-h-0 w-full max-w-3xl flex-1 overflow-y-auto">
         {listItems.length > 0 && (
           <div className="relative w-full" style={{ height: `${rowVirtualizer.getTotalSize()}px` }}>
@@ -248,7 +328,7 @@ export function WordListPage({
                       {chapterLabel(item.chapter, item.chapterIndex)}
                     </div>
                   ) : (
-                    <WordRow wordBooks={wordBooks} favoriteTitle={favoriteBook.title} level={levels[levelOf(stored,item.word.id)]}
+                    <WordRow wordBooks={wordBooks} favoriteTitle={favoriteBook.title} level={dotLevelOf(stored, item.word.id, now)}
                       word={item.word}
                       selected={selectedId === item.word.id}
                       favorite={favoriteSet.has(item.word.id)}
@@ -270,19 +350,29 @@ export function WordListPage({
         )}
 
         {listItems.length === 0 && (
-          <div className="px-4 py-12 text-center text-sm text-slate-400 sm:px-5 sm:py-16 sm:text-base">{book.emptyText || "没有找到匹配的单词"}</div>
+          <div className="px-4 py-12 text-center text-sm text-slate-400 sm:px-5 sm:py-16 sm:text-base">
+            {filter === "all" ? (book.emptyText || "没有找到匹配的单词") : (
+              <div>
+                <p>当前筛选下暂无单词</p>
+                <button type="button" onClick={() => setFilter("all")} className="mt-3 rounded-lg bg-orange-50 px-3.5 py-2 text-xs font-bold text-orange-700 hover:bg-orange-100">显示全部单词</button>
+              </div>
+            )}
+          </div>
         )}
       </section>
 
       <nav className="reader-bottom-nav z-30 shrink-0 border-t border-slate-100">
         <div className="mx-auto grid h-14 max-w-3xl grid-cols-4 sm:h-16">
-          <button type="button" onClick={() => rowVirtualizer.scrollToIndex(listIndexes.byWordId.get(selectedId) ?? 0, { align: "center" })} className="flex flex-col items-center justify-center gap-1 text-orange-600">
+          <button type="button" onClick={() => rowVirtualizer.scrollToIndex(activeIndexes.byWordId.get(selectedId) ?? 0, { align: "center" })} className="flex flex-col items-center justify-center gap-1 text-orange-600">
             <BookOpen className="h-5 w-5 sm:h-6 sm:w-6" />
             <span className="text-xs font-semibold">词汇</span>
           </button>
           <button
             type="button"
-            onClick={onReview} className="flex items-center justify-center text-xs font-semibold" aria-label="今日复习"><RotateCcw />复习</button>
+            onClick={onReview} className="flex flex-col items-center justify-center gap-1 text-xs font-semibold text-slate-500" aria-label={dueCount ? `今日复习，${dueCount} 词到期` : "今日复习"}>
+            <RotateCcw className="h-5 w-5 sm:h-6 sm:w-6" />
+            <span className="inline-flex items-center gap-1">复习{dueCount > 0 && <b className="rounded-full bg-orange-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">{dueCount > 99 ? "99+" : dueCount}</b>}</span>
+          </button>
           <button type="button"
             onClick={stored.mobileAction === "stats" ? onOpenStats : () => onStudio(stored.mobileAction)}
             className="flex flex-col items-center justify-center gap-1 text-slate-500"

@@ -1,7 +1,7 @@
 import {useState} from "react";
 import {fonts,palettes,scenery} from "./appearance.js";
 
-export function Appearance({member,support,display,stored,setStored,resetTemporary}) {
+export function Appearance({member,support,display,setStored,resetTemporary}) {
   const {active,ready,update}=display;
   const current=display.skin ? display.skin-1 : 0;
   const [notice,say]=useState("");

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --config vite.tencent.config.js",
     "build": "vite build --config vite.tencent.config.js",
+    "deploy:tencent": "node scripts/deploy-tencent.mjs",
     "build:chatgpt": "vinext build",
     "build:standalone": "vite build --config vite.standalone.config.js",
     "start": "vite preview --config vite.tencent.config.js",
@@ -49,7 +50,6 @@
     "react-dom": "^19.2.6",
     "react-server-dom-webpack": "19.2.6",
     "tesseract.js": "6.0.1",
-    "ts-fsrs": "5.4.2",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },

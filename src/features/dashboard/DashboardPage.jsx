@@ -7,6 +7,7 @@ import { ReadingOptions, ReadingSwitch } from "./ReadingOptions.jsx";
 import BackupCard from "./BackupCard.jsx";
 import AppInstallCard from "../../AppInstallCard.jsx";
 import { hasScheduledSpellingReview, needsSpellingReview } from "../../spellingRecords.js";
+import { queue as reviewQueue } from "../studio/schedule.js";
 import { MIN_SENTENCE_RATE, MAX_SENTENCE_RATE, SHORTCUT_ACTIONS, BLOCKED_SHORTCUT_KEYS, canonicalShortcutKey, shortcutKeyLabel } from "../../core/readerSettings.js";
 import { IconButton } from "../../shared/IconButton.jsx";
 import { MAIN_BOOK_ID, FAVORITES_BOOK_ID, chapterLabel } from "../../core/vocabulary.js";
@@ -50,6 +51,7 @@ export function DashboardPage({
   const [recordingShortcut, setRecordingShortcut] = useState(null);
   const [shortcutMessage, setShortcutMessage] = useState("");
   const favoriteSet = useMemo(() => new Set(favorites), [favorites]);
+  const ebbinghausDueCount = useMemo(() => reviewQueue(activeBook.words, { viewed, cards: preferences.cards || {}, ebbinghausSince: preferences.ebbinghausSince || 0 }).due.length, [activeBook.words, preferences.cards, preferences.ebbinghausSince, viewed]);
   const reviewCount = activeBook.words.filter((word) => needsSpellingReview(spellingRecords[word.id])).length;
   const scheduledReviewCount = activeBook.words.filter((word) => hasScheduledSpellingReview(spellingRecords[word.id]) && !needsSpellingReview(spellingRecords[word.id])).length;
   const mistakeCount = activeBook.words.filter((word) => spellingRecords[word.id]?.errors > 0).length;
@@ -102,6 +104,74 @@ export function DashboardPage({
 
       <section className="mx-auto max-w-3xl px-4 sm:px-5">
         <SettingsIndex onStudio={onStudio} />
+        <div data-settings="账号与数据 云同步 备份 恢复 登录 密码 导入 导出 存储 安装 App">
+        <details open className="mb-3 rounded-lg bg-white shadow-sm">
+          <summary className="cursor-pointer px-4 py-3 font-bold">账号与数据 · {local.cloud ? "云同步" : "本机学习"}</summary>
+        <div className="mb-2 rounded-lg border-t border-slate-100 bg-white px-4 py-3 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
+                syncStatus === "offline" || syncStatus === "error"
+                  ? "bg-amber-50 text-amber-600"
+                  : "bg-emerald-50 text-emerald-600"
+              }`}>
+                {!local.cloud ? <HardDrive className="h-5 w-5" /> : syncStatus === "loading" || syncStatus === "syncing" ? (
+                  <LoaderCircle className="h-5 w-5 animate-spin" />
+                ) : syncStatus === "offline" || syncStatus === "error" ? (
+                  <CloudOff className="h-5 w-5" />
+                ) : (
+                  <Cloud className="h-5 w-5" />
+                )}
+              </span>
+              <div className="min-w-0">
+                <h2 className="truncate text-base font-bold sm:text-lg">{!local.cloud ? "本机学习" : currentUser?.displayName || "学习账号"}</h2>
+                <p className="truncate text-xs font-semibold text-slate-400 sm:text-sm">{local.cloud && currentUser?.email}</p>
+                <p className={`mt-1 text-xs font-bold ${
+                  syncStatus === "offline" || syncStatus === "error" ? "text-amber-600" : "text-emerald-600"
+                }`} aria-live="polite">
+                  {syncMessage}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              {(syncStatus === "offline" || syncStatus === "error") && (
+                <button
+                  type="button"
+                  onClick={onRetrySync}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-200 sm:text-sm"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                  重试
+                </button>
+              )}
+              {currentUser?.showLogin && <button type="button" onClick={currentUser.showLogin} className="rounded-md bg-slate-950 px-3 py-2 text-sm font-bold text-white">{currentUser.loginLabel || "账号登录"}</button>}
+              {currentUser?.managePassword && <button type="button" onClick={currentUser.managePassword} className="rounded-md bg-slate-100 px-3 py-2 text-sm font-bold">设置密码</button>}
+              {local.cloud && <a
+                href={signOutPath}
+                onClick={async event => {
+                  if (!currentUser?.signOut) return;
+                  event.preventDefault();
+                  try {
+                    if (!await local.finish() && !window.confirm("还有记录未同步。请在同一浏览器重新登录此账号继续同步。确认退出？")) return;
+                    await currentUser.signOut();
+                  } catch (error) { window.alert("退出未完成，请重试。" + error.message); }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-md bg-slate-950 px-3 py-2 text-xs font-bold text-white transition hover:bg-slate-800 sm:text-sm"
+              >
+                <LogOut className="h-4 w-4" />
+                退出
+              </a>}
+            </div>
+          </div>
+        </div>
+        {currentUser?.admin && currentUser.Usage && <currentUser.Usage />}
+        <BackupCard local={local} onExportData={onExportData} onImportData={onImportData} />
+        </details>
+        <details className="mb-4 rounded-lg border border-slate-100 bg-white shadow-sm">
+          <summary className="cursor-pointer px-4 py-3.5 text-base font-bold sm:px-5">安装 App</summary>
+          <AppInstallCard installation={installation} localOnly={!local.cloud} />
+        </details>
+        </div>
         <div data-settings="词书管理 章节进度 统计 复习 释义复习 已浏览 词条 词汇 生词本 导入 收藏 例句词 换书">
         <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-2xl font-bold leading-tight sm:text-3xl">正在学习</h2>
@@ -203,13 +273,13 @@ export function DashboardPage({
         <div className="mb-4 rounded-lg border border-orange-100 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold">今日复习 · {reviewCount} 词到期</h2>
-              <p className="mt-1 text-sm text-slate-500">{activeBook.title} · {scheduledReviewCount} 词已安排后续复习 · 1/3/7/14/30 天</p>
+              <h2 className="text-lg font-bold">今日复习 · 曲线 {ebbinghausDueCount} 词{reviewCount > 0 ? ` / 拼写 ${reviewCount} 词` : ""}</h2>
+              <p className="mt-1 text-sm text-slate-500">{activeBook.title} · 艾宾浩斯 1/3/7/14/30 天 · {scheduledReviewCount} 词已安排拼写复习</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => onReviewSpelling("meaning")} className="rounded-lg bg-orange-50 px-4 py-2.5 text-sm font-bold text-orange-700">释义复习</button>
-              <button type="button" onClick={() => onReviewSpelling("plan")} className="rounded-lg bg-slate-100 px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-200">查看复习计划</button>
-              {reviewCount > 0 && <button type="button" onClick={() => onReviewSpelling("due")} className="rounded-lg bg-orange-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-orange-600">开始今日复习</button>}
+              <button type="button" onClick={() => onReviewSpelling("meaning")} className="rounded-lg bg-orange-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-orange-600">曲线复习{ebbinghausDueCount > 0 ? ` · ${ebbinghausDueCount}` : ""}</button>
+              <button type="button" onClick={() => onReviewSpelling("plan")} className="rounded-lg bg-slate-100 px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-200">拼写计划</button>
+              {reviewCount > 0 && <button type="button" onClick={() => onReviewSpelling("due")} className="rounded-lg bg-orange-50 px-4 py-2.5 text-sm font-bold text-orange-700 hover:bg-orange-100">开始拼写复习</button>}
             </div>
           </div>
         </div>
@@ -249,9 +319,11 @@ export function DashboardPage({
           onOpen={id=>{onChangeBook(id);onBack();}} mistakeCount={mistakeCount} onReview={()=>onReviewSpelling("mistakes")} />
         </div>
         <ReadingOptions preferences={preferences} set={onPreference} book={activeBook} />
-        <div data-settings="学习设置 单词 释义 记忆图 专注 拼写 自动切词 快捷切换 词书">
+        <div data-settings="学习设置 单词 释义 记忆图 专注 拼写 自动切词 快捷切换 词书 小点 每日刷新 掌握度 艾宾浩斯 曲线">
         <details className="mb-4 rounded-lg border border-slate-100 bg-white shadow-sm">
           <summary className="cursor-pointer px-4 py-3.5 text-base font-bold sm:px-5">学习设置</summary>
+          <ReadingSwitch label="列表小点每日刷新" checked={preferences.dailyDot} onChange={value => onPreference("dailyDot", value)} />
+          <p className="px-4 pb-3 text-sm text-slate-500">默认显示 5 档长期掌握度（未学习→掌握）；开启后每日零点自动刷新：今日已看亮起，艾宾浩斯今日到期显示橙点，未看恢复空心。</p>
           <ReadingSwitch label="打开时先显示学习中心" checked={preferences.startHome} onChange={value=>onPreference("startHome",value)} />
           <ReadingSwitch label="直接显示释义" checked={preferences.directMeanings} onChange={value => onPreference("directMeanings", value)} />
           <p className="px-4 pb-3 text-sm text-slate-500">打开或切换单词时立即显示释义。仍可用眼睛按钮或快捷键临时隐藏当前词的释义。</p>
@@ -419,74 +491,6 @@ export function DashboardPage({
         </div>
         </details>
         </div>
-        <div data-settings="账号与数据 云同步 备份 恢复 登录 密码 导入 导出 存储 安装 App">
-        <details open className="mb-4 rounded-lg bg-white shadow-sm">
-          <summary className="cursor-pointer px-4 py-3.5 font-bold">账号与数据 · {local.cloud ? "云同步" : "本机学习"}</summary>
-        <div className="mb-4 rounded-lg border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
-                syncStatus === "offline" || syncStatus === "error"
-                  ? "bg-amber-50 text-amber-600"
-                  : "bg-emerald-50 text-emerald-600"
-              }`}>
-                {!local.cloud ? <HardDrive className="h-5 w-5" /> : syncStatus === "loading" || syncStatus === "syncing" ? (
-                  <LoaderCircle className="h-5 w-5 animate-spin" />
-                ) : syncStatus === "offline" || syncStatus === "error" ? (
-                  <CloudOff className="h-5 w-5" />
-                ) : (
-                  <Cloud className="h-5 w-5" />
-                )}
-              </span>
-              <div className="min-w-0">
-                <h2 className="truncate text-base font-bold sm:text-lg">{!local.cloud ? "本机学习" : currentUser?.displayName || "学习账号"}</h2>
-                <p className="truncate text-xs font-semibold text-slate-400 sm:text-sm">{local.cloud && currentUser?.email}</p>
-                <p className={`mt-1 text-xs font-bold ${
-                  syncStatus === "offline" || syncStatus === "error" ? "text-amber-600" : "text-emerald-600"
-                }`} aria-live="polite">
-                  {syncMessage}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              {(syncStatus === "offline" || syncStatus === "error") && (
-                <button
-                  type="button"
-                  onClick={onRetrySync}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-200 sm:text-sm"
-                >
-                  <RefreshCw className="h-4 w-4" />
-                  重试
-                </button>
-              )}
-              {currentUser?.showLogin && <button type="button" onClick={currentUser.showLogin} className="rounded-md bg-slate-950 px-3 py-2 text-sm font-bold text-white">{currentUser.loginLabel || "账号登录"}</button>}
-              {currentUser?.managePassword && <button type="button" onClick={currentUser.managePassword} className="rounded-md bg-slate-100 px-3 py-2 text-sm font-bold">设置密码</button>}
-              {local.cloud && <a
-                href={signOutPath}
-                onClick={async event => {
-                  if (!currentUser?.signOut) return;
-                  event.preventDefault();
-                  try {
-                    if (!await local.finish() && !window.confirm("还有记录未同步。请在同一浏览器重新登录此账号继续同步。确认退出？")) return;
-                    await currentUser.signOut();
-                  } catch (error) { window.alert("退出未完成，请重试。" + error.message); }
-                }}
-                className="inline-flex items-center gap-1.5 rounded-md bg-slate-950 px-3 py-2 text-xs font-bold text-white transition hover:bg-slate-800 sm:text-sm"
-              >
-                <LogOut className="h-4 w-4" />
-                退出
-              </a>}
-            </div>
-          </div>
-        </div>
-        {currentUser?.admin && currentUser.Usage && <currentUser.Usage />}
-        <BackupCard local={local} onExportData={onExportData} onImportData={onImportData} />
-        </details>
-        <details className="mb-4 rounded-lg border border-slate-100 bg-white shadow-sm">
-          <summary className="cursor-pointer px-4 py-3.5 text-base font-bold sm:px-5">安装 App</summary>
-          <AppInstallCard installation={installation} localOnly={!local.cloud} />
-        </details>
-        </div>
         <div data-settings="词书管理 预览">
         <div className="mt-3 rounded-lg bg-white p-4 shadow-sm sm:mt-4 sm:p-5">
           <h2 className="text-lg font-bold">{activeBook.id === FAVORITES_BOOK_ID ? "生词本" : "词条预览"}</h2>
@@ -553,7 +557,7 @@ function SettingsIndex({ onStudio }) {
       <button type="button" onClick={() => onStudio("support")}>赞助与感谢墙</button>
     </div>
     <nav className="settings-categories" aria-label="设置分类">
-      {["","外观","学习设置","发音设置","操作设置","词书管理","账号与数据"].map(group=>
+      {["","账号与数据","词书管理","外观","学习设置","发音设置","操作设置"].map(group=>
         <button key={group} type="button" aria-pressed={!text && group===category} onClick={event=>filter(event,"",group)}>{group.replace("设置","") || "全部"}</button>)}
     </nav>
     {empty && <p role="status">没有找到相关设置，试试「发音」或「拼写」。</p>}

@@ -30,7 +30,7 @@ export function useSupporter(user){
         const r=await transport("/api/studio",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({owner,action:"support.info"})});
         const data=await r.json();
         if(live&&n===sequence&&r.ok&&typeof data.member==="boolean")set({owner,member:data.member});
-      }catch{}
+      }catch{/* ignore */}
     }
     check();
     window.addEventListener("focus",check);
@@ -42,21 +42,21 @@ export function useSupporter(user){
 }
 export function useAppearance(owner,color,plain,member){
   const [files,set]=useState({});
-  const [ready,loaded]=useState(false);
+  const [loadedOwner,setLoadedOwner]=useState(null);
+  const ready=loadedOwner===owner;
   useEffect(()=>{
     let live=true;
-    loaded(false);
-    assets().get(owner).then(data=>{if(live)set(data||{});}).catch(()=>{}).finally(()=>{if(live)loaded(true);});
+    assets().get(owner).then(data=>{if(live)set(data||{});}).catch(()=>{/* ignore */}).finally(()=>{if(live)setLoadedOwner(owner);});
     return ()=>{live=false;};
   },[owner]);
   const active=member&&files.id===owner?files:{};
-  const [customFont,enable]=useState(false);
+  const [loadedFontFile,setLoadedFontFile]=useState(null);
+  const customFont=Boolean(active.file && loadedFontFile===active.file);
   useEffect(()=>{
-    enable(false);
     if(!active.file)return;
     let live=true;
     const face=new FontFace("ReaderPersonal",active.file);
-    face.load().then(()=>{if(live){document.fonts.add(face);enable(true);}}).catch(()=>{});
+    face.load().then(()=>{if(live){document.fonts.add(face);setLoadedFontFile(active.file);}}).catch(()=>{/* ignore */});
     return ()=>{live=false;document.fonts.delete(face);};
   },[active.file]);
   const index=member?palettes.findIndex(p=>p[1]===color):-1;

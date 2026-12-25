@@ -24,6 +24,8 @@ export interface Settings {
   spellingSeparated: boolean;
   dailyNew: number;
   dailyReview: number;
+  dailyDot: boolean;
+  ebbinghausSince: number;
   startHome: boolean;
   mobileAction: string;
   autoAdvance: boolean;

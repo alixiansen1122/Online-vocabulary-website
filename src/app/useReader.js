@@ -18,6 +18,8 @@ import { useGallery, useCustomArt } from "../features/images/useGallery.js";
 import { original } from "../features/images/catalog.js";
 import { useMemoryImage } from "../features/vocabulary/useMemoryImage.js";
 import { useReaderShortcuts } from "../features/vocabulary/useReaderShortcuts.js";
+import { chinaDateKey, chinaDayStart } from "../studyStats.js";
+import { effectiveCutoff, enrollCard, isLegacyRecentDue, rate as rateEbbinghausCard } from "../features/studio/schedule.js";
 
 export function useReader(initialCurrentUser) {
   const installation = useAppInstall();
@@ -125,18 +127,107 @@ export function useReader(initialCurrentUser) {
     }), { at, events: [event], attempt: { correct: result.correct, firstTry: result.firstTry, input: result.input.slice(0, 200), review } });
   }, [activeBook, setStored, wordBookById, wordById]);
 
-  const markViewed = useCallback((id) => {
+  const dwellSeq = useRef(0);
+  const [dwellTarget, setDwellTarget] = useState(null);
+
+  const enrollReview = useCallback((id) => {
+    if (!id) return;
     setStored((current) => {
+      if (current.cards[id]) return current;
+      const now = Date.now();
+      const today = chinaDateKey(now);
+      const ebbinghausSince = current.ebbinghausSince || chinaDayStart(today);
+      return {
+        ...current,
+        ebbinghausSince,
+        cards: { ...current.cards, [id]: enrollCard(now) },
+      };
+    });
+  }, [setStored]);
+
+  const enrollLegacyWords = useCallback((wordIds) => {
+    if (!wordIds?.length) return 0;
+    let added = 0;
+    setStored((current) => {
+      const now = Date.now();
+      const today = chinaDateKey(now);
+      const ebbinghausSince = current.ebbinghausSince || chinaDayStart(today);
+      let cards = current.cards;
+      for (const id of wordIds) {
+        if (cards[id]) continue;
+        if (cards === current.cards) cards = { ...current.cards };
+        cards[id] = enrollCard(now, { dueToday: true });
+        added += 1;
+      }
+      if (cards === current.cards) return current;
+      return { ...current, ebbinghausSince, cards };
+    });
+    return added;
+  }, [setStored]);
+
+  const rateCard = useCallback((wordId, rating, options = {}) => {
+    const word = wordById.get(wordId);
+    const book = wordBookById.get(wordId) || activeBook;
+    const at = Date.now();
+    setStored((current) => {
+      const today = chinaDateKey(at);
+      const ebbinghausSince = current.ebbinghausSince || chinaDayStart(today);
+      const previous = current.cards[wordId];
+      const legacyDue = options.legacyDue ?? (!previous && isLegacyRecentDue(current.viewed[wordId], effectiveCutoff(current, today), today));
+      const nextCard = rateEbbinghausCard(previous, rating, at, { legacyDue });
+      const viewedToday = Boolean(current.viewed[wordId] && chinaDateKey(current.viewed[wordId]) === today);
+      return {
+        ...current,
+        ebbinghausSince,
+        cards: { ...current.cards, [wordId]: nextCard },
+        viewed: viewedToday ? current.viewed : { ...current.viewed, [wordId]: at },
+      };
+    }, {
+      at,
+      events: [{
+        type: "word_viewed", occurredAt: at, wordId,
+        wordTerm: word?.term || "", bookId: book.id, bookTitle: book.title,
+        correct: false, firstTry: false, review: false,
+      }],
+    });
+  }, [activeBook, setStored, wordBookById, wordById]);
+
+  useEffect(() => {
+    if (page !== "words" || !dwellTarget?.id) return undefined;
+    const id = dwellTarget.id;
+    const timer = window.setTimeout(() => {
+      if (!document.hidden) enrollReview(id);
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [dwellTarget, enrollReview, page]);
+
+  const markViewed = useCallback((id) => {
+    setDwellTarget({ id, seq: ++dwellSeq.current });
+    setStored((current) => {
+      const now = Date.now();
+      const today = chinaDateKey(now);
       const activeBookId = activeWordIndexById.has(id) ? activeBook.id : wordBookById.get(id)?.id ?? current.activeBookId;
       const bookNavigation = rememberWord(current.bookNavigation, activeBookId, id);
       const meaningsHidden = id !== selectedId || current.meaningsHidden;
-      const alreadyViewed = Boolean(current.viewed[id]);
-      if (activeBookId === current.activeBookId && bookNavigation === current.bookNavigation && meaningsHidden === current.meaningsHidden && alreadyViewed) return current;
+      const ebbinghausSince = current.ebbinghausSince || chinaDayStart(today);
+      const existingViewed = current.viewed[id];
+      const viewedToday = Boolean(existingViewed && chinaDateKey(existingViewed) === today);
+      const preserveLegacy = !current.cards[id] && isLegacyRecentDue(existingViewed, ebbinghausSince, today);
+      if (
+        activeBookId === current.activeBookId &&
+        bookNavigation === current.bookNavigation &&
+        meaningsHidden === current.meaningsHidden &&
+        ebbinghausSince === current.ebbinghausSince &&
+        viewedToday &&
+        !preserveLegacy
+      ) return current;
       return {
         ...current,
         activeBookId, bookNavigation,
         meaningsHidden,
-        viewed: alreadyViewed ? current.viewed : { ...current.viewed, [id]: Date.now() },
+        ebbinghausSince,
+        cards: preserveLegacy ? { ...current.cards, [id]: enrollCard(existingViewed, { dueToday: true }) } : current.cards,
+        viewed: viewedToday ? current.viewed : { ...current.viewed, [id]: now },
       };
     }, { events: [viewEvent(id)] });
   }, [activeBook.id, activeWordIndexById, selectedId, setStored, viewEvent, wordBookById]);
@@ -218,9 +309,10 @@ export function useReader(initialCurrentUser) {
   const meaningsHidden = direct ? hiddenHere : stored.meaningsHidden;
   const toggleMeanings = useCallback(() => {
     setDetailTab(current => current === EXAMPLE_TAB ? DEFAULT_DETAIL_TAB : current);
+    if (meaningsHidden && wordId) enrollReview(wordId);
     if (direct) setHiddenFor(current => current ? null : { bookId, wordId });
     else setStored(current => ({ ...current, meaningsHidden: !current.meaningsHidden }));
-  }, [direct, bookId, wordId, setDetailTab, setStored]);
+  }, [direct, bookId, wordId, meaningsHidden, enrollReview, setDetailTab, setStored]);
   const memoryImage = useMemoryImage(detailWord || selectedWord, meaningsHidden, flag("expandMemoryImages"), customArt);
   const { shortcutKeys, changeShortcut, resetShortcuts, playExampleAtIndex } = useReaderShortcuts({
     stored, setStored, setDetailTab, selectedWord, page, moveWordSelection, toggleFavorite, toggleMeanings, toggleMemoryImage: memoryImage.toggle, switchBook,
@@ -230,7 +322,8 @@ export function useReader(initialCurrentUser) {
     setDetailId(window.matchMedia("(min-width: 820px)").matches ? null : id);
     setDetailTab(noteHasContent(stored.notes?.[id]) ? NOTE_TAB : DEFAULT_DETAIL_TAB);
     markViewed(id);
-  }, [markViewed, setDetailId, setDetailTab, stored.notes]);
+    enrollReview(id);
+  }, [enrollReview, markViewed, setDetailId, setDetailTab, stored.notes]);
 
   const openWordFromDashboard = useCallback((id) => {
     setPage("words");
@@ -327,6 +420,7 @@ export function useReader(initialCurrentUser) {
     addSearchHistory, removeSearchHistory, clearSearchHistory, openWordFromDashboard, openWordFromSearch,
     moveWordSelection, detailIndex: activeWordIndexById.get(detailId) ?? -1,
     selectWord, onSaveLookup, createNotebook, toggleFavorite, toggleFamilyFavorite, meaningsHidden, toggleMeanings, toggleAccent, toggleWordPosition, openDetail,
+    enrollReview, enrollLegacyWords, rateCard,
     changeNote, changeImagery, playExampleAtIndex,
   };
 }

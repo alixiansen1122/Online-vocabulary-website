@@ -1,4 +1,6 @@
 import { splitTerm } from "../../core/terms.js";
+import { chinaDateKey } from "../../studyStats.js";
+import { isDueForReview } from "./schedule.js";
 
 export const levels = ["未学习", "学习中", "模糊", "熟练", "掌握"];
 export function levelOf(state, id) {
@@ -12,6 +14,14 @@ export function levelOf(state, id) {
   if (record?.reviewStage >= 4) return 4;
   if (record?.reviewStage >= 2) return 3;
   return state.viewed[id] || record ? 1 : 0;
+}
+
+export function dotLevelOf(state, id, now = Date.now()) {
+  if (!state.dailyDot) return levels[levelOf(state, id)];
+  const viewedAt = state.viewed?.[id];
+  if (viewedAt && chinaDateKey(viewedAt) === chinaDateKey(now)) return "今日已看";
+  if (isDueForReview(state, id, now)) return "今日待复习";
+  return "今日未看";
 }
 export function shuffle(words) {
   const result = words.slice();

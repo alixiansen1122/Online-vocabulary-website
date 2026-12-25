@@ -38,7 +38,7 @@ export function WordVoice({ word, accent, readerTools, hidden }) {
   }
   return <>
     <div className="voice-inline"><div className="field-pronunciation">
-      <button type="button" onClick={()=>speakWord(term,accent)} title="朗读单词">
+      <button type="button" onClick={() => { readerTools.onStudyWord?.(word.id); speakWord(term, accent); }} title="朗读单词">
         <Volume2 size={17} /><span>{labels[accent][0]}</span>{phoneticFor(word,accent)}
       </button>
       </div>

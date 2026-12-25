@@ -56,5 +56,51 @@ assert.equal((await info()).count,1);
 assert.equal((await info()).member,false);
 await call("admin","member",{id:claim,enabled:true});
 assert.ok((await info()).member);
+
+// Test new full admin capabilities & non-admin isolation
+for(const action of ["grant","progress","add","edit","delete"]) {
+  await assert.rejects(call("student",action,{account:"stranger",enabled:true,goal:5000,alias:"hack",id:claim}));
+}
+await db.exec("create table auth.users(sub text primary key, email text, username text); insert into auth.users values('vip-uid','vip@example.com','vip');");
+const granted=await call("admin","grant",{account:"VIP@EXAMPLE.COM",enabled:true});
+assert.equal(granted.who,"vip-uid");
+assert.equal(granted.email,"vip@example.com");
+assert.equal((await call("vip-uid","info")).member,true);
+assert.ok((await call("admin","list")).members.some(m=>m.who==="vip-uid"&&m.email==="vip@example.com"));
+assert.ok((await call("admin","grant",{account:"missing@example.com",enabled:true})).error);
+await call("admin","grant",{account:"vip-uid",enabled:false});
+assert.equal((await call("vip-uid","info")).member,false);
+
+await call("admin","progress",{goal:30000,total:18800,count:9});
+const overridden=await info();
+assert.equal(overridden.goal,30000);
+assert.equal(overridden.total,18800);
+assert.equal(overridden.count,9);
+assert.equal(overridden.manualProgress,true);
+await call("admin","progress",{goal:30000,reset:true});
+const autoAgain=await info();
+assert.equal(autoAgain.manualProgress,false);
+assert.equal(autoAgain.total,1234);
+assert.equal(autoAgain.count,1);
+
+await call("admin","add",{alias:"热心同学",message:"继续加油",cents:5000,paid:initial.today,channel:"手动",account:"vip@example.com",visible:true,grantMember:true});
+assert.equal((await call("vip-uid","info")).member,true);
+const afterAdd=await info();
+assert.equal(afterAdd.total,6234);
+assert.equal(afterAdd.count,2);
+assert.ok(afterAdd.wall.some(w=>w.alias==="热心同学"&&w.message==="继续加油"));
+
+const addedRow=(await call("admin","list")).rows.find(r=>r.alias==="热心同学");
+assert.equal(addedRow.email,"vip@example.com");
+await call("admin","edit",{id:addedRow.id,alias:"热心同学改",message:"更新寄语",cents:6600,paid:initial.today,channel:"手动",suffix:"000000",visible:true,result:"approved"});
+const afterEdit=await info();
+assert.equal(afterEdit.total,7834);
+assert.ok(afterEdit.wall.some(w=>w.alias==="热心同学改"&&w.message==="更新寄语"));
+
+await call("admin","delete",{id:addedRow.id});
+const afterDel=await info();
+assert.equal(afterDel.total,1234);
+assert.equal(afterDel.wall.some(w=>w.id===addedRow.id),false);
+
 await db.close();
-console.log("PASS support roles, opt-in, duplicate, review, amount, goal, member grant/revoke, void");
+console.log("PASS support roles, opt-in, duplicate, review, amount, goal, member grant/revoke, void, full admin controls");

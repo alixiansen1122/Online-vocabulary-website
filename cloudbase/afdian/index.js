@@ -48,5 +48,5 @@ exports.main=async(event)=>{
     added+=Number(await rpc("import",{p_orders:orders}));
     if(page>=2&&orders.length&&orders.every(o=>o.paid<new Date(Date.now()-100*86400000).toISOString().slice(0,10)))break;
   }
-  return {synced:true};
+  return {synced:true,added};
 };

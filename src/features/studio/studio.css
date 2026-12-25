@@ -28,6 +28,8 @@
 .study-dot[data-level="模糊"]{background:#e68648;opacity:1}
 .study-dot[data-level="熟练"]{background:#5ca990;opacity:1}
 .study-dot[data-level="掌握"]{background:#269469;opacity:1;box-shadow:0 0 0 2px currentColor}
+.study-dot[data-level="今日已看"]{background:var(--pine);border-color:var(--pine);opacity:1}
+.study-dot[data-level="今日待复习"]{background:#e68648;border-color:#e68648;opacity:1}
 .study-passage{white-space:pre-wrap;font:1.22rem/2 var(--serif)}
 :is(.study-sentence,.study-passage) span{cursor:pointer;user-select:text}
 :is(.study-sentence,.study-passage) span:hover,.study-passage .seen{text-decoration:underline;text-underline-offset:.2em;color:var(--pine)}
@@ -40,6 +42,9 @@
 
 .reader-theme main.study-studio>header{border:0}
 .study-studio nav.studio-row{gap:.25rem;padding-bottom:.7rem}
+.study-studio nav.studio-row.studio-subnav{border-bottom:none;padding-bottom:.25rem;margin-top:.35rem;gap:.35rem}
+.study-studio nav.studio-row.studio-subnav button{font-size:.82rem;min-height:32px;padding:.24rem .58rem;opacity:.82;border:1px solid color-mix(in srgb,var(--pine) 15%,transparent)}
+.study-studio nav.studio-row.studio-subnav button[aria-pressed=true]{opacity:1;border-color:var(--pine)}
 .study-studio nav.studio-row button{font-size:.92rem;gap:.32rem;background:transparent;padding:.42rem .66rem;box-shadow:none}
 .study-studio nav.studio-row button[aria-pressed=true]{color:var(--reader-bg);background:var(--pine)}
 .study-studio nav.studio-row button:hover:not([aria-pressed=true]){background:color-mix(in srgb,var(--pine) 9%,transparent)}

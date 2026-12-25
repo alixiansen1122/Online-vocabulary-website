@@ -6,7 +6,7 @@ import { mergeSpellingRecords } from "../spellingRecords.js";
 
 export const rows = ["favorites", "notebooks", "bookMarks", "lookupWords", "cards", "viewed", "notes", "noteConflicts", "imageries", "spellingRecords", "familyWords", "customBooks"] as const;
 export const preferences = ["exampleBookId", "favoriteBookId", "showWordPosition", "meaningsHidden", "directMeanings", "spellingSeparated", "backgroundColor", "accent",
-  "dailyNew", "dailyReview", "startHome", "mobileAction", "autoAdvance", "termScale", "meaningScale", "exampleScale", "spellingScale", "artScale", "plainTerm", "focusSpeech", "focusReveal",
+  "dailyNew", "dailyReview", "dailyDot", "ebbinghausSince", "startHome", "mobileAction", "autoAdvance", "termScale", "meaningScale", "exampleScale", "spellingScale", "artScale", "plainTerm", "focusSpeech", "focusReveal",
   "savedColors", "quickTheme", "expandMemoryImages", "hideShortcutHints", "ledaNotice",
   "usWordVoice", "ukWordVoice", "wordVoices", "swipeWords", "oneHanded", "thumbAction", "wordRate", "wordRepeat", "wordAutoPlay",
   "sentenceRate", "activeBookId", "bookNavigation", "searchHistory", "shortcutKeys"] as const satisfies readonly (keyof Settings)[];
@@ -100,6 +100,12 @@ export function replay(state: ReaderState, changes: Change[], meta: SyncMeta = e
         if (value === 1 || value === 2) state.ledaNotice = Math.max(state.ledaNotice ?? 0, value);
         continue;
       }
+      if (key === "ebbinghausSince") {
+        if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) {
+          state.ebbinghausSince = state.ebbinghausSince > 0 ? Math.min(state.ebbinghausSince, value) : value;
+        }
+        continue;
+      }
       const clocks = meta.settings ??= {};
       const latest = (field: string) => {
         if ((clocks[field] ?? -1) > at) return false;
@@ -191,7 +197,10 @@ export function replay(state: ReaderState, changes: Change[], meta: SyncMeta = e
       delete state[section][key];
     } else if (section === "cards") {
       const card = value as ReaderState["cards"][string];
-      if (!state.cards[key] || card.last_review >= state.cards[key].last_review) state.cards[key] = card;
+      const existing = state.cards[key];
+      if (!existing) state.cards[key] = card;
+      else if (existing.reps > 0 && card.reps === 0) continue;
+      else if ((card.reps > 0 && existing.reps === 0) || card.last_review >= existing.last_review) state.cards[key] = card;
     } else if (section === "viewed") {
       state.viewed[key] = Math.max(state.viewed[key] || 0, Number(value));
     } else if (section === "imageries") {

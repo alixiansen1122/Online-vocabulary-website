@@ -5,8 +5,9 @@ import JSZip from "jszip";
 import Dexie from "dexie";
 import { LearningDB } from "./services/database.ts";
 import { rows } from "./core/changes.ts";
-import {rate,queue} from "./features/studio/schedule.js";
-import {levelOf,comparison,passageWords,dictionary,analyzeErrors} from "./features/studio/learning.js";
+import {EBBINGHAUS_INTERVAL_DAYS,enrollCard,rate,queue,stageOf,formatDueLabel} from "./features/studio/schedule.js";
+import {dotLevelOf,levelOf,comparison,passageWords,dictionary,analyzeErrors} from "./features/studio/learning.js";
+import {chinaDayStart} from "./studyStats.js";
 import {publicationBook,warning} from "./features/studio/publications.js";
 import {readBundle} from "./features/studio/bundle.js";
 import {candidates,checkText,missingText} from "./features/images/audit.js";
@@ -87,4 +88,82 @@ test("book editions preserve IDs and removed entries and warn at quota boundarie
   assert.equal(update.chapters[1].words[0].term,"fish");
   assert.throws(()=>publicationBook({...item,body:"sea,海\nSea,海"}));
   assert.deepEqual([69,70,90].map(n=>warning(n,100)),["","留意用量","接近上限"]);
+});
+
+test("fixed Ebbinghaus 1/3/7/14/30 schedule aligns to China midnight and separates legacy windows",()=>{
+  const day0Late=Date.parse("2026-12-25T23:55:00+08:00");
+  const day1Early=Date.parse("2026-12-26T00:01:00+08:00");
+  const enrolled=enrollCard(day0Late);
+  assert.equal(enrolled.due,chinaDayStart("2026-12-26"));
+  assert.equal(enrolled.reps,0);
+  const s0={...defaultState(),ebbinghausSince:chinaDayStart("2026-12-25"),cards:{sea:enrolled}};
+  assert.equal(queue([sea],s0,day0Late).due.length,0);
+  assert.equal(queue([sea],s0,day1Early).due.length,1);
+
+  let card=enrolled;
+  const expected=[3,7,14,30,30];
+  let at=day1Early;
+  for(const days of expected){
+    card=rate(card,3,at);
+    assert.equal(card.scheduled_days,days);
+    at=card.due;
+  }
+  assert.equal(stageOf(card),EBBINGHAUS_INTERVAL_DAYS.length);
+  const mastered=rate(card,4,at);
+  assert.equal(formatDueLabel(mastered,at),"已掌握");
+
+  const recent={id:"recent",term:"recent"},older={id:"older",term:"older"},glanced={id:"glanced",term:"glanced"};
+  const mixed={
+    ...defaultState(),
+    ebbinghausSince:chinaDayStart("2026-12-25"),
+    viewed:{
+      recent:Date.parse("2026-12-22T12:00:00+08:00"),
+      older:Date.parse("2026-12-10T12:00:00+08:00"),
+      glanced:Date.parse("2026-12-25T10:00:00+08:00"),
+    },
+  };
+  const q=queue([recent,older,glanced],mixed,Date.parse("2026-12-26T08:00:00+08:00"));
+  assert.deepEqual(q.due.map(w=>w.id),["recent"]);
+  assert.deepEqual(q.legacyOlder.map(w=>w.id),["older"]);
+  assert.equal(q.due.some(w=>w.id==="glanced"),false);
+});
+
+test("dot mode defaults to 5-tier mastery and supports daily refresh with due highlight",()=>{
+  const today=Date.parse("2026-12-26T09:00:00+08:00");
+  const base={
+    ...defaultState(),
+    ebbinghausSince:chinaDayStart("2026-12-25"),
+    viewed:{
+      a:Date.parse("2026-12-26T08:30:00+08:00"),
+      b:Date.parse("2026-12-25T15:00:00+08:00"),
+    },
+    cards:{
+      b:enrollCard(Date.parse("2026-12-25T15:00:00+08:00")),
+    },
+  };
+  assert.equal(base.dailyDot,false);
+  assert.equal(dotLevelOf(base,"a",today),"学习中");
+  assert.equal(dotLevelOf(base,"b",today),"学习中");
+  assert.equal(dotLevelOf(base,"c",today),"未学习");
+
+  const daily={...base,dailyDot:true};
+  assert.equal(dotLevelOf(daily,"a",today),"今日已看");
+  assert.equal(dotLevelOf(daily,"b",today),"今日待复习");
+  assert.equal(dotLevelOf(daily,"c",today),"今日未看");
+});
+
+test("replay preserves actual review over newer auto-enrollment and migrates backups without new settings",()=>{
+  const old=defaultState();
+  delete old.dailyDot;
+  delete old.ebbinghausSince;
+  const migrated=validateBackup(backupPayload(old,[])).data;
+  assert.equal(migrated.dailyDot,false);
+  assert.equal(migrated.ebbinghausSince,0);
+
+  const reviewed=rate(null,3,Date.parse("2026-12-25T10:00:00+08:00"));
+  const enrolledLater=enrollCard(Date.parse("2026-12-25T12:00:00+08:00"));
+  const base={...migrated,cards:{sea:reviewed}};
+  const incoming={...migrated,cards:{sea:enrolledLater}};
+  const merged=replay(structuredClone(base),diffState(migrated,incoming));
+  assert.deepEqual(merged.cards.sea,reviewed);
 });

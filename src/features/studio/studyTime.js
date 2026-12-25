@@ -6,7 +6,7 @@ export function hours(owner,date){
   try{
     const data=JSON.parse(localStorage.getItem(key(owner,date)));
     if(Array.isArray(data)&&data.length===24&&data.every(x=>Number.isFinite(x)&&x>=0))return data;
-  }catch{}
+  }catch{/* ignore */}
   return Array(24).fill(0);
 }
 export function duration(ms){
@@ -22,7 +22,7 @@ export function record(owner,from,to){
     const end=Math.min(to,from+3600000-from%3600000);
     const data=hours(owner,date);
     data[hour]=Math.min(3600000,data[hour]+end-from);
-    try{localStorage.setItem(key(owner,date),JSON.stringify(data));}catch{}
+    try{localStorage.setItem(key(owner,date),JSON.stringify(data));}catch{/* ignore */}
     from=end;
   }
 }

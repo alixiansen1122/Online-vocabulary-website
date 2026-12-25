@@ -86,7 +86,7 @@ function EarlyHours({owner,distribution}){
   return <section className="hours-lab"><h3>抢先体验 · 学习时段分布</h3>
     <label><input type="checkbox" role="switch" checked={enabled} onChange={e=>{
       toggle(e.target.checked);
-      try{localStorage.setItem(key,e.target.checked?"1":"0");}catch{}
+      try{localStorage.setItem(key,e.target.checked?"1":"0");}catch{/* ignore */}
     }}/> 显示本机的学习时段</label>
     {enabled&&<>{max?<p>最常学习的时段是 {distribution.indexOf(max)}:00–{distribution.indexOf(max)+1}:00，共 {duration(max)}。</p>:<p>开始学习后，这里会显示各时段的学习时长。</p>}
       <div className="hours-chart">{distribution.map((n,i)=><div key={i} title={i+" 点 · "+duration(n)} aria-label={i+" 点 "+duration(n)}>

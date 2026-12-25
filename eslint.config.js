@@ -18,7 +18,8 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
-  { files: ["build/**/*.js", "scripts/**/*.js", "vite.config.js"], languageOptions: { globals: globals.node } },
+  { files: ["build/**/*.js", "scripts/**/*.{js,mjs}", "vite.config.js"], languageOptions: { globals: globals.node } },
+  { files: ["cloudbase/afdian/**/*.js"], languageOptions: { sourceType: "commonjs", globals: globals.node } },
   {
     files: ["app/layout.jsx"],
     rules: { "react-refresh/only-export-components": ["error", { allowExportNames: ["viewport", "generateMetadata"] }] },

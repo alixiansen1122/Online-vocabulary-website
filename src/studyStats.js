@@ -20,6 +20,16 @@ export function shiftDateKey(dateKey, days) {
   return date.toISOString().slice(0, 10);
 }
 
+export function chinaDayStart(dateKey = chinaDateKey()) {
+  if (!DATE_KEY.test(String(dateKey || ""))) return 0;
+  return Date.parse(`${dateKey}T00:00:00+08:00`);
+}
+
+export function daysBetweenDateKeys(fromKey, toKey) {
+  if (!DATE_KEY.test(String(fromKey || "")) || !DATE_KEY.test(String(toKey || ""))) return 0;
+  return Math.round((Date.parse(`${toKey}T00:00:00Z`) - Date.parse(`${fromKey}T00:00:00Z`)) / 86400000);
+}
+
 export function calculateStreaks(dateKeys, today = chinaDateKey()) {
   const dates = [...new Set((dateKeys || []).filter((value) => DATE_KEY.test(String(value))))].sort();
   if (!dates.length) return { current: 0, longest: 0, activeDays: 0 };

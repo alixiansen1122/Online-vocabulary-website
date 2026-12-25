@@ -20,7 +20,7 @@ export function defaultState() {
     viewed: {},
     spellingRecords: {},
     notes: {},
-    cards: {}, dailyNew: 15, dailyReview: 30, startHome: false, mobileAction: "stats",
+    cards: {}, dailyNew: 15, dailyReview: 30, dailyDot: false, ebbinghausSince: 0, startHome: false, mobileAction: "stats",
     noteConflicts: {},
     imageries: {},
     customBooks: [],
@@ -63,6 +63,8 @@ export function normalizeBackupState(value) {
     familyWords: normalizeFamilyWords(value.familyWords),
     notes: normalizeNotes(value.notes),
     cards: isRecord(value.cards) ? value.cards : {},
+    dailyDot: value.dailyDot === true,
+    ebbinghausSince: Number.isSafeInteger(value.ebbinghausSince) && value.ebbinghausSince > 0 && value.ebbinghausSince <= 8640000000000000 ? value.ebbinghausSince : 0,
     startHome: value.startHome === true,
     mobileAction: ["stats", "home", "reading", "quiz"].includes(value.mobileAction) ? value.mobileAction : "stats",
     dailyNew: goal(value.dailyNew, 15), dailyReview: goal(value.dailyReview, 30),
@@ -141,7 +143,7 @@ export function validateBackup(parsed, fallback = {}) {
   if (!isRecord(parsed.data) || !fields.some(key => Object.hasOwn(parsed.data, key))) throw new Error("备份数据不完整");
   if (parsed.version === 2) {
     // Existing v2 backups predate the optional per-book reading positions.
-    if (fields.some(key => !["ledaNotice", "swipeWords", "thumbAction", "oneHanded", "wordVoices", "usWordVoice", "ukWordVoice", "wordRate", "wordRepeat", "wordAutoPlay", "notebooks", "bookMarks", "lookupWords", "exampleBookId", "favoriteBookId", "directMeanings", "cards", "startHome", "mobileAction", "dailyNew", "dailyReview", "autoAdvance", "termScale", "meaningScale", "exampleScale", "spellingScale", "artScale", "plainTerm", "focusSpeech", "focusReveal", "bookNavigation", "savedColors", "quickTheme", "expandMemoryImages", "hideShortcutHints"].includes(key) && !Object.hasOwn(parsed.data, key))) throw new Error("备份缺少学习数据");
+    if (fields.some(key => !["ledaNotice", "swipeWords", "thumbAction", "oneHanded", "wordVoices", "usWordVoice", "ukWordVoice", "wordRate", "wordRepeat", "wordAutoPlay", "notebooks", "bookMarks", "lookupWords", "exampleBookId", "favoriteBookId", "directMeanings", "cards", "dailyDot", "ebbinghausSince", "startHome", "mobileAction", "dailyNew", "dailyReview", "autoAdvance", "termScale", "meaningScale", "exampleScale", "spellingScale", "artScale", "plainTerm", "focusSpeech", "focusReveal", "bookNavigation", "savedColors", "quickTheme", "expandMemoryImages", "hideShortcutHints"].includes(key) && !Object.hasOwn(parsed.data, key))) throw new Error("备份缺少学习数据");
     const events = parsed.studyEvents;
     if (!Array.isArray(events) || events.some(e => !eventSchema.safeParse(e).success) ||
         new Set(events.map(e => e.id)).size !== events.length) throw new Error("学习事件不完整或重复");

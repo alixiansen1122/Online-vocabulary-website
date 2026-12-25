@@ -67,6 +67,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
     memoryImage, shortcutKeys, changeShortcut, resetShortcuts, changeSentenceRate, changeBook, importBook, exportData, importData, recordAttempt,
     addSearchHistory, removeSearchHistory, clearSearchHistory, openWordFromDashboard, openWordFromSearch,
     moveWordSelection, detailIndex, selectWord, onSaveLookup, createNotebook, toggleFavorite, toggleFamilyFavorite, meaningsHidden, toggleMeanings, toggleAccent, toggleWordPosition, openDetail,
+    enrollReview, enrollLegacyWords, rateCard,
     changeNote, changeImagery, playExampleAtIndex,
   } = useReader(initialCurrentUser);
 
@@ -141,9 +142,10 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   useStudyTime(owner, (!cloud || cloudReady) && stored.ledaNotice !== 1 && (page==="words" || page==="spelling" || (page==="studio" && ["review","quiz","reading"].includes(area))));
   const onStudio = (area = "home") => { setDetailId(null); setArea(area); setPage("studio"); flushStudyEvents(); };
   const lexicon = useMemo(() => dictionary(wordById.values()), [wordById]);
+  const allWords = useMemo(() => [...wordById.values()], [wordById]);
   const learning = { stored, lexicon, wordBooks, favoriteBook, onSaveLookup, toggleFavorite, open:openWordFromDashboard, onStudio };
   const readerTools = {
-    learning, user: accountUser, chooseVoice: (key: string, voice: "browser" | "leda" | "") =>
+    learning, user: accountUser, onStudyWord: enrollReview, chooseVoice: (key: string, voice: "browser" | "leda" | "") =>
       setStored((previous: import("./core/model.ts").ReaderState) => {
         const wordVoices = { ...previous.wordVoices };
         if (voice) wordVoices[key] = voice;
@@ -167,7 +169,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
     </div>;
   }
   if (page === "studio") return <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
-    <Studio {...learning} owner={owner} access={access} display={display} resetTemporary={()=>setTemporaryColor(null)} area={area} setArea={setArea} setStored={setStored} wordById={wordById} selectedWord={selectedWord} book={activeBook} local={local} user={accountUser} gallery={gallery} back={() => setPage("words")} settings={() => setPage("dashboard")} />
+    <Studio {...learning} owner={owner} access={access} display={display} resetTemporary={()=>setTemporaryColor(null)} area={area} setArea={setArea} setStored={setStored} onRateCard={rateCard} onEnrollLegacy={enrollLegacyWords} wordById={wordById} selectedWord={selectedWord} book={activeBook} local={local} user={accountUser} gallery={gallery} back={() => setPage("words")} settings={() => setPage("dashboard")} />
   </div>;
 
   if (page === "stats") {
@@ -175,7 +177,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   }
 
   if (page === "spelling") {
-    return <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}><SpeechFeedback /><SpellingReviewPage viewed={stored.viewed} autoAdvance={stored.autoAdvance} book={activeBook} records={stored.spellingRecords} accent={stored.accent} separated={stored.spellingSeparated} getPattern={spellingPattern} onAttempt={recordAttempt} onBack={() => setPage(directReview ? "words" : "dashboard")} initialScope={reviewScope} /></div>;
+    return <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}><SpeechFeedback /><SpellingReviewPage stored={stored} allWords={allWords} viewed={stored.viewed} autoAdvance={stored.autoAdvance} book={activeBook} records={stored.spellingRecords} accent={stored.accent} separated={stored.spellingSeparated} getPattern={spellingPattern} onAttempt={recordAttempt} onRateCard={rateCard} onEnrollLegacy={enrollLegacyWords} onOpenWord={openWordFromDashboard} onBack={() => setPage(directReview ? "words" : "dashboard")} initialScope={reviewScope} /></div>;
   }
 
   return (
@@ -233,7 +235,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
             />
           ) : (
             <WordListPage wordBooks={wordBooks} onStudio={onStudio} stored={stored}
-              onReview={() => { setDirectReview(true); setReviewScope("plan"); setPage("spelling"); }}
+              onReview={() => { setDirectReview(true); setReviewScope("meaning"); setPage("spelling"); }}
               syncMessage={syncMessage} syncStatus={syncStatus} onRetry={flushCloudState}
               key={activeBook.id}
               nextBook={nextBook}

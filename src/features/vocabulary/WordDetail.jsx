@@ -70,7 +70,10 @@ export function DetailPane({
   const title = position?.title?.replace(/^Chapter\s+\d+\s*/i, "");
   const spelling = tab === SPELLING_TAB;
   const pattern = spellingPattern(word, spellingSeparated);
-  const listen = () => speakWord(word.term, accent);
+  const listen = () => {
+    readerTools.onStudyWord?.(word.id);
+    speakWord(word.term, accent);
+  };
   const toggleLabel = meaningsHidden ? "显示释义" : "隐藏释义";
   const recall = meaningsHidden && tab === DEFAULT_DETAIL_TAB;
   const activeTab = tab === DEFAULT_DETAIL_TAB ? EXAMPLE_TAB : tab;
