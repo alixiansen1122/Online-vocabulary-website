@@ -28,6 +28,11 @@ try {
   await page.locator(".reader-word-row").first().waitFor();
 
 
+  const entry=page.locator(".field-brand .studio-entry");
+  assert.equal(await entry.innerText(),"学习中心");
+  assert.ok(await entry.evaluate(el=>el.parentElement.scrollWidth<=el.parentElement.clientWidth && el.getBoundingClientRect().right<=innerWidth));
+  await entry.click();
+  await button("返回词汇").click();
   await click("设置");
   await click("主题与字体");
   const fits=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

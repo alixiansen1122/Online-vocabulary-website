@@ -103,7 +103,7 @@ export function WordListPage({
           </button>
           <h1 className="min-w-0 truncate" title={book.title}>{book.title}</h1>
           <span>{book.total.toLocaleString()} 词</span>
-          <button type="button" title="学习中心" aria-label="学习中心" className="shrink-0 p-1" onClick={() => onStudio()}><Sprout size={19}/></button>
+          <button type="button" title="学习中心" aria-label="学习中心" className="studio-entry" onClick={() => onStudio()}><Sprout size={17} aria-hidden="true"/>学习中心</button>
           <button type="button" className="reader-sync" data-status={syncStatus} aria-label={syncMessage} title={syncMessage}
             onClick={syncStatus === "error" || syncStatus === "offline" ? onRetry : onOpenDashboard}>
             {syncStatus === "error" || syncStatus === "offline" ? "重试" : syncStatus === "saved" ? (syncMessage?.includes("本机") ? "本机" : "已同步") : "同步中"}
