@@ -3,7 +3,7 @@ import { emptyMeta, replay } from "../core/changes.ts";
 
 // Keep the reader's existing versioned sync protocol. The database owns the
 // account boundary and compares versions inside a single commit transaction.
-export function cloudTransport(db, uid, owner) {
+export function cloudTransport(db, uid, owner, syncOrders) {
   let cached, archived, archiving=false;
   // A backup outage must never fail or delay an acknowledged learning write.
   function snapshot() {
@@ -115,6 +115,10 @@ export function cloudTransport(db, uid, owner) {
     if (payload && payload.owner !== owner) throw new Error("账号不一致");
     if (path === "/api/studio") {
       if (payload?.owner !== owner) throw new Error("账号不一致");
+      if(payload.action==="support.info" && payload.syncOrders && syncOrders){
+        // An outage must leave the last verified progress and manual claims available.
+        await Promise.race([Promise.resolve().then(syncOrders).catch(()=>{}),new Promise(resolve=>setTimeout(resolve,4500))]);
+      }
       const {data,error}=await db.rpc(payload.action?.startsWith("support.") ? "reader_support" : "reader_studio",{p_uid:uid,p_input:payload});
       if(error || !data) throw new Error("操作未完成，请检查权限和网络");
       if(payload.action==="retrieve" && data.manifest) {

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Heart, X } from "lucide-react";
+import { ExternalLink, Heart, X } from "lucide-react";
 import alipay from "../../assets/sponsor/alipay.png";
 import wechat from "../../assets/sponsor/wechat.png";
 import "./sponsor.css";
@@ -8,6 +8,12 @@ export function SponsorContent() {
   return <>
     <p className="mb-4 leading-7">求大佬们赞助一下服务器费用，在下感激不尽QWQ</p>
     <p className="mb-4 text-sm">金额随意，学习功能照常免费。付款后可到「学习中心 → 赞助」登记，核实后可申请永久支持者身份。</p>
+    <a href="https://ifdian.net/a/ciyaQWQ" target="_blank" rel="noopener noreferrer"
+      className="mb-3 flex items-center justify-center gap-2 rounded-xl py-3 font-bold"
+      style={{background:"#6946bd",color:"white"}}>
+      去爱发电赞助 <ExternalLink size={16} aria-hidden="true"/>
+    </a>
+    <p className="mb-3 text-sm">爱发电支持自选金额。申请永久支持者请登记爱发电订单，微信和支付宝也可以直接扫码。</p>
     <div className="sponsor-codes">
           <img src={alipay} alt="支付宝赞助收款码" width="1182" height="1772"/>
           <img src={wechat} alt="微信赞助收款码" width="1280" height="1742"/>

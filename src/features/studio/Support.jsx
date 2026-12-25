@@ -6,10 +6,11 @@ const states={pending:"待核实",approved:"已核实",rejected:"未通过",void
 export function Progress({info}) {
   if(!info)return null;
   return <div className="support-progress">
-    <div className="studio-row"><strong>服务器生存计划</strong><small>{info.month} · {info.count} 人支持</small></div>
+    <div className="studio-row"><strong>服务器生存计划</strong><small>{info.month} · {info.count} 笔支持</small></div>
     <progress aria-label="本月服务器费用筹集进度" max={info.goal} value={Math.min(info.goal,info.total)}/>
     <div>{money(info.total)} / {money(info.goal)} · {Math.floor(100*info.total/info.goal)}%</div>
-    <small>按北京时间统计本月已核实的赞助，每月重新累计。</small>
+    <small>按北京时间统计本月赞助。爱发电进入赞助页或刷新时同步，微信和支付宝人工核实。</small>
+    <small>{info.afSynced ? "爱发电上次同步 "+new Date(info.afSynced).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai"}) : "爱发电等待同步"}</small>
   </div>;
 }
 
@@ -75,12 +76,12 @@ export function Support({community,info,refresh,admin=false}) {
         save("submit",{paid,channel,suffix,alias,message,visible,cents:Math.round(Number(amount)*100)},"已提交，等待管理员核实",form);
       }}>
         <div className="studio-row">
-          <label>付款方式 <select name="channel"><option>微信</option><option>支付宝</option></select></label>
+          <label>付款方式 <select name="channel"><option>微信</option><option>支付宝</option><option>爱发电</option></select></label>
           <label>金额（元） <input name="amount" required type="number" step=".01" min=".01" max="100000"/></label>
           <label>付款日期 <input type="date" name="paid" required defaultValue={info.today} max={info.today} min={new Date(Date.parse(info.today)-90*86400000).toISOString().slice(0,10)}/></label>
           <label>交易单号后六位 <input name="suffix" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6}/></label>
         </div>
-        <small>仅管理员可核对登记信息。请勿填写密码、验证码或完整单号。</small>
+        <small>通过爱发电赞助请选择「爱发电」，填写平台订单号后六位。仅管理员可核对登记信息。请勿填写密码、验证码或完整单号。</small>
         <label className="block"><input type="checkbox" checked={visible} onChange={e=>share(e.target.checked)}/> 核实后在感谢墙公开昵称和寄语，不展示金额</label>
         {visible&&<div className="studio-row"><input aria-label="公开昵称" name="alias" maxLength={24} placeholder="昵称（默认匿名）"/><input name="message" aria-label="公开寄语" maxLength={100} placeholder="想对大家说的话"/></div>}
         <button className="primary" disabled={busy}>提交登记</button>

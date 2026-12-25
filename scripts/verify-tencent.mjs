@@ -13,6 +13,7 @@ await db.exec("insert into public.studio_operators values ('alice')");
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
 const root = resolve("dist-tencent");
 const errors = [];
+let orderChecks=0;
 const registered = new Set();
 const button = (page, name) => page.getByRole("button", { name, exact: true }).first();
 const click = (page, name) => button(page, name).click();
@@ -38,6 +39,7 @@ async function device(width, storageState, restoredEmail) {
     }
     const input = request.postData() ? request.postDataJSON() : {};
     const respond = (json, status = 200) => route.fulfill({ json, status, headers: { "access-control-allow-origin": "*" } });
+    if(JSON.stringify(input).includes("reader-afdian")||url.pathname.includes("reader-afdian")){orderChecks++;return respond({data:{response_data:'{"synced":true}'}});}
     if (url.pathname === "/auth/v1/verification") {
       email = input.email;
       return respond({ verification_id: "fixture", expires_in: 300 });
@@ -136,10 +138,13 @@ try {
   await click(p, "学习中心");
   await click(p,"赞助");
   await click(p,"我已赞助，登记一下");
+  await p.locator('[name="channel"]').selectOption("爱发电");
+  await p.locator('[name="channel"]').selectOption("微信");
   await p.locator('[name="amount"]').fill("3.50");
   await p.locator('[name="suffix"]').fill("123456");
   await p.getByLabel(/核实后在感谢墙/).check();
   await p.getByLabel("公开昵称",{exact:true}).fill("测试同学");
+  assert.ok(orderChecks>0,"SDK should request order sync");
   await click(p,"提交登记");
   await p.getByText(/已提交，等待/).waitFor();
   await click(p, "运营管理");

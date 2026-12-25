@@ -26,11 +26,11 @@ export default function Studio(props) {
   const community=useCommunity(user);
   const today=chinaDateKey(now);
   const [info,setInfo]=useState();
-  async function refresh(){ setInfo(await community.call({action:"support.info"})); }
+  async function refresh(){ setInfo(await community.call({action:"support.info",syncOrders:true})); }
   useEffect(()=>{
     let current=true;
     if(community.connected && ["home","support","poster","admin"].includes(area))
-      community.call({action:"support.info"}).then(data=>{if(current)setInfo(data);}).catch(()=>{if(current)setInfo(null);});
+      community.call({action:"support.info",syncOrders:area==="support"||area==="admin"}).then(data=>{if(current)setInfo(data);}).catch(()=>{if(current)setInfo(null);});
     return ()=>{current=false;};
   },[community.call,community.connected,area,today]);
   useEffect(()=>{

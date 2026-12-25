@@ -43,6 +43,10 @@ try {
   await panel.locator(".reader-detail-scroll").first().waitFor();
   assert.ok(await panel.locator(".reader-detail-scroll").first().evaluate(el=>getComputedStyle(el).backgroundImage.includes('data:image/png')&&getComputedStyle(el).getPropertyValue('--term-font').includes('Verdana')));
   await panel.getByRole("button",{name:"求大佬赞助"}).click();
+  const afdian=page.getByRole("link",{name:"去爱发电赞助"});
+  assert.equal(await afdian.getAttribute("href"),"https://ifdian.net/a/ciyaQWQ");
+  assert.equal(await afdian.getAttribute("target"),"_blank");
+  await fits();
   await click("登记赞助 · 查看感谢墙");
   await page.getByText(/登录后可登记/).waitFor();await fits();
   await click("打卡");

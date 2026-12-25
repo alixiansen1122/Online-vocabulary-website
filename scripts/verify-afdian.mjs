@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {normalize,main} from "../cloudbase/afdian/index.js";
+const a={out_trade_no:"202106232138371083454010626",total_amount:"5.09",status:2,product_type:0};
+const item=normalize(a);
+assert.equal(item.cents,509);
+assert.equal(item.paid,"2021-06-23");
+assert.equal(item.suffix,"010626");
+assert.equal(item.ref.length,64);
+for(const patch of [{status:1},{product_type:1},{total_amount:"0.00"}])assert.equal(normalize({...a,...patch}),null);
+assert.throws(()=>normalize({...a,out_trade_no:"bad"}));
+assert.deepEqual(await main({}),{skipped:true});
+console.log("PASS Afdian paid orders, zero-value, invalid fields, trigger");
