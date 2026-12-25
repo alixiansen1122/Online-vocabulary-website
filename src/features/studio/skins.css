@@ -1,43 +1,24 @@
-/* Keep the writing area quiet. Each miniature uses the same surface as the reader. */
 [data-skin="1"] {
   --curve:24px; --face:Georgia,"Songti SC",serif; --lift:-3px;
-  --wash:radial-gradient(ellipse 18% 42% at 94% 6%,#da699b20,transparent),radial-gradient(ellipse 6px 3px at 12px 12px,#cb679518 85%,transparent);
-  --tile:cover,67px 63px;
 }
 [data-skin="2"] {
   --curve:16px; --face:Cambria,Georgia,serif;
-  --wash:radial-gradient(ellipse at 92% 0%,#23dac51c,transparent 54%),repeating-radial-gradient(ellipse at 100% 130%,transparent 0 24px,#72f4df0a 25px 26px,transparent 27px 42px);
 }
 [data-skin="3"] {
   --curve:5px; --face:"Book Antiqua",Palatino,serif;
-  --wash:linear-gradient(110deg,#b5652512,transparent 45%),repeating-linear-gradient(0deg,#995c1510 0 1px,transparent 1px 34px);
 }
 [data-skin="4"] {
   --curve:19px; --face:Georgia,serif; --lift:-3px;
-  --wash:radial-gradient(ellipse at 80% 12%,#9775ff21,transparent 45%),radial-gradient(circle at 10% 40%,#ffe8cb40 1px,transparent 1.4px),radial-gradient(circle at 76% 20%,#c6adff38 1px,transparent 1.6px);
-  --tile:cover,71px 89px,113px 137px;
 }
 [data-skin="5"] {
   --curve:32px; --face:"Trebuchet MS",Arial,sans-serif;
-  --wash:radial-gradient(circle at 100% 0%,#d4ae2626,transparent 52%),radial-gradient(circle,#45652c10 1px,transparent 1.4px);
-  --tile:cover,18px 18px;
 }
 [data-skin="6"] {
   --curve:3px; --face:"Times New Roman",KaiTi,serif;
-  --wash:radial-gradient(ellipse 55% 27% at 100% 100%,#2c56531a,transparent),radial-gradient(ellipse 38% 19% at 67% 101%,#34575014,transparent);
 }
 [data-skin="7"] {
   --curve:10px; --face:Cambria,Georgia,serif;
-  --wash:linear-gradient(120deg,#faa65a10,transparent 60%),repeating-linear-gradient(45deg,#f3c69e08 0 1px,transparent 1px 9px);
 }
-.reader-theme[data-skin] .reader-detail-scroll:not([hidden]),
-.reader-theme[data-skin] .study-studio .studio-hero,
-.study-studio .palette-grid button[data-skin] {
-  background-image:var(--wash);
-  background-size:var(--tile,cover);
-  border-radius:var(--curve);
-}
-.reader-theme[data-skin] .reader-detail-scroll:not([hidden]) {border-radius:0}
 .reader-theme[style*="--personal-image"] .reader-detail-scroll:not([hidden]) {
   background-image:linear-gradient(color-mix(in srgb,var(--reader-bg) var(--veil),transparent),color-mix(in srgb,var(--reader-bg) var(--veil),transparent)),var(--personal-image);
   background-size:cover; background-position:center;
@@ -46,16 +27,74 @@
 .reader-theme[data-skin] :is(.field-heading,.study-studio) button:not(.sponsor-button){
   border-radius:var(--curve);
 }
-.study-studio .palette-grid button[data-skin] b {font-family:var(--face)!important}
-.study-studio .palette-grid button[data-skin]:disabled {opacity:.82}
-@media (prefers-reduced-motion:no-preference) and (hover:hover) {
-  .reader-theme[data-skin] :is(.field-heading,.study-studio) button:enabled {
-    transition:transform .18s ease,box-shadow .18s ease;
-  }
-  .reader-theme[data-skin] :is(.field-heading,.study-studio) button:enabled:hover {
-    transform:translateY(var(--lift,-1px));box-shadow:0 4px 12px color-mix(in srgb,var(--pine) 14%,transparent);
-  }
-}
 .hours-chart{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;align-items:end}
 .hours-chart i{display:block;background:var(--pine);border-radius:4px}
 .hours-chart small{display:block;height:22px;font-size:11px}
+
+/* A single uninterrupted horizon. The illustration takes priority when expanded. */
+.reader-theme[data-skin]:not([style*="--personal-image"]) :is(.reader-detail-header:not(:has(.field-art)),.studio-hero) {
+  position:relative; isolation:isolate;
+  background:none;
+}
+.reader-theme[data-skin]:not([style*="--personal-image"]) :is(.reader-detail-header:not(:has(.field-art)),.studio-hero)::before {
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:linear-gradient(110deg,transparent 36%,#fff5cd1f 50%,transparent 64%) 100% 50% / 300% 100% no-repeat,
+             var(--vista) right center / cover no-repeat;
+  mask-image:linear-gradient(to right,transparent 2%,#0002 37%,#000 79%);
+  border-radius:inherit;
+  animation:var(--vista-animation,none) 12s ease-in-out infinite alternate;
+}
+.reader-theme[data-skin]:not([style*="--personal-image"]) .reader-detail-header:not(:has(.field-art))::before {
+  mask-image:linear-gradient(90deg,transparent,#0001 19%,#000 65%,#000 91%,transparent),linear-gradient(transparent,#000 14%,#000 84%,transparent);
+  mask-composite:intersect;
+  left:20%;right:calc(-.85 * var(--gutter));
+}
+.reader-theme[data-skin] :is(.field-entry,.studio-hero) {
+  text-shadow:0 0 5px var(--reader-bg),0 0 14px var(--reader-bg);
+}
+.reader-theme[data-skin] :is(.field-entry,.studio-hero) button:not(.primary,.field-reveal) {text-shadow:inherit}
+.reader-theme[data-skin] .studio-hero button.primary {text-shadow:none}
+@container (max-width:600px) {
+  .reader-theme[data-skin]:not([style*="--personal-image"]) .reader-detail-header:not(:has(.field-art))::before {
+    inset:0 0 auto; height:clamp(92px,36cqw,158px);
+    mask-image:linear-gradient(transparent,#000 16%,#000 66%,transparent),linear-gradient(90deg,transparent,#000 12%,#000 90%,transparent);
+  }
+  .reader-theme[data-skin]:not([style*="--personal-image"]) .reader-detail-header:not(:has(.field-art)) {
+    padding-top:clamp(82px,32cqw,144px);
+  }
+}
+.vista-heading,.vista-mode {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.vista-heading {justify-content:space-between;margin-bottom:16px}
+.study-studio .vista-heading h2 {margin:0}
+.vista-mode {background:var(--tint);border-radius:24px;padding:3px;gap:0}
+.study-studio .landscapes .vista-mode button {
+  padding:5px 16px;min-height:34px;border-radius:20px;font-size:14px;
+}
+.study-studio .landscapes .vista-mode button:not([aria-pressed=true]) {background:transparent}
+.vista-preview {position:relative;overflow:hidden;border-radius:14px;aspect-ratio:2.75}
+.vista-preview img {display:block;width:100%;height:100%;object-fit:cover;animation:var(--vista-animation,none) 12s ease-in-out infinite alternate}
+.study-studio .landscapes .palette-grid {
+  display:flex;flex-wrap:wrap;gap:5px;margin:14px 0 10px;
+}
+.study-studio .landscapes .palette-grid button {
+  border-radius:22px;min-height:38px;gap:6px;padding:6px 10px;
+  font-size:14px;font-weight:550;color:var(--reader-text);background:transparent;
+}
+.study-studio .landscapes .palette-grid button[aria-pressed=true] {
+  box-shadow:inset 0 0 0 1px var(--pine);background:var(--tint);color:var(--pine);
+}
+.palette-grid i {height:14px;width:14px;border:1px solid;border-radius:50%}
+.motion-note {display:none}
+@keyframes vista-light {
+  0% {background-position:100% center,right center;filter:brightness(.94) saturate(.97)}
+  55% {filter:brightness(1.06) saturate(1.05)}
+  100% {background-position:0% center,right center;filter:brightness(.98) saturate(1.02)}
+}
+@media (prefers-reduced-motion:reduce) {
+  .reader-theme .vista-preview img,.reader-theme[data-skin]:not([style*="--personal-image"]) :is(.reader-detail-header:not(:has(.field-art)),.studio-hero)::before {animation:none}
+  .motion-note {display:block}
+}
+@media (max-width:600px){
+  .vista-preview {aspect-ratio:1.85}
+  .study-studio .landscapes .palette-grid button {padding-inline:7px;font-size:13px}
+}

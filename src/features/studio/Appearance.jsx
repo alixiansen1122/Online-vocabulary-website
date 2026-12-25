@@ -1,8 +1,9 @@
 import {useState} from "react";
-import {fonts,palettes} from "./appearance.js";
+import {fonts,palettes,scenery} from "./appearance.js";
 
 export function Appearance({member,support,display,stored,setStored,resetTemporary}) {
   const {active,ready,update}=display;
+  const current=display.skin ? display.skin-1 : 0;
   const [notice,say]=useState("");
   const [busy,wait]=useState(false);
   async function save(fn){
@@ -26,17 +27,36 @@ export function Appearance({member,support,display,stored,setStored,resetTempora
         const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);
       });
       const img=new Image();img.src=image;await img.decode();
-      return {image};
+      return {image,personal:true};
     });
   }
-  return <><section><h2>阅读主题</h2>
-    {!member&&<><p>永久支持者可使用七套主题、自定义字体和背景图片。基础配色与自定义颜色仍然免费，已保存的文件会保留。</p><button onClick={support}>了解永久支持者</button></>}
-    <div className="palette-grid">{palettes.map(([name,color,ink,accent],i)=>
-      <button disabled={!member} data-skin={i+1} key={name} aria-pressed={member&&stored.backgroundColor===color&&!stored.quickTheme}
-        style={{backgroundColor:color,color:ink,border:"2px solid "+(member&&stored.backgroundColor===color?ink:"transparent")}}
-        onClick={()=>{resetTemporary();setStored(s=>({...s,backgroundColor:color,quickTheme:false}));}}>
-        <b aria-hidden="true" style={{color:accent,fontFamily:"var(--serif)",fontSize:26}}>Aa</b>{name}</button>)}</div>
-    <p>主题颜色跟随账号。原有颜色和自定义色仍可在外观设置中选择。</p>
+  return <><section className="landscapes">
+    <div className="vista-heading">
+      <h2>阅读主题</h2>
+      <div className="vista-mode" role="group" aria-label="壁纸模式">
+        {[["still","静态"],["live","动态"]].map(([id,label])=>
+          <button key={id} disabled={!member||!ready||busy||!display.skin}
+            aria-pressed={!!display.skin&&!display.personal&&display.mode===id}
+            onClick={()=>save(()=>({personal:false,modes:{...active.modes,[current]:id}}))}>{label}</button>)}
+        {active.image&&<button disabled={busy||!ready} aria-pressed={display.personal}
+          onClick={()=>save(()=>({personal:true}))}>自定义</button>}
+      </div>
+    </div>
+    <div className="vista-preview" data-skin={current+1}
+      style={{"--vista-animation":display.mode==="live"&&!display.personal?"vista-light":"none",backgroundColor:palettes[current][1]}}>
+      <img key={current} src={display.personal?active.image:scenery[current]} alt={display.personal?"自定义背景预览":palettes[current][0]+"风景预览"}/>
+    </div>
+    <div className="palette-grid">{palettes.map(([name,color,ink],i)=>
+      <button disabled={!member||busy||!ready} key={name} aria-pressed={display.skin===i+1}
+        onClick={()=>{
+          if(display.personal)save(()=>({personal:false}));
+          resetTemporary();setStored(s=>({...s,backgroundColor:color,quickTheme:false}));
+        }}>
+        <i aria-hidden="true" style={{backgroundColor:color,borderColor:ink}}/>{name}</button>)}</div>
+    {!member?<><p>永久支持者可使用七套风景主题、自定义字体和背景图片。</p><button onClick={support}>了解永久支持者</button></>:
+      <small>{!display.skin?"选择一套主题后可切换壁纸模式。":display.personal?"正在使用自定义背景。选择静态或动态可恢复风景。":"主题随账号同步，动静偏好按主题保存在本机。"}</small>}
+    {display.mode==="live"&&!display.personal&&<small className="motion-note">系统已开启减少动态效果，当前保持静态。</small>}
+    <div role="status" className={notice==="已保存到此浏览器"?"sr-only":""}>{notice}</div>
   </section>
   <section><h2>字体与背景</h2><p>字体与图片仅保存在此设备的当前浏览器，按账号隔离，不上传。单个文件最大 10 MB。</p>
     <fieldset disabled={!member||!ready||busy}>
@@ -50,6 +70,6 @@ export function Appearance({member,support,display,stored,setStored,resetTempora
         <button onClick={()=>save(()=>({image:null}))}>移除背景</button></div>}
       <article className="paper-sample"><b style={{fontFamily:"var(--term-font)",fontSize:"2rem"}}>atmosphere</b><p>n. 大气，气氛</p></article>
       <button onClick={()=>save(()=>({font:"",file:null,image:null,veil:88}))}>恢复默认字体与背景</button>
-    </fieldset><p role="status">{notice}</p>
+    </fieldset>
   </section></>;
 }

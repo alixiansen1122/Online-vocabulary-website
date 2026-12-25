@@ -10,6 +10,8 @@ export const palettes=[
   ["水墨江南","#EDF0EE","#345750","#AD432A"],
   ["咖啡日记","#322725","#F8D6B2","#FFB682"]
 ];
+const landscapes=import.meta.glob("./landscapes/*.webp",{eager:true,import:"default"});
+export const scenery=palettes.map((_,i)=>landscapes["./landscapes/"+(i+1)+".webp"]);
 export const fonts=["Georgia","Arial","Times New Roman","Verdana","Cambria","Consolas","宋体","微软雅黑"];
 let db;
 function assets(){
@@ -59,11 +61,14 @@ export function useAppearance(owner,color,plain,member){
   },[active.file]);
   const index=member?palettes.findIndex(p=>p[1]===color):-1;
   const palette=palettes[index];
+  const mode=active.modes?.[index] === "live" ? "live" : "still";
+  const personal=!!active.image && (!palette || active.personal!==false);
   const font=customFont&&active.file?"ReaderPersonal":fonts.includes(active.font)?active.font:"";
   const style={
     ...(palette?{"--pine":palette[2],"--active":palette[2],"--amber":palette[3],"--sun":palette[3]}:{}),
     ...(font?{"--serif":'"'+font+'", Georgia, serif',"--term-font":'"'+font+'", Georgia, serif'}:{"--term-font":plain?"Arial, sans-serif":"var(--face,var(--serif))"}),
-    ...(active.image?{"--personal-image":'url("'+active.image+'")',"--veil":(active.veil??88)+"%"}:{})
+    ...(palette&&!personal?{"--vista":'url("'+scenery[index]+'")',"--vista-animation":mode==="live"?"vista-light":"none"}:{}),
+    ...(personal?{"--personal-image":'url("'+active.image+'")',"--veil":(active.veil??88)+"%"}:{})
   };
   async function update(values){
     if(!member||!ready)throw Error("Unavailable");
@@ -71,5 +76,5 @@ export function useAppearance(owner,color,plain,member){
     await assets().put(next);
     set(next);
   }
-  return {active,ready,update,style,skin:palette?index+1:undefined};
+  return {active,ready,update,style,mode,personal,skin:palette?index+1:undefined};
 }
