@@ -2,7 +2,7 @@ import { PronunciationSettings } from "./PronunciationSettings.jsx";
 import { NotebookSettings } from "./NotebookSettings.jsx";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, BookOpen, CalendarDays, HardDrive, Cloud, CloudOff, FileUp, Image as ImageIcon, Keyboard, LoaderCircle, LogOut, RefreshCw, RotateCcw, Star, Volume2 } from "lucide-react";
+import { ArrowLeft, BookOpen, CalendarDays, HardDrive, Cloud, CloudOff, FileUp, Image as ImageIcon, Keyboard, LoaderCircle, LogOut, RefreshCw, RotateCcw, Volume2 } from "lucide-react";
 import { ReadingOptions, ReadingSwitch } from "./ReadingOptions.jsx";
 import BackupCard from "./BackupCard.jsx";
 import AppInstallCard from "../../AppInstallCard.jsx";
@@ -10,7 +10,7 @@ import { hasScheduledSpellingReview, needsSpellingReview } from "../../spellingR
 import { queue as reviewQueue } from "../studio/schedule.js";
 import { MIN_SENTENCE_RATE, MAX_SENTENCE_RATE, SHORTCUT_ACTIONS, BLOCKED_SHORTCUT_KEYS, canonicalShortcutKey, shortcutKeyLabel } from "../../core/readerSettings.js";
 import { IconButton } from "../../shared/IconButton.jsx";
-import { MAIN_BOOK_ID, FAVORITES_BOOK_ID, chapterLabel } from "../../core/vocabulary.js";
+import { chapterLabel } from "../../core/vocabulary.js";
 
 const CoachCard = lazy(() => import("../agent/CoachCard.jsx"));
 
@@ -53,14 +53,12 @@ export function DashboardPage({
   const [importMessage, setImportMessage] = useState("");
   const [recordingShortcut, setRecordingShortcut] = useState(null);
   const [shortcutMessage, setShortcutMessage] = useState("");
-  const favoriteSet = useMemo(() => new Set(favorites), [favorites]);
   const ebbinghausDueCount = useMemo(() => reviewQueue(activeBook.words, { viewed, cards: preferences.cards || {}, ebbinghausSince: preferences.ebbinghausSince || 0 }).due.length, [activeBook.words, preferences.cards, preferences.ebbinghausSince, viewed]);
   const reviewCount = activeBook.words.filter((word) => needsSpellingReview(spellingRecords[word.id])).length;
   const scheduledReviewCount = activeBook.words.filter((word) => hasScheduledSpellingReview(spellingRecords[word.id]) && !needsSpellingReview(spellingRecords[word.id])).length;
   const mistakeCount = activeBook.words.filter((word) => spellingRecords[word.id]?.errors > 0).length;
   const activeViewedCount = activeBook.words.filter((word) => viewed[word.id]).length;
   const progress = activeBook.total > 0 ? Math.round((activeViewedCount / activeBook.total) * 100) : 0;
-  const listWords = activeBook.id === FAVORITES_BOOK_ID ? activeBook.words : activeBook.words.slice(0, 30);
 
   const handleShortcutKeyDown = (actionId, event) => {
     if (recordingShortcut !== actionId) return;
@@ -499,37 +497,6 @@ export function DashboardPage({
           <p className="mt-3 min-h-5 text-xs font-semibold text-slate-500" aria-live="polite">{shortcutMessage}</p>
         </div>
         </details>
-        </div>
-        <div data-settings="词书管理 预览">
-        <div className="mt-3 rounded-lg bg-white p-4 shadow-sm sm:mt-4 sm:p-5">
-          <h2 className="text-lg font-bold">{activeBook.id === FAVORITES_BOOK_ID ? "生词本" : "词条预览"}</h2>
-          <div className="mt-3 divide-y divide-slate-100">
-            {listWords.length === 0 && <div className="py-8 text-center text-slate-400">{activeBook.emptyText}</div>}
-            {listWords.map((word) => (
-              <button
-                key={word.id}
-                type="button"
-                onClick={() => onOpenWord(word.id)}
-                className="flex w-full items-center justify-between gap-3 py-3 text-left sm:gap-4 sm:py-4"
-              >
-                <div>
-                  <div className="text-base font-bold sm:text-lg">{word.term}</div>
-                  <div className="mt-1 text-sm text-slate-500">{word.meaning}</div>
-                </div>
-                {favoriteSet.has(word.id) ? (
-                  <Star className="h-6 w-6 fill-orange-400 text-orange-500" />
-                ) : (
-                  <BookOpen className="h-6 w-6 text-slate-300" />
-                )}
-              </button>
-            ))}
-          </div>
-          {activeBook.id === MAIN_BOOK_ID && activeBook.words.length > listWords.length && (
-            <div className="pt-4 text-center text-sm font-semibold text-slate-400">
-              已显示前 {listWords.length} 个词条
-            </div>
-          )}
-        </div>
         </div>
       </section>
     </main>
