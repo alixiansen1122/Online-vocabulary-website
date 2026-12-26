@@ -164,7 +164,7 @@ try {
     await click(p,"返回选题");
     await click(p,"阅读与答题");
     await coach.locator(".coach-text").waitFor();
-    assert.deepEqual(agentCalls,["plan","plan","plan","dialogue","reading"]);
+    assert.deepEqual(agentCalls,["plan","plan","dialogue","reading"]);
     await coach.getByText(/学习偏好 ·/).click();
     await coach.getByLabel("每日分钟").fill("18");
     await click(p,"上传并覆盖云端偏好");

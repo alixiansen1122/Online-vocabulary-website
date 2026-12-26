@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { after } from "node:test";
+import { argv, env } from "node:process";
 import { run, localSteps } from "./agent/run.ts";
 import { readIntent } from "./agent/intent.ts";
 import { createService } from "../cloudfunctions/reader-agent/service.js";
@@ -19,7 +20,30 @@ function mockAnswer(call) {
     name:call.tool,arguments:JSON.stringify(call.args)
   }}]}}],usage:{total_tokens:42}});
 }
+// Network access is opt-in. Keep fault injection, access controls and local rejection deterministic.
+const live = argv.includes("--live-zhipu");
+if (live && !env.ZHIPU_API_KEY?.trim()) throw Error("缺少服务端密钥");
+const metrics = {plans:0,requests:0,models:{},tokens:0,missingUsage:0,elapsedMs:0};
+const online = live && createService({config:{key:env.ZHIPU_API_KEY.trim(),allowed:["test"]},
+  request:async(url,init)=>{
+    metrics.requests++;
+    return fetch(url,init);
+  }});
+if (live) after(()=>console.log(JSON.stringify(metrics)));
 function adapter(custom) {
+  if (live && !custom) return async input=>{
+    if (!input.results.length) metrics.plans++;
+    const start=Date.now();
+    try {
+      const answer=await online(input,identity);
+      metrics.models[answer.model]=(metrics.models[answer.model] || 0)+1;
+      if (answer.tokens==null) metrics.missingUsage++;
+      else metrics.tokens+=answer.tokens;
+      return answer;
+    } finally {
+      metrics.elapsedMs+=Date.now()-start;
+    }
+  };
   const service = createService({config,request:async(_,init)=>{
     assert.doesNotMatch(init.body,/private-owner|private-term|secret-book|occurredAt/);
     const input = JSON.parse(JSON.parse(init.body).messages[1].content);
@@ -41,7 +65,10 @@ for (const [text,scope,count] of [
   assert.equal(plan.filters.scope,scope);
   assert.equal(plan.items.length,count);
   if (count) assert.equal(plan.items[0].id,"04");
-  assert.equal(steps.at(-1).tokens,42);
+  if (live) assert.ok(steps[0].model);
+  else assert.equal(steps[0].tokens,42);
+  assert.equal(steps.at(-1).tool,"buildPlan");
+  assert.equal(steps.at(-1).tokens,undefined);
 });
 test("边界 0 分钟",()=>assert.rejects(execute("0 分钟")));
 test("边界 61 分钟",()=>assert.rejects(execute("61 分钟")));

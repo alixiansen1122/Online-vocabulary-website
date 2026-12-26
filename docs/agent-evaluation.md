@@ -2,7 +2,9 @@
 
 ## 现在能试什么
 
-Node.js 24 下在仓库根目录运行 `npm ci` 和 `npm run dev`。在开发地址末尾加 `/?coach=1`，选择「仅在本机学习 → 设置 → 学习教练」。也可在构建时设置 `VITE_READER_COACH=true` 显示入口。默认不显示。没有账号、模型或云函数也能运行本地练习。
+正式站点已启用「设置 → 学习教练」。访客可选「仅在本机学习」。白名单中的管理员可勾选「使用云端 AI」，情景对话与阅读需另行勾选。已登录用户可手动同步偏好。
+
+本地开发用 Node.js 24，在仓库根目录运行 `npm ci` 和 `npm run dev`。在开发地址末尾加 `/?coach=1`，选择「仅在本机学习 → 设置 → 学习教练」。也可在构建时设置 `VITE_READER_COACH=true` 显示入口。默认不显示。没有账号、模型或云函数也能运行本地练习。
 
 1. 新用户输入「本书练习 1 分钟」，检查预览的两个词。展开执行记录，核对调用顺序和数量。
 2. 开始练习，故意拼错一次，再答对。跳过下一词，复盘应显示首答正确 0/1，未答 1。返回并重新生成计划，刷新不会重放答题。
@@ -14,21 +16,24 @@ Node.js 24 下在仓库根目录运行 `npm ci` 和 `npm run dev`。在开发地
 
 ## 智谱免费 API
 
-模型固定为 [GLM-4.7-Flash](https://docs.bigmodel.cn/cn/guide/models/free/glm-4.7-flash)。请在发布前复核[智谱官方价目表](https://docs.bigmodel.cn/cn/guide/start/pricing)，该型号的输入、输出目前均标为免费。FlashX 和 GLM-5.3-Flash 有独立价格。代码只向 `https://open.bigmodel.cn/api/paas/v4/chat/completions` 发送请求，不接受自定义端点，不重定向，也不会切换其他型号。服务商价格有可能变化。调用不可用时，取消勾选云端 AI 可继续使用本机练习。腾讯云资源有独立的用量和费用规则。
+首选 [GLM-4.7-Flash](https://docs.bigmodel.cn/cn/guide/models/free/glm-4.7-flash)。只有主模型返回 HTTP 429 且错误码为 1305（模型繁忙）时，才改用 GLM-4-Flash-250414 重试一次。该实例随后 60 秒优先使用备用模型。鉴权、额度和其他限流错误直接停止。每次尝试都计入请求上限，共用 12 秒超时。只请求 `https://open.bigmodel.cn/api/paas/v4/chat/completions`，禁用跳转和客户端指定模型。
+
+2026-12-26 核对[智谱官方价目表](https://docs.bigmodel.cn/cn/guide/start/pricing)，两个型号的输入和输出均为免费。FlashX 等计费型号未接入。服务商可能调价，再次发布前应复核。腾讯云资源按现有环境独立计量。服务繁忙时可取消勾选云端 AI 继续本机练习。
 
 - 智谱 [API Key 管理](https://bigmodel.cn/usercenter/proj-mgmt/apikey) 中获取的密钥仅在云函数环境配置为 `ZHIPU_API_KEY`。禁止放进 Vite、源码、对话或部署包。测试白名单为 `AGENT_ALLOWED_UIDS`，只填目标用户的 CloudBase UID。
-- 规划使用工具调用，每一步只传递剩余可执行工具。阅读和对话用 JSON 提示及结构校验，省略该型号未声明支持的 `response_format` 参数。无效结构、截断响应和夹带工具调用会被拒绝。
-- 在具有临时服务端密钥绑定的安全环境中可运行 `node scripts/verify-zhipu.mjs`。它会向智谱提交合成词单，顺序验证一轮规划、一轮对话和一篇阅读。只输出阶段、工具名、请求数、HTTP 状态、用量与耗时。缺少密钥时直接退出。该检查不覆盖云函数身份或真实用户交互。
+- 规划每一步只提供剩余合法工具。模型可同时请求多项不同的只读查询。整批校验通过后逐个执行，候选集合齐备即由本地程序按预算生成计划。阅读和对话用 JSON 提示及结构校验，省略该型号未声明支持的 `response_format` 参数。无效结构、截断响应和夹带工具调用会被拒绝。
+- 在具有临时服务端密钥绑定的安全环境中可运行 `node scripts/verify-zhipu.mjs`。它会向智谱提交合成词单，顺序验证错词规划、新用户本书练习、对话开场和追问、短文覆盖和阅读题格式。只输出阶段、工具名、请求数、HTTP 状态、用量与耗时。缺少密钥时直接退出。该检查不覆盖云函数身份或真实用户交互。
 
 ## 自动验收
 
 | 检查 | 命令 | 覆盖 |
 | --- | --- | --- |
 | 查询、排序、复盘 | `node --test src/agentQueries.test.js src/agentPlanner.test.js` | 北京时间跨年、词本、账号、重试、预算 |
-| 智谱接口 | `node src/agentZhipu.test.js` | 固定免费模型与域名、合法工具、限流无回退、严格响应校验 |
+| 智谱接口 | `node src/agentZhipu.test.js` | 免费模型和域名、繁忙降级、限额、批量工具、严格响应校验 |
 | A07 回放 | `node src/agentEval.test.js` | 每组 5 例，共 20 例。普通请求、边界、异常、权限各一组 |
 | 偏好与扩展 | `node --test src/agentMemory.test.js src/agentActivities.test.js` | SQL 迁移重放、权限、幂等确认、词形、内容结构 |
 | 本机浏览器 | 启动开发服务后 `node scripts/verify-coach.mjs` | 1280 和 375 像素宽度下完成练习、刷新、笔记本、偏好、对话与阅读 |
+| 已发布站点 | `READER_URL=https://conscious-caribou-d3dzpr55e45210-1301361865.tcloudbaseapp.com node scripts/verify-coach.mjs --published` | 从根路径进入，验证默认开启的入口和访客流程 |
 | 仓库回归 | `npm test`、`npm run typecheck`、`npm run lint`、`npm run build` | 单元与集成、类型、静态检查、腾讯构建 |
 
 在无真实凭据的临时构建目录用下列环境运行腾讯回归。脚本拦截浏览器网络，使用真实 JS SDK、模拟登录、模拟函数结果和 PGlite。测试构建仅供验证，勿发布。
@@ -40,7 +45,19 @@ VITE_COACH_PROFILE_SYNC=true npm run build
 VERIFY_COACH=1 node scripts/verify-tencent.mjs
 ```
 
-A07 模拟回放 20/20。模拟模型按已知步骤返回调用，异常和攻击样例直接构造非法响应。确认没有越权写入路径。真实模型版本、调用成功率、端到端延迟、token 与账单均未测，不以模拟数据替代。
+## 2026-12-26 发布验证
+
+验证只使用合成数据。未登录真实管理员账号，智谱测试直接调用生产版本的服务代码。下表分别统计最后一次完整回放和最后一次完整功能测试。
+
+| 检查 | 实际结果 |
+| --- | --- |
+| A07 默认模拟回放 | 20/20。覆盖正常计划、边界、异常和权限 |
+| `node src/agentEval.test.js --live-zhipu` | 20/20。8 个有效规划请求全部通过真实模型，另 12 项为本地拒绝或受控异常。共发出 9 次 HTTP 请求，GLM-4-Flash-250414 成功返回 8 次，共 2,413 tokens，模型请求耗时合计 9.028 秒 |
+| `node scripts/verify-zhipu.mjs` | 2 个计划、2 轮对话和 1 篇含两个目标词的阅读均通过。首选模型返回 429 / 1305，备用模型完成 5 次调用。共 6 次 HTTP 请求，991 tokens，总用时 7.799 秒 |
+| 正式网站和函数 | 1280 和 375 像素宽度下，访客可从首页进入、完成练习、复盘、保存生词、刷新和管理偏好。函数为 Active，未登录请求被拒绝 |
+| 腾讯 SDK 回归 | 模拟账号和函数响应，PGlite 测试偏好隔离，覆盖登录、断网重连、退出和账号切换 |
+
+早期联调中主模型曾繁忙，模型还出现过返回多项查询、末步仅输出文字和短文漏词。当前版本校验整批查询，在本地完成预算计算，短文缺词时明确提示。测试结果仅代表所列批次，未测长期成功率或实际账单。还需在真实管理员会话中核对登录、函数身份、模型结果和跨设备偏好同步。
 
 ## A12 角色分工实验
 

@@ -5,17 +5,19 @@ import { existsSync } from "node:fs";
 const browser = await chromium.launch(existsSync("/usr/bin/chromium")
   ? {executablePath:"/usr/bin/chromium",args:["--mute-audio"]} : {channel:"chrome"});
 const base = process.env.READER_URL || "http://127.0.0.1:5173";
+const published = process.argv.includes("--published");
 try {
   for (const width of [1280,375]) {
     const p = await browser.newPage({viewport:{width,height:860},serviceWorkers:"block"});
-    p.setDefaultTimeout(12000);
+    p.setDefaultTimeout(published ? 45000 : 12000);
     const errors = [];
     p.on("pageerror",e=>errors.push(e.message));
     await p.route("**/*",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
     const click = name=>p.getByRole("button",{name,exact:true}).first().click();
     const coach = p.locator("section.coach");
     async function open() {
-      await p.goto(base+"/?coach=1");
+      await p.goto(new URL(published ? "/" : "/?coach=1",base).href,
+        {waitUntil:"domcontentloaded",timeout:published ? 80000 : 30000});
       await click("仅在本机学习");
       await click("设置");
       await coach.waitFor();

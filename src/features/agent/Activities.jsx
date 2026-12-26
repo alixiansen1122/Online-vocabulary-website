@@ -74,7 +74,7 @@ export default function Activities({planWords,profile,invoke,open,start}) {
       <p>目标词 · {words.map(w=>w.term).join(" · ")}</p>
       {!mode && <>
         <input maxLength={60} aria-label="练习主题" value={topic} disabled={busy} onChange={e=>change(e.target.value)}/>
-        {invoke && <label><input type="checkbox" checked={cloud} disabled={busy} onChange={e=>allow(e.target.checked)}/> 同意发送以上目标词、主题及本轮对话给智谱 GLM-4.7-Flash</label>}
+        {invoke && <label><input type="checkbox" checked={cloud} disabled={busy} onChange={e=>allow(e.target.checked)}/> 同意发送以上目标词、主题及本轮对话给智谱免费模型（GLM-4.7-Flash 或 GLM-4-Flash-250414），限管理员试用</label>}
         <small>{cloud ? "云端生成内容仅供练习，请核对释义和答案。" : "本地模板练习 · 不联网，不计入拼写成绩。"}</small>
         <div className="coach-row">
           <button disabled={busy || !topic.trim()} onClick={()=>ask("dialogue")}>开始情景对话</button>

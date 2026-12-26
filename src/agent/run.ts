@@ -5,11 +5,12 @@ import { validateCall, validatePlan } from "../../cloudfunctions/reader-agent/pr
 
 type Tool = "getLearningStats" | "getWrongWords" | "getDueReviews" | "buildPlan";
 type Call = {callId: string; tool: Tool; args: Record<string, unknown>};
-type Step = { tool: Tool; count: number; ms: number; modelMs: number; tokens?: number };
+type Answer = {call: Call; additional?: Call[]; model?: string; tokens?: number};
+type Step = { model?: string; tool: Tool; count: number; ms: number; modelMs: number; tokens?: number };
 type Options = {
   request: string; filters: Filters; signal: AbortSignal;
   profile?: {goal: string; interest: string} | null;
-  invoke?: (payload: unknown) => Promise<{call: Call; tokens?: number}>;
+  invoke?: (payload: unknown) => Promise<Answer>;
   onStep?: (step: Step) => void;
 };
 
@@ -32,6 +33,7 @@ export async function run(context: Context, options: Options) {
   const data = queryHistory(context,filters.days);
   const local = localSteps(filters);
   const results: {tool:Tool; count:number}[] = [];
+  const pending: Call[] = [];
   let wrong: ReturnType<typeof getWrongWords> | undefined;
   let due: string[] | undefined;
   for (let i=0; i<6; i++) {
@@ -39,7 +41,16 @@ export async function run(context: Context, options: Options) {
     const payload = {mode:"plan",request,filters,results:[...results],profile};
     const start = performance.now();
     if (invoke) validatePlan(payload);
-    const answer = invoke ? await bounded(invoke(payload),signal) : {call:local[i]};
+    // Once the candidate sets exist, budgeting is deterministic. No extra inference is needed.
+    const ready = due && (filters.scope !== "wrong" || wrong);
+    const queued = pending.shift();
+    const answer: Answer = queued ? {call:queued}
+      : !invoke ? {call:local[i]} : ready ? {call:local.at(-1)!}
+      : await bounded(invoke(payload),signal);
+    if (answer.additional?.length) {
+      if (answer.additional.length>2) throw Error("本轮工具请求过多");
+      for(const call of answer.additional) pending.push(validateCall(call,filters) as Call);
+    }
     signal.throwIfAborted();
     const {callId,tool} = validateCall(answer.call,filters) as Call;
     const begin = performance.now();
@@ -61,7 +72,7 @@ export async function run(context: Context, options: Options) {
       plan = buildPlan({...data,rows},filters);
       count = plan.items.length;
     }
-    const step = {tool, count, ms:performance.now()-begin, modelMs:begin-start, tokens:answer.tokens};
+    const step = {tool, count, ms:performance.now()-begin, modelMs:begin-start, model:answer.model, tokens:answer.tokens};
     steps.push(step);
     onStep?.(step);
     if (plan) return {plan, steps, stats:getLearningStats(data), from:data.from, to:data.to,
