@@ -3,6 +3,7 @@ import { Volume2 } from "lucide-react";
 import SpellingPractice from "../../SpellingPractice.jsx";
 import { speakWord } from "../../offlineTts.js";
 import { spellingPattern } from "../../core/terms.js";
+import { diagnose } from "../../agent/study.js";
 import { evaluate, rememberFirst } from "../../agent/evaluate.ts";
 
 export default function CoachPractice({ words, preferences, onAttempt, close }) {
@@ -46,6 +47,7 @@ export default function CoachPractice({ words, preferences, onAttempt, close }) 
         onAttempt(id,result,true);
       }}/>
     <div className="coach-row">
+      {feedback?.complete&&!feedback.correct&&<span>{diagnose(word.term,feedback.input)} · </span>}
       {feedback?.complete && <span>正确拼写 · <b>{word.term}</b></span>}
       <button className="coach-primary" onClick={()=>next(index+1)}>
         {!feedback?.complete ? "跳过" : index === round.length-1 ? "查看复盘" : "下一词"}

@@ -1,7 +1,7 @@
 import { containsTerm } from "../examples.js";
 
 export function coachMessage(error){
-  const messages={NO_SESSION:"云函数没有收到登录身份，请重新登录后重试",DENIED:"此账号暂未开通云端教练权限",CONFIG:"模型授权配置异常，请联系管理员",BUSY:"免费模型繁忙或请求过多，请稍后再试",NETWORK:"暂时连不上教练服务，请检查网络",TIMEOUT:"模型响应超时",FORMAT:"模型返回的格式不符合要求"};
+  const messages={QUOTA:'今天这类练习的额度已用完，明天再试或先使用本地练习',NO_SESSION:"云函数没有收到登录身份，请重新登录后重试",DENIED:"此账号暂未开通云端教练权限",CONFIG:"模型授权配置异常，请联系管理员",BUSY:"免费模型繁忙或请求过多，请稍后再试",NETWORK:"暂时连不上教练服务，请检查网络",TIMEOUT:"模型响应超时",FORMAT:"模型返回的格式不符合要求"};
   return Object.hasOwn(messages,error?.coachCode)?messages[error.coachCode]:"云端生成未完成，请稍后重试";
 }
 

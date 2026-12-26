@@ -1,5 +1,7 @@
 import { useEffect, useState, useMemo } from "react";
-import { Camera, ChartColumn, Headphones, Heart, Palette, ArrowLeft, Settings, Sprout, CalendarDays, Layers, ListChecks, BookOpen, SpellCheck, Library, MessageCircle, HardDrive, SlidersHorizontal } from "lucide-react";
+import CoachHub from "../agent/CoachHub.jsx";
+import Usage from "../agent/Usage.jsx";
+import { Compass, Camera, ChartColumn, Headphones, Heart, Palette, ArrowLeft, Settings, Sprout, CalendarDays, Layers, ListChecks, BookOpen, SpellCheck, Library, MessageCircle, HardDrive, SlidersHorizontal } from "lucide-react";
 import { hours,duration } from "./studyTime.js";
 import { chinaDateKey } from "../../studyStats.js";
 import { analyzeErrors, comparison, levelOf, levels, shuffle } from "./learning.js";
@@ -15,9 +17,10 @@ import { Walkman } from "./Walkman.jsx";
 import { SynonymQuiz } from "./SynonymQuiz.jsx";
 import { ReadingLab } from "./ReadingLab.jsx";
 
-const primaryPages={home:"今日",review:"记忆卡",walkman:"随身听",quiz:"测验",reading:"阅读",report:"报告",appearance:"主题",support:"赞助"};
+const coachEnabled=import.meta.env.VITE_READER_COACH==="true";
+const primaryPages={home:"今日",...(coachEnabled?{coach:"AI 教练"}:{}),review:"记忆卡",walkman:"随身听",quiz:"测验",reading:"阅读",report:"报告",appearance:"主题",support:"赞助"};
 const secondaryPages={poster:"打卡",errors:"易错词",community:"公告与词书",feedback:"反馈",backup:"备份"};
-const icons={home:CalendarDays,walkman:Headphones,poster:Camera,report:ChartColumn,appearance:Palette,support:Heart,review:Layers,quiz:ListChecks,reading:BookOpen,errors:SpellCheck,community:Library,feedback:MessageCircle,backup:HardDrive,admin:SlidersHorizontal};
+const icons={coach:Compass,home:CalendarDays,walkman:Headphones,poster:Camera,report:ChartColumn,appearance:Palette,support:Heart,review:Layers,quiz:ListChecks,reading:BookOpen,errors:SpellCheck,community:Library,feedback:MessageCircle,backup:HardDrive,admin:SlidersHorizontal};
 const ratings=["忘记","模糊","记得","已掌握"];
 
 export default function Studio(props) {
@@ -70,6 +73,9 @@ export default function Studio(props) {
       <h1><Sprout size={21}/> 学习中心{member && <small>♡ 永久支持者</small>}</h1><button onClick={settings}><Settings size={17}/> 设置</button></header>
     <nav className="studio-row" aria-label="主要功能">{Object.entries(mainTabs).map(([k,v])=>{const Icon=icons[k];return <button key={k} aria-pressed={area===k} onClick={()=>go(k)}><Icon size={16}/>{v}</button>;})}</nav>
     <nav className="studio-row studio-subnav" aria-label="更多工具">{Object.entries(secondaryPages).map(([k,v])=>{const Icon=icons[k];return <button key={k} aria-pressed={area===k} onClick={()=>go(k)}><Icon size={14}/>{v}</button>;})}</nav>
+    {coachEnabled&&area==="admin"&&community.index?.admin&&<Usage admin invoke={user?.agent}/>}
+    {coachEnabled&&area==="coach"&&<CoachHub key={JSON.stringify([owner,book.id])} learning={props} due={due} seen={seen} fresh={fresh}
+      today={today} views={stats?day?.wordViews||0:null} mistakes={errors.mistakes} begin={begin}/>}
     {area==="home" && <>
       {notice && <button className="bulletin" onClick={()=>go("community")}>{notice.title} · ›</button>}
       <section className="studio-hero studio-resume">
@@ -81,6 +87,7 @@ export default function Studio(props) {
           <button disabled={!reviews.length} onClick={()=>begin(reviews)}>复习 {reviews.length} 词</button>
           <button disabled={!newBatch.length} onClick={()=>begin(newBatch)}>新学 {newBatch.length} 词</button></div>
       </section>
+      {coachEnabled&&<button className="bulletin" onClick={()=>go("coach")}>今日简报 · 到期 {due.length} 词 · 查看个性化复习和读写练习 ›</button>}
       <div className="studio-grid">
         <section><h3>今日计划</h3>
           {[[learned,"dailyNew","新学"],[done,"dailyReview","评卡"]].map(([n,key,label])=><div key={key}>

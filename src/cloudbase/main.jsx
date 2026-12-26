@@ -18,10 +18,11 @@ async function initialize() {
   const agent = import.meta.env.VITE_READER_AGENT === "true" ? async data => {
     let result;
     try{
-      ({result}=await app.callFunction({name:"reader-agent",data}));
+      ({result}=await app.callFunction({name:"reader-agent",data},{timeout:60000}));
       if(typeof result==="string")result=JSON.parse(result);
     }catch{throw Object.assign(Error("无法连接教练"),{coachCode:"NETWORK"});}
     if (!result || result.error) throw Object.assign(Error("教练服务暂时不可用"),{coachCode:result?.error||"UPSTREAM"});
+    if(!["status","metrics"].includes(data.mode))window.dispatchEvent(new Event("coach-usage"));
     return result;
   } : undefined;
   return { storage, agent, auth: app.auth(), db: app.rdb(), syncOrders: () => app.callFunction({name:'reader-afdian',data:{action:'sync'}}) };

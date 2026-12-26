@@ -43,7 +43,7 @@ export default function Activities({sentences,planWords,profile,invoke,open,star
     if (active.current) return;
     const controller=new AbortController();
     active.current=controller;
-    const timer=setTimeout(()=>controller.abort("timeout"),20000);
+    const timer=setTimeout(()=>controller.abort("timeout"),52000);
     const input={mode:kind,terms:words.map(w=>w.term.trim()),topic:topic.trim(),turns:history};
     wait(true); say("");
     try {
@@ -78,8 +78,8 @@ export default function Activities({sentences,planWords,profile,invoke,open,star
       {sentences&&!mode&&<small>已在本机筛选，最多 5 词。{invoke?"请确认下方授权，再点击「生成双语例句」。":"请登录已开通云端教练的账号生成例句。"}</small>}
       {!mode && <>
         <input maxLength={60} aria-label="练习主题" value={topic} disabled={busy} onChange={e=>change(e.target.value)}/>
-        {invoke && <label><input type="checkbox" checked={cloud} disabled={busy} onChange={e=>allow(e.target.checked)}/> 同意发送以上目标词、主题及本轮对话给智谱免费模型（GLM-4.7-Flash 或 GLM-4-Flash-250414），限管理员试用</label>}
-        <small>{cloud ? "云端生成内容仅供练习，请核对释义和答案。" : "本地模板练习 · 不联网，不计入拼写成绩。"}</small>
+        {invoke && <label><input type="checkbox" checked={cloud} disabled={busy} onChange={e=>allow(e.target.checked)}/> 同意发送以上目标词、主题及本轮对话给智谱免费模型（GLM-4.7-Flash 或 GLM-4-Flash-250414）</label>}
+        <small>{cloud ? "例句和对话使用通用额度，阅读使用阅读额度。请核对释义和答案。" : "本地模板练习 · 不联网，不计入拼写成绩。"}</small>
         <div className="coach-row">
           {invoke&&<button className="coach-primary" disabled={!cloud||busy||!topic.trim()} onClick={()=>ask("sentences")}>生成双语例句</button>}
           <button disabled={busy || !topic.trim()} onClick={()=>ask("dialogue")}>开始情景对话</button>

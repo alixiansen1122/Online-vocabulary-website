@@ -23,7 +23,7 @@ export function HighlightedTerm({ text, term }) {
   );
 }
 
-export function ExampleContent({ learning, word, onPlayExample }) {
+export function ExampleContent({ onExplain, learning, word, onPlayExample }) {
   const [activeSentence, setActiveSentence] = useState(null);
   const [masked, setMasked] = useState(false);
   const [shown, setShown] = useState(new Set());
@@ -101,7 +101,9 @@ export function ExampleContent({ learning, word, onPlayExample }) {
           >
             <Volume2 size={17} />
           </button>
-          <p>{masked && !shown.has(example.en) ? <button className="show-translation" type="button" onClick={() => setShown(current => new Set(current).add(example.en))}>查看译文</button> : example.zh}</p>
+          <p>{masked && !shown.has(example.en) ? <button className="show-translation" type="button" onClick={() => setShown(current => new Set(current).add(example.en))}>查看译文</button> : example.zh}
+            {onExplain&&example.en.length<=500&&<button type="button" className="tutor-explain" data-reader-action="explain"
+              aria-label={"AI 解析例句 "+(index+1)} onClick={()=>onExplain(example.en)}>AI 解析</button>}</p>
           {example.sourceUrl && (
             <a
               href={example.sourceUrl}

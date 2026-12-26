@@ -26,7 +26,7 @@ const ready = page => page.getByText("所有学习数据已保存到云端").wai
 async function device(width, storageState, restoredEmail) {
   const p = await browser.newPage({ storageState, viewport: { width, height: 890 }, serviceWorkers: "block" });
   p.setDefaultTimeout(8500);
-  await p.addLocatorHandler(button(p,"关闭详情面板"),el=>el.dispatchEvent("click"));
+  if(!verifyCoach || width!==1365)await p.addLocatorHandler(button(p,"关闭详情面板"),el=>el.dispatchEvent("click"));
   p.on("pageerror", error => errors.push(error.message));
   let email = restoredEmail, uid = email?.split('@')[0];
   await p.route("**/*", async route => {
@@ -52,7 +52,15 @@ async function device(width, storageState, restoredEmail) {
     if (verifyCoach && (JSON.stringify(input).includes("reader-agent") || url.pathname.includes("reader-agent"))) {
       const payload = typeof input.request_data==="string" ? JSON.parse(input.request_data) : input.request_data ?? input;
       if (!payload) { errors.push("Unexpected invocation fields "+Object.keys(input).join(",")); return route.abort(); }
+      const reply=result=>respond(input.mode?result:{data:{response_data:JSON.stringify(result)}});
+      if(payload.mode==="status")return reply({allowed:true,caps:[5,1,1],used:[0,0,0]});
+      if(payload.mode==="metrics")return reply({day:"2026-01-01",calls:1,users:1,ok:1,failed:0,cached:0,tokens:10,ms:1000});
       agentCalls.push(payload.mode);
+      if(payload.mode==="tutor")return reply({content:{title:"测试搭配",body:"学习要点",example:"I read.",translation:"我读书。"}});
+      if(payload.mode==="brief")return reply({content:{advice:"先复习五张卡"}});
+      if(payload.mode==="article")return reply({content:{passage:payload.terms.join(" and ")+".",translation:"阅读译文",
+        questions:[{question:"Which?",choices:["One","Two","Three"],answer:0,explanation:"阅读解析"}]}});
+      if(payload.mode==="essay")return reply({content:{feedback:"练习反馈",revision:"She learns.",corrections:[]}});
       const response = payload.mode==="sentences" ? {content:{examples:payload.terms.map(term=>({en:"I learned about "+term+".",zh:"我学了这个词。"}))}}
         : payload.request==="本书练习2分钟" ? {error:"BUSY"} : payload.mode==="plan" ? {call:localSteps(payload.filters)[payload.results.length]}
         : {content:localActivity(payload)};
@@ -198,6 +206,64 @@ try {
   const voice=(await snapshot(p)).data;
   assert.deepEqual([voice.usWordVoice,voice.ukWordVoice,voice.ledaNotice],["leda","leda",2]);
   await click(p, "学习中心");
+  if(verifyCoach){
+    await click(p,"AI 教练");
+    await p.getByText(/通用 5/).first().waitFor();
+    await click(p,"生成今日建议");
+    await p.getByText("先复习五张卡").waitFor();
+    const desktop=p.viewportSize();
+    await p.setViewportSize({width:375,height:812});
+    await click(p,"生成阅读练习");
+    await click(p,"One");
+    await p.getByText(/回答正确 · 阅读解析/).waitFor();
+    assert.ok(await p.locator("section.coach").evaluateAll(nodes=>nodes.every(node=>node.scrollWidth<=node.clientWidth+2)));
+    await click(p,"保存到本机");
+    await p.setViewportSize(desktop);
+    await click(p,"作文批改");
+    await p.getByLabel("英文作文").fill("She learn.");
+    await click(p,"批改作文");
+    await p.getByText("练习反馈").waitFor();
+    await p.getByLabel("告诉教练你的计划").fill("还有30天考雅思，每天40分钟，只复习释义");
+    await click(p,"生成计划");
+    await click(p,"记住备考目标");
+    await click(p,"删除目标");
+    await click(p,"只复习释义");
+    await click(p,"AI 教练");
+    await p.locator("summary").filter({hasText:"本机阅读收藏"}).click();
+    await p.getByRole("button",{name:/继续阅读 ·/}).click();
+    await p.getByText(/回答正确 · 阅读解析/).waitFor();
+    await click(p,"返回词汇");
+    await p.locator(".tutor-trigger:visible").first().click();
+    const original=p.viewportSize();
+    const bounds=async(selector)=>p.locator(selector).first().evaluate(el=>el.scrollWidth<=el.clientWidth+2);
+    assert.ok(await bounds("dialog.tutor-pane"));
+    await click(p,"关闭单词助手");
+    const explain=p.locator(".tutor-explain:visible").first();
+    if(await explain.count()){
+      const sentence=await explain.locator("xpath=../..").locator("p[lang=en]").first().textContent();
+      await explain.click();
+      assert.equal(await p.getByLabel("向助手提问").inputValue(),sentence);
+      await click(p,"关闭单词助手");
+    }
+    await p.setViewportSize({width:375,height:812});
+    await p.locator(".reader-word-row").getByText("hydrosphere", { exact: true }).click();
+    await click(p,"单词详情");
+    await p.locator(".tutor-trigger:visible").first().click();
+    assert.ok(await bounds("dialog.tutor-pane:visible"));
+    await click(p,"生成讲解");
+    await p.getByText("测试搭配").waitFor();
+    await p.getByLabel("向助手提问").fill("为什么？");
+    await click(p,"追问");
+    await click(p,"追加到笔记");
+    await p.getByText("已追加到本词笔记").waitFor();
+    assert.ok(await bounds("dialog.tutor-pane"));
+    await click(p,"关闭单词助手");
+    await click(p,"关闭详情面板");
+    await p.addLocatorHandler(button(p,"关闭详情面板"),el=>el.dispatchEvent("click"));
+    await p.setViewportSize(original);
+    await click(p,"学习中心");
+    console.log("PASS coach diary, reading archive, goals, essay and word tutor");
+  }
   await click(p,"赞助");
   await click(p,"我已赞助，登记一下");
   await p.locator('[name="channel"]').selectOption("爱发电");
@@ -352,6 +418,7 @@ try {
   const phone = await device(390);
   await login(phone, "alice");
   const onPhone = await snapshot(phone);
+  if(verifyCoach)assert.match(JSON.stringify(onPhone.data.notes),/测试搭配/);
   assert.deepEqual(onPhone.data.favorites, guest.data.favorites);
   assert.deepEqual(onPhone.data.bookNavigation, guest.data.bookNavigation);
   assert.equal(onPhone.studyEvents.length, guest.studyEvents.length);
@@ -402,6 +469,7 @@ try {
   await phone.getByRole("link", { name: "退出" }).click();
   await login(phone, "bob");
   const other=await snapshot(phone);
+  if(verifyCoach)assert.doesNotMatch(JSON.stringify(other.data.notes),/测试搭配/);
   assert.deepEqual(other.data.favorites, []);
   assert.equal(other.data.directMeanings,false);
   assert.deepEqual(other.data.notebooks,{});

@@ -3,6 +3,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
+import { writeLibrary } from "./agent-library.mjs";
 import { build } from "esbuild";
 
 mkdirSync(".cache",{recursive:true});
@@ -12,9 +13,10 @@ const dir = join(root,"source");
 const output = join(root,"functions",name);
 mkdirSync(output,{recursive:true});
 mkdirSync(dir,{recursive:true});
-for (const path of ["index.js","service.js","protocol.js","package.json","package-lock.json"]) {
+for (const path of ["index.js","service.js","meter.js","studio.js","protocol.js","package.json","package-lock.json"]) {
   copyFileSync(join("cloudfunctions",name,path),join(dir,path));
 }
+writeLibrary(dir);
 const result = spawnSync(process.platform==="win32" ? "npm.cmd" : "npm",
   ["ci","--omit=dev","--no-fund","--no-audit","--ignore-scripts"],
   {cwd:dir,stdio:"inherit",shell:process.platform==="win32"});
@@ -30,6 +32,6 @@ const {main} = createRequire(import.meta.url)(entry);
 if (typeof main!=="function") throw Error("无法加载云函数入口");
 writeFileSync(join(root,"cloudbaserc.json"),JSON.stringify({
   functionRoot:"functions",
-  functions:[{name,runtime:"Nodejs24.11",handler:"index.main",timeout:20,memorySize:1024,installDependency:false}]
+  functions:[{name,runtime:"Nodejs24.11",handler:"index.main",timeout:60,memorySize:1024,installDependency:false}]
 },null,2));
 console.log(root);

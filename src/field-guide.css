@@ -227,3 +227,12 @@
   .reader-theme .field-brand h1 {grid-area:1/2;font-size:15px}
   .reader-theme .field-brand .reader-sync {grid-area:2/2;text-align:left;justify-content:start;min-height:0;margin:0}
 }
+
+.field-ordinal .tutor-trigger {
+  display:inline-flex; align-items:center; gap:5px; border-radius:16px; color:var(--active);
+  font:600 13px/1.5 sans-serif; letter-spacing:normal; padding:4px 10px; cursor:pointer;
+  background:color-mix(in srgb,var(--active) 10%,transparent); white-space:nowrap;
+}
+.field-ordinal .tutor-trigger:hover {box-shadow:inset 0 0 0 1px currentColor}
+
+.field-example .tutor-explain {margin-left:.75em;color:var(--active);font-size:12px;font-weight:650;padding:3px 6px;border-radius:6px;white-space:nowrap}

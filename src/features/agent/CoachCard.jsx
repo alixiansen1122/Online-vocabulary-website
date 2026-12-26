@@ -1,7 +1,8 @@
 import { bounded } from "../../agent/bounded.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Compass, Play } from "lucide-react";
-import { readIntent } from "../../agent/intent.ts";
+import Usage from "./Usage.jsx";
+import { examDays, readIntent } from "../../agent/intent.ts";
 import { coachMessage } from "../../agent/activities.js";
 import { run } from "../../agent/run.ts";
 import { loadProfile } from "../../agent/profile.js";
@@ -25,7 +26,7 @@ function ExecutionLog({steps,online}) {
   </details>;
 }
 
-export default function CoachCard({user, book, books, edit, local, preferences, onAttempt, onOpenWord}) {
+export default function CoachCard({user, book, books, edit, local, preferences, onAttempt, onOpenWord, onMeaning, onGoal}) {
   const owner = user?.userId || "portable";
   const [profile, remember] = useState(()=>loadProfile(owner));
   const [filters, setFilters] = useState({minutes:profile.enabled ? profile.minutes : 10,days:7,minimum:1,scope:"wrong"});
@@ -39,6 +40,8 @@ export default function CoachCard({user, book, books, edit, local, preferences, 
   const controller = useRef(null);
   const byId = useMemo(()=>new Map(book.words.map(w=>[w.id,w])),[book.words]);
   const wantsSentences=/造句|例句|make sentences?/i.test(prompt);
+  const deadline=examDays(prompt);
+  const meaningOnly=onMeaning&&/释义|词义|不想拼写|不要拼写/.test(prompt);
   const entries = result?.plan.items || [];
   const words = entries.map(row=>byId.get(row.id)).filter(Boolean);
   const valid = words.length === entries.length && words.every(w=>result.terms.get(w.id) === w.term);
@@ -58,7 +61,7 @@ export default function CoachCard({user, book, books, edit, local, preferences, 
     const task = new AbortController();
     controller.current = task;
     wait(true);
-    const timer = setTimeout(()=>task.abort("timeout"),30000);
+    const timer = setTimeout(()=>task.abort("timeout"),52000);
     try {
       const f = readIntent(prompt,filters);
       setFilters(f);
@@ -91,6 +94,7 @@ export default function CoachCard({user, book, books, edit, local, preferences, 
 
   return <section className="coach" data-settings="学习设置 AI 学习教练 复习计划 错词" aria-label="学习教练">
     <header><Compass size={26}/><h2>{online ? "AI 学习教练" : "学习教练"}</h2><small>{book.title}</small></header>
+    {user?.agent&&<Usage invoke={user.agent}/>}
     {!valid ? <div role="alert">词书已更新，请重新生成。<button onClick={reset}>返回</button></div>
       : practice ? <CoachPractice words={practice} preferences={preferences} onAttempt={(id,result,review)=>onAttempt(id,result,review,book)} close={()=>start(null)}/>
       : <>
@@ -115,7 +119,7 @@ export default function CoachCard({user, book, books, edit, local, preferences, 
             {busy && <button type="button" onClick={reset}>取消</button>}
           </div>
           {wantsSentences?<small>本机筛选目标词，确认后再发送至智谱生成例句。</small>:user?.agent ? <label><input type="checkbox" checked={online} disabled={busy}
-            onChange={e=>{reset();consent(e.target.checked);}}/> 使用云端 AI（管理员试用）· 向智谱免费模型（GLM-4.7-Flash 或 GLM-4-Flash-250414）发送指令、启用的偏好和汇总数量，不发送学习明细</label>
+            onChange={e=>{reset();consent(e.target.checked);}}/> 使用云端 AI· 向智谱免费模型（GLM-4.7-Flash 或 GLM-4-Flash-250414）发送指令、启用的偏好和汇总数量，不发送学习明细</label>
             : <small>本地模式 · 支持分钟数、天数、错词次数和到期复习。也可以直接选条件。</small>}
         </form>
         {error && <p role="alert">{error}</p>}
@@ -133,9 +137,12 @@ export default function CoachCard({user, book, books, edit, local, preferences, 
             </li>)}</ul>
           </> : <p>没有符合条件的单词。可选择「本书练习」或调整范围后重新生成。</p>}
           <div className="coach-row">
-            {!!words.length && <button className="coach-primary" onClick={()=>start(words)}><Play size={14}/>开始练习</button>}
+            {!!words.length && !meaningOnly && <button className="coach-primary" onClick={()=>start(words)}><Play size={14}/>开始练习</button>}
+            {!!words.length && onMeaning && <button className={meaningOnly?"coach-primary":""} onClick={()=>onMeaning(words)}>只复习释义</button>}
             <button onClick={reset}>取消计划</button>
           </div>
+          {!!deadline&&<div className="coach-evidence">距考试 {deadline} 天 · 每天 {filters.minutes} 分钟，本书剩余 {book.words.filter(w=>!preferences.viewed[w.id]).length} 个未浏览词。
+            {onGoal&&<button onClick={()=>onGoal(deadline,filters.minutes)}>记住备考目标</button>}</div>}
           {!!words.length && <SaveWords owner={owner} state={preferences} book={book} books={books}
             words={words} request={prompt} edit={edit}/>}
           {!!words.length && <Activities sentences={result.sentences} planWords={words} profile={profile} invoke={user?.agent} open={onOpenWord} start={start}/>}

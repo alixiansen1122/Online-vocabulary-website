@@ -1,8 +1,8 @@
 import "../../wordFamily.css";
 import { Imagery } from "./Imagery.jsx";
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Scan, Minimize, ArrowLeft, ArrowRight, BookOpen, Eye, EyeOff, Keyboard, List, Moon, Star, Sun, Volume2 } from "lucide-react";
+import { Sparkles, Scan, Minimize, ArrowLeft, ArrowRight, BookOpen, Eye, EyeOff, Keyboard, List, Moon, Star, Sun, Volume2 } from "lucide-react";
 import { speakWord } from "../../offlineTts.js";
 import SpellingPractice from "../../SpellingPractice.jsx";
 import MemoryImageCard from "../../MemoryImageCard.jsx";
@@ -15,6 +15,7 @@ import { SplitTerm } from "./Term.jsx";
 import { DEFAULT_DETAIL_TAB, DETAIL_TABS, EXAMPLE_TAB, SPELLING_TAB } from "./tabs.js";
 import { DetailContent } from "./DetailContent.jsx";
 
+const WordTutor = lazy(()=>import("../agent/WordTutor.jsx"));
 export function DetailPane({
   readerTools,
   word,
@@ -42,6 +43,7 @@ export function DetailPane({
   layoutId,
   className = "",
 }) {
+  const [tutor,setTutor]=useState(null);
   const term = word?.term;
   const scrollRef = useRef(null);
   const practiceRef = useRef(null);
@@ -81,6 +83,10 @@ export function DetailPane({
 
   return (
     <div ref={scrollRef} className={className}>
+      {tutor?.id===word.id && <Suspense fallback={<span>加载助手…</span>}>
+        <WordTutor sentence={tutor.sentence} word={word} record={spellingRecord} note={note} onChangeNote={onChangeNote}
+          invoke={readerTools.user?.agent} close={()=>setTutor(null)}/>
+      </Suspense>}
       <header className="field-heading" data-focus={readerTools.focusMode || undefined}>
         {onClose && <IconButton label="关闭详情面板" onClick={onClose}><List size={19} /></IconButton>}
         <div className="field-location" title={position?.title}>
@@ -109,6 +115,8 @@ export function DetailPane({
           <div className="field-ordinal">
             {position && <span>{String(position.wordNumber).padStart(2, "0")} / {position.chapterTotal}</span>}
             {word.source && title && <small>{word.source}</small>}
+            {import.meta.env.VITE_READER_COACH==="true" && !(spelling && meaningsHidden) &&
+              <button type="button" className="tutor-trigger" data-reader-action="tutor" onClick={()=>setTutor({id:word.id})}><Sparkles size={14}/>AI 助手</button>}
           </div>
           {!(spelling && meaningsHidden) && (
             <h2 key={word.id} data-length={size}>
@@ -176,7 +184,7 @@ export function DetailPane({
             <button type="button" onClick={() => onTabChange(EXAMPLE_TAB)}>查看例句</button>
           </div>
         ) : (
-          <DetailContent learning={readerTools.learning} tab={activeTab} word={word} accent={accent} note={note} onPlayExample={onPlayExample} onChangeNote={onChangeNote} favorites={favorites} onFamilyFavorite={onFamilyFavorite} />
+          <DetailContent onExplain={import.meta.env.VITE_READER_COACH==="true" && readerTools.user?.agent ? sentence=>setTutor({id:word.id,sentence}):undefined} learning={readerTools.learning} tab={activeTab} word={word} accent={accent} note={note} onPlayExample={onPlayExample} onChangeNote={onChangeNote} favorites={favorites} onFamilyFavorite={onFamilyFavorite} />
         )}
       </div>
     </div>

@@ -2,7 +2,7 @@
 
 ## 现在能试什么
 
-正式站点已启用「设置 → 学习教练」。访客可选「仅在本机学习」。白名单中的管理员可勾选「使用云端 AI」，情景对话与阅读需另行勾选。已登录用户可手动同步偏好。
+正式站点已启用「设置 → 学习教练」。访客可选「仅在本机学习」。登录用户可勾选「使用云端 AI」，情景对话与阅读需另行勾选。已登录用户可手动同步偏好。
 
 本地开发用 Node.js 24，在仓库根目录运行 `npm ci` 和 `npm run dev`。在开发地址末尾加 `/?coach=1`，选择「仅在本机学习 → 设置 → 学习教练」。也可在构建时设置 `VITE_READER_COACH=true` 显示入口。默认不显示。没有账号、模型或云函数也能运行本地练习。
 
@@ -20,7 +20,7 @@
 
 ## 智谱免费 API
 
-首选 [GLM-4.7-Flash](https://docs.bigmodel.cn/cn/guide/models/free/glm-4.7-flash)。只有主模型返回 HTTP 429 且错误码为 1305（模型繁忙）时，才改用 GLM-4-Flash-250414 重试一次。该实例随后 60 秒优先使用备用模型。鉴权、额度和其他限流错误直接停止。每次尝试都计入请求上限，共用 12 秒超时。只请求 `https://open.bigmodel.cn/api/paas/v4/chat/completions`，禁用跳转和客户端指定模型。
+首选 [GLM-4.7-Flash](https://docs.bigmodel.cn/cn/guide/models/free/glm-4.7-flash)。只有主模型返回 HTTP 429 且错误码为 1305（模型繁忙）时，才改用 GLM-4-Flash-250414 重试一次。该实例随后 60 秒优先使用备用模型。鉴权、额度和其他限流错误直接停止。每次尝试都计入请求上限，正式站共用 45 秒模型超时。只请求 `https://open.bigmodel.cn/api/paas/v4/chat/completions`，禁用跳转和客户端指定模型。
 
 2026-12-26 核对[智谱官方价目表](https://docs.bigmodel.cn/cn/guide/start/pricing)，两个型号的输入和输出均为免费。FlashX 等计费型号未接入。服务商可能调价，再次发布前应复核。腾讯云资源按现有环境独立计量。服务繁忙时可取消勾选云端 AI 继续本机练习。
 
@@ -77,10 +77,10 @@ VERIFY_COACH=1 node scripts/verify-tencent.mjs
 ## 云端测试环境
 
 1. 在独立 CloudBase 测试环境配置腾讯版邮箱登录，先验证原有同步。用虚构账号和合成学习事件，不使用生产数据。
-2. 在项目根运行 `npm ci` 和 `node scripts/prepare-cloudbase-agent.mjs`，进入脚本输出的独立目录。脚本按锁文件安装生产依赖，用 esbuild 将 SDK 和函数打包为 CommonJS 并加载验证。仅上传 functions/reader-agent 目录，source 目录只在本地构建使用。用官方 CLI 登录，运行 `tcb env list`，核对环境和现有同名函数。首次部署使用 `tcb fn deploy reader-agent -e <环境ID> --runtime Nodejs24.11 --install-dependency false --deployMode zip`。采用事件触发、入口 index.main、内存 1024 MB、超时 20 秒，只允许已登录的客户端 SDK 调用。更新已有函数时先备份并保留现有配置。
-3. 按上文在函数端配置 `ZHIPU_API_KEY` 和 `AGENT_ALLOWED_UIDS`。未设置白名单时拒绝所有调用。联调确认云函数 SDK 从可信上下文读取 TCB_UUID。若缺失则停用，禁止从请求体读取身份。此前的通用供应商配置不再生效。已有站点的管理员白名单已配置，在控制台「云函数 → reader-agent → 函数配置 → 环境变量」添加密钥时保留已有变量。不要把实际配置提交到 GitHub。
-4. 设置网关或供应商用量上限。函数每实例每账号每分钟最多 20 次请求，扩容、冷启动后计数独立。每个请求最多 1200 个输出 token，12 秒服务端超时。浏览器每次规划最多 6 步、30 秒。取消会丢弃迟到结果，已经发出的请求仍占用额度。
-5. 在测试站构建时设置 `VITE_READER_COACH=true` 和 `VITE_READER_AGENT=true`。用户勾选后才发送指令、过滤条件、汇总数字和启用的偏好。对话与阅读另行确认发送至多 5 个词、主题和本轮回答。不要在这些字段填入个人隐私。执行记录仅保存在当前页面。
+2. 在项目根运行 `npm ci` 和 `node scripts/prepare-cloudbase-agent.mjs`，进入脚本输出的独立目录。脚本按锁文件安装生产依赖，用 esbuild 将 SDK 和函数打包为 CommonJS 并加载验证。仅上传 functions/reader-agent 目录，source 目录只在本地构建使用。用官方 CLI 登录，运行 `tcb env list`，核对环境和现有同名函数。首次部署使用 `tcb fn deploy reader-agent -e <环境ID> --runtime Nodejs24.11 --install-dependency false --deployMode zip`。采用事件触发、入口 index.main、内存 1024 MB、超时 60 秒，只允许已登录的客户端 SDK 调用。更新已有函数时先备份并保留现有配置。
+3. 先完成 studio.sql 和 support.sql，再应用 cloudbase/coach-meter.sql。生成 32 字节随机数的十六进制字符串，作为独立服务密钥 COACH_KEY，仅在函数配置中保存。用其 UTF-8 字符串的 SHA-256 摘要写入 public.coach_policy 的单行 secret_hash（bytea）。默认 opened=false，需同时在 AGENT_ALLOWED_UIDS 和运营名单才可试用。用 COACH_ENV 设置 CloudBase 环境 ID，COACH_PUBLIC 设置该环境 publishable key，保留 ZHIPU_API_KEY。请勿提交实际密钥。通过测试后将 opened 设为 true，允许已登录的外部账号。关闭时改回 false。不要删除 COACH_KEY，未配置此变量时走旧版白名单兼容路径。
+4. 仅使用可信云函数上下文中的 TCB_UUID。服务端检查 auth.users、运营名单和支持者表。每日通用／阅读／作文的独立上限在 coach_policy.basic、plus 数组中配置，当前为 5/1/1 和 50/10/5。北京时间零点刷新。每账号 1 分钟内最多 20 条获准请求。预留计入额度，失败退回，未完成预留两分钟后释放。已发出的请求即使关闭窗口仍可能生成成功。三十天内同版教材原词精讲可复用，命中免扣次数。自由输入、追问、作文和个性化内容不进共享缓存。运营页只展示当日汇总。用量表包含账号 ID、类别、时间、耗时、模型和 token 数，未设置自动清理。
+5. 构建时启用 VITE_READER_COACH、VITE_READER_AGENT 和 VITE_COACH_PROFILE_SYNC。词条助手通过服务端词库按词检索释义、词根、例句和近义资料。无流式传输，先显示本地资料，生成后整段校验并展示。模型超时 45 秒，文章和作文最多 6000 个输出 token，其他 1200 个。服务器预留之后才访问模型。阅读篇幅按目标词数提示模型，实际长度和覆盖率会有偏差。阅读最多保存 10 篇，文章、进度和备考日期按账号和词书保存在当前浏览器。手动追加的笔记使用原账号同步。用户点击云端生成才会发送相应的字段和输入内容，勿填私人信息。作文仅作练习，不计入正式评分。
 6. 偏好同步可独立接入。备份数据库后执行 [coach-profile.sql](../cloudbase/coach-profile.sql)，仅新增专用表、RLS 和 RPC。设置 `VITE_COACH_PROFILE_SYNC=true` 再构建。手动上传覆盖云端，读取只填草稿，删除本机和云端分别执行。两个测试账号交叉读写验证隔离。
 7. 按 A07 样例重放并记录输入类别、输出词集、调用、耗时、用量和错误类型。异常与恶意响应保留可控注入。区分真实模型请求与本地拒绝。目标至少 18/20，未确认写入和越权为 0。再测多轮对话、目标词覆盖、缺词提示、畸形题目、断网和切换账号。登记真实调用次数、模型版本、费用及失败原因。
 

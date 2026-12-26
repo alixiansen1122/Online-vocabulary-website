@@ -1,9 +1,10 @@
+import { fragments } from "../../agent/activities.js";
 import { useState } from "react";
 import { LookupCard } from "./LookupCard.jsx";
 import "./lookup.css";
 import { levelOf, lookup } from "./learning.js";
 
-export function InteractiveText({learning, text, term, reading=false, active=true, activate}) {
+export function InteractiveText({learning, text, term, targets, reading=false, active=true, activate}) {
   const [phrase,select]=useState("");
   const [status,setStatus]=useState("");
   const [marked,mark]=useState("");
@@ -46,13 +47,13 @@ export function InteractiveText({learning, text, term, reading=false, active=tru
       onMouseUp={e=>{const s=selection(e.currentTarget);if(s) pick(s);}}
       onTouchEnd={e=>{const el=e.currentTarget;setTimeout(()=>{const s=selection(el);if(s) pick(s);},100);}}
       onDoubleClick={e=>copy(collocation(e.target))}>
-      {text.split(/([a-z]+(?:['’-][a-z]+)*)/ig).map((s,i)=>{
+      {(targets?fragments(text,targets.map(term=>({term}))):[{text}]).map(({text:part,word},index)=>part.split(/([a-z]+(?:['’-][a-z]+)*)/ig).map((s,i)=>{
         if(i%2===0) return s;
         const w=reading && lookup(lexicon,s);
-        const cls=reading ? (w ? levelOf(stored,w.id) ? "seen" : "fresh" : "") : target?.split(/\s+/).includes(s.toLowerCase()) ? "field-highlight" : "";
-        return <span key={i} data-copy={marked && marked.toLowerCase().split(/\s+/).includes(s.toLowerCase()) || undefined}
+        const cls=word?"field-highlight":reading ? (w ? levelOf(stored,w.id) ? "seen" : "fresh" : "") : target?.split(/\s+/).includes(s.toLowerCase()) ? "field-highlight" : "";
+        return <span key={index+"-"+i} data-copy={marked && marked.toLowerCase().split(/\s+/).includes(s.toLowerCase()) || undefined}
           className={cls} onClick={e=>{if(!selection(e.currentTarget.parentElement)) pick(s);}}>{s}</span>;
-      })}
+      }))}
     </p>
     {!phrase && status && <small className="study-lookup">{status}</small>}
     {phrase && <LookupCard key={phrase} learning={learning} phrase={phrase} reading={reading} status={status}
