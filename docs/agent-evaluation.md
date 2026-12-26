@@ -56,8 +56,8 @@ A07 模拟回放 20/20。模拟模型按已知步骤返回调用，异常和攻�
 ## 云端测试环境
 
 1. 在独立 CloudBase 测试环境配置腾讯版邮箱登录，先验证原有同步。用虚构账号和合成学习事件，不使用生产数据。
-2. 在项目根运行 `node scripts/prepare-cloudbase-agent.mjs`，进入输出的独立目录。脚本按锁文件安装生产依赖并验证函数入口。Node.js 24 云函数需一并上传 node_modules。用官方 CLI 登录，运行 `tcb env list`，核对环境和现有同名函数。首次部署使用 `tcb fn deploy reader-agent -e <环境ID> --runtime Nodejs24.11 --install-dependency false`。采用事件触发、入口 index.main、超时 20 秒，只允许已登录的客户端 SDK 调用。更新已有函数时先备份并保留现有配置。
-3. 按上文在函数端配置 `ZHIPU_API_KEY` 和 `AGENT_ALLOWED_UIDS`。未设置白名单时拒绝所有调用。联调确认云函数 SDK 从可信上下文读取 TCB_UUID。若缺失则停用，禁止从请求体读取身份。此前的通用供应商配置不再生效。
+2. 在项目根运行 `npm ci` 和 `node scripts/prepare-cloudbase-agent.mjs`，进入脚本输出的独立目录。脚本按锁文件安装生产依赖，用 esbuild 将 SDK 和函数打包为 CommonJS 并加载验证。仅上传 functions/reader-agent 目录，source 目录只在本地构建使用。用官方 CLI 登录，运行 `tcb env list`，核对环境和现有同名函数。首次部署使用 `tcb fn deploy reader-agent -e <环境ID> --runtime Nodejs24.11 --install-dependency false --deployMode zip`。采用事件触发、入口 index.main、内存 1024 MB、超时 20 秒，只允许已登录的客户端 SDK 调用。更新已有函数时先备份并保留现有配置。
+3. 按上文在函数端配置 `ZHIPU_API_KEY` 和 `AGENT_ALLOWED_UIDS`。未设置白名单时拒绝所有调用。联调确认云函数 SDK 从可信上下文读取 TCB_UUID。若缺失则停用，禁止从请求体读取身份。此前的通用供应商配置不再生效。已有站点的管理员白名单已配置，在控制台「云函数 → reader-agent → 函数配置 → 环境变量」添加密钥时保留已有变量。不要把实际配置提交到 GitHub。
 4. 设置网关或供应商用量上限。函数每实例每账号每分钟最多 20 次请求，扩容、冷启动后计数独立。每个请求最多 1200 个输出 token，12 秒服务端超时。浏览器每次规划最多 6 步、30 秒。取消会丢弃迟到结果，已经发出的请求仍占用额度。
 5. 在测试站构建时设置 `VITE_READER_COACH=true` 和 `VITE_READER_AGENT=true`。用户勾选后才发送指令、过滤条件、汇总数字和启用的偏好。对话与阅读另行确认发送至多 5 个词、主题和本轮回答。不要在这些字段填入个人隐私。执行记录仅保存在当前页面。
 6. 偏好同步可独立接入。备份数据库后执行 [coach-profile.sql](../cloudbase/coach-profile.sql)，仅新增专用表、RLS 和 RPC。设置 `VITE_COACH_PROFILE_SYNC=true` 再构建。手动上传覆盖云端，读取只填草稿，删除本机和云端分别执行。两个测试账号交叉读写验证隔离。
