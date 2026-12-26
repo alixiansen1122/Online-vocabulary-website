@@ -2,6 +2,7 @@ import { bounded } from "../../agent/bounded.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Compass, Play } from "lucide-react";
 import { readIntent } from "../../agent/intent.ts";
+import { coachMessage } from "../../agent/activities.js";
 import { run } from "../../agent/run.ts";
 import { loadProfile } from "../../agent/profile.js";
 import Activities from "./Activities.jsx";
@@ -37,6 +38,7 @@ export default function CoachCard({user, book, books, edit, local, preferences, 
   const [error, say] = useState("");
   const controller = useRef(null);
   const byId = useMemo(()=>new Map(book.words.map(w=>[w.id,w])),[book.words]);
+  const wantsSentences=/造句|例句|make sentences?/i.test(prompt);
   const entries = result?.plan.items || [];
   const words = entries.map(row=>byId.get(row.id)).filter(Boolean);
   const valid = words.length === entries.length && words.every(w=>result.terms.get(w.id) === w.term);
@@ -61,16 +63,26 @@ export default function CoachCard({user, book, books, edit, local, preferences, 
       const f = readIntent(prompt,filters);
       setFilters(f);
       const history = await bounded(local.coachHistory(),task.signal);
-      const data = await run({owner,history,book,records:preferences.spellingRecords,now:Date.now()},{
+      const context={owner,history,book,records:preferences.spellingRecords,now:Date.now()};
+      const sentences=wantsSentences;
+      const options={
         request:prompt.trim() || "按照所选条件安排拼写练习",filters:f,signal:task.signal,
         profile:profile.enabled ? {goal:profile.goal,interest:profile.interest} : null,
-        invoke:online ? user.agent : undefined,
+        invoke:online && !sentences ? user.agent : undefined,
         onStep:step=>trace(previous=>[...previous,step])
-      });
-      if (!task.signal.aborted) display({...data,terms:new Map(data.plan.items.map(({id})=>[id,byId.get(id).term]))});
+      };
+      let data;
+      try{data=await run(context,options);}
+      catch(e){
+        if(!options.invoke||task.signal.aborted)throw e;
+        trace([]);
+        data=await run(context,{...options,invoke:undefined});
+        say(coachMessage(e)+"。已按相同条件在本机生成词单。");
+      }
+      if (!task.signal.aborted) display({...data,sentences,terms:new Map(data.plan.items.map(({id})=>[id,byId.get(id).term]))});
     } catch (e) {
       if (task.signal.reason === "timeout") say("规划超时，请使用本地模式");
-      else if (!task.signal.aborted) say(online ? "云端未完成规划，请改用本地模式或稍后重试" : e.message);
+      else if (!task.signal.aborted) say(e.message);
     } finally {
       clearTimeout(timer);
       if (controller.current === task) wait(false);
@@ -86,7 +98,7 @@ export default function CoachCard({user, book, books, edit, local, preferences, 
           <div className="coach-command">
             <input aria-label="告诉教练你的计划" maxLength={300} value={prompt} disabled={busy}
               placeholder="用 10 分钟复习最近一周的错词" onChange={e=>{reset(); write(e.target.value);}}/>
-            <button className="coach-primary" disabled={busy}>{busy ? "规划中…" : "生成计划"}<ArrowRight size={16}/></button>
+            <button className="coach-primary" disabled={busy}>{busy ? "规划中…" : wantsSentences?"筛选目标词":"生成计划"}<ArrowRight size={16}/></button>
           </div>
           <div className="coach-row">
             <select aria-label="练习范围" value={filters.scope} disabled={busy} onChange={e=>change("scope",e.target.value)}>
@@ -102,7 +114,7 @@ export default function CoachCard({user, book, books, edit, local, preferences, 
             </>}
             {busy && <button type="button" onClick={reset}>取消</button>}
           </div>
-          {user?.agent ? <label><input type="checkbox" checked={online} disabled={busy}
+          {wantsSentences?<small>本机筛选目标词，确认后再发送至智谱生成例句。</small>:user?.agent ? <label><input type="checkbox" checked={online} disabled={busy}
             onChange={e=>{reset();consent(e.target.checked);}}/> 使用云端 AI（管理员试用）· 向智谱免费模型（GLM-4.7-Flash 或 GLM-4-Flash-250414）发送指令、启用的偏好和汇总数量，不发送学习明细</label>
             : <small>本地模式 · 支持分钟数、天数、错词次数和到期复习。也可以直接选条件。</small>}
         </form>
@@ -126,9 +138,9 @@ export default function CoachCard({user, book, books, edit, local, preferences, 
           </div>
           {!!words.length && <SaveWords owner={owner} state={preferences} book={book} books={books}
             words={words} request={prompt} edit={edit}/>}
-          {!!words.length && <Activities planWords={words} profile={profile} invoke={user?.agent} open={onOpenWord} start={start}/>}
+          {!!words.length && <Activities sentences={result.sentences} planWords={words} profile={profile} invoke={user?.agent} open={onOpenWord} start={start}/>}
         </div>}
-        {!!steps.length && <ExecutionLog steps={steps} online={online}/>}
+        {!!steps.length && <ExecutionLog steps={steps} online={result?.online??online}/>}
         <Profile owner={owner} sync={user?.coachProfile} value={profile}
           update={next=>{remember(next);change("minutes",next.enabled ? next.minutes : 10);}}/>
       </>}

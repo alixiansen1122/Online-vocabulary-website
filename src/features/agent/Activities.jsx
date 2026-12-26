@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { validateActivity, validateContent } from "../../../cloudfunctions/reader-agent/protocol.js";
-import { evidence, fragments, localActivity, targets } from "../../agent/activities.js";
+import { coachMessage, evidence, fragments, localActivity, targets } from "../../agent/activities.js";
 import { bounded } from "../../agent/bounded.ts";
 
 function Reading({data,words,open}) {
@@ -19,13 +19,14 @@ function Reading({data,words,open}) {
   </div>;
 }
 
-export default function Activities({planWords,profile,invoke,open,start}) {
+export default function Activities({sentences,planWords,profile,invoke,open,start}) {
   const words=targets(planWords);
   const [mode,select]=useState("");
   const [topic,change]=useState(profile.enabled && profile.interest || "Travel");
   const [cloud,allow]=useState(false);
   const [turns,record]=useState([]);
   const [reply,write]=useState("");
+  const [examples,setExamples]=useState([]);
   const [reading,show]=useState(null);
   const [finished,finish]=useState(false);
   const [busy,wait]=useState(false);
@@ -36,7 +37,7 @@ export default function Activities({planWords,profile,invoke,open,start}) {
   const missing=usage.filter(item=>!item.examples.length).map(item=>item.word);
   function close() {
     active.current?.abort(); active.current=null;
-    wait(false); select(""); record([]); show(null); write(""); say(""); finish(false);
+    wait(false); select(""); record([]); show(null); setExamples([]); write(""); say(""); finish(false);
   }
   async function ask(kind,history=[]) {
     if (active.current) return;
@@ -49,12 +50,14 @@ export default function Activities({planWords,profile,invoke,open,start}) {
       validateActivity(input);
       const value=cloud ? (await bounded(invoke(input),controller.signal)).content : localActivity(input);
       if (controller.signal.aborted) return;
-      validateContent(kind,value);
+      validateContent(kind,value,input.terms);
       select(kind);
-      if (kind==="reading") show(value);
+      if(kind==="sentences")setExamples(value.examples);
+      else if (kind==="reading") show(value);
       else {record([...history,value.reply]);write("");}
-    } catch {
-      if (!controller.signal.aborted || controller.signal.reason==="timeout") say("本次生成未完成，可重试、跳过或返回本地模式。");
+    } catch (e) {
+      if (!controller.signal.aborted) say(coachMessage(e));
+      else if(controller.signal.reason==="timeout")say("生成超时，请稍后再试");
     } finally {
       clearTimeout(timer);
       if (active.current===controller) {active.current=null;wait(false);}
@@ -68,20 +71,25 @@ export default function Activities({planWords,profile,invoke,open,start}) {
     else ask("dialogue",history);
   }
   if (!words.length) return null;
-  return <details className="coach-extra" onToggle={e=>{if(!e.currentTarget.open)close();}}>
-    <summary>情景对话与阅读 · {words.length} 个目标词</summary>
+  return <details open={sentences||undefined} className="coach-extra" onToggle={e=>{if(!e.currentTarget.open)close();}}>
+    <summary>{sentences?"逐词造句":"情景对话与阅读 · 造句"} · {words.length} 个目标词</summary>
     <div className="coach-stack">
       <p>目标词 · {words.map(w=>w.term).join(" · ")}</p>
+      {sentences&&!mode&&<small>已在本机筛选，最多 5 词。{invoke?"请确认下方授权，再点击「生成双语例句」。":"请登录已开通云端教练的账号生成例句。"}</small>}
       {!mode && <>
         <input maxLength={60} aria-label="练习主题" value={topic} disabled={busy} onChange={e=>change(e.target.value)}/>
         {invoke && <label><input type="checkbox" checked={cloud} disabled={busy} onChange={e=>allow(e.target.checked)}/> 同意发送以上目标词、主题及本轮对话给智谱免费模型（GLM-4.7-Flash 或 GLM-4-Flash-250414），限管理员试用</label>}
         <small>{cloud ? "云端生成内容仅供练习，请核对释义和答案。" : "本地模板练习 · 不联网，不计入拼写成绩。"}</small>
         <div className="coach-row">
+          {invoke&&<button className="coach-primary" disabled={!cloud||busy||!topic.trim()} onClick={()=>ask("sentences")}>生成双语例句</button>}
           <button disabled={busy || !topic.trim()} onClick={()=>ask("dialogue")}>开始情景对话</button>
           <button disabled={busy || !topic.trim()} onClick={()=>ask("reading")}>阅读与答题</button>
         </div>
       </>}
       {mode && <strong>{cloud ? "云端 AI" : "本地模板"} · {topic}</strong>}
+      {mode==="sentences"&&examples.map((item,i)=><article key={words[i].id}>
+        <b>{words[i].term}</b><p lang="en">{item.en}</p><p>{item.zh}</p>
+      </article>)}
       {reading && <Reading data={reading} words={words} open={open}/>}
       {mode==="dialogue" && <>
         <div className="coach-conversation">{turns.map((text,i)=><p key={i}><b>{i%2?"我":"教练"} · </b>{text}</p>)}</div>

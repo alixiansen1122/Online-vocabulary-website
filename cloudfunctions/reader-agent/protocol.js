@@ -45,15 +45,27 @@ export function validatePlan(input) {
 
 export function validateActivity(input) {
   shape(input,["mode","terms","topic","turns"]);
-  check(["dialogue","reading"].includes(input.mode));
+  check(["dialogue","reading","sentences"].includes(input.mode));
   check(Array.isArray(input.terms) && input.terms.length > 0 && input.terms.length <= 5);
   input.terms.forEach(t=>line(t,60));
   line(input.topic,60);
-  check(Array.isArray(input.turns) && input.turns.length <= (input.mode === "reading" ? 0 : 8));
+  check(Array.isArray(input.turns) && input.turns.length <= (input.mode === "dialogue" ? 8 : 0));
   input.turns.forEach(t=>line(t,500));
 }
 
-export function validateContent(mode, value) {
+export function validateContent(mode, value, terms=[]) {
+  if(mode==="sentences"){
+    shape(value,["examples"]);
+    check(terms.length>0 && Array.isArray(value.examples) && value.examples.length===terms.length);
+    value.examples.forEach((item,i)=>{
+      shape(item,["en","zh"]);
+      line(item.en,350);line(item.zh,350);
+      const term=terms[i].toLowerCase();
+      const sentence=item.en.toLowerCase();
+      check(/[一-鿿]/.test(item.zh) && new RegExp("(^|[^a-z])"+term.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?=$|[^a-z])","i").test(sentence));
+    });
+    return value;
+  }
   if (mode === "dialogue") {
     shape(value,["reply"]);
     line(value.reply,500);

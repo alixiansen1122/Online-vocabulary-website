@@ -16,8 +16,12 @@ async function initialize() {
   const storage = loginStorage(env);
   const app = cloudbase.init({ storage, env, region, accessKey, persistence: "local" });
   const agent = import.meta.env.VITE_READER_AGENT === "true" ? async data => {
-    const { result } = await app.callFunction({ name:"reader-agent", data });
-    if (!result || result.error) throw Error("教练服务暂时不可用");
+    let result;
+    try{
+      ({result}=await app.callFunction({name:"reader-agent",data}));
+      if(typeof result==="string")result=JSON.parse(result);
+    }catch{throw Object.assign(Error("无法连接教练"),{coachCode:"NETWORK"});}
+    if (!result || result.error) throw Object.assign(Error("教练服务暂时不可用"),{coachCode:result?.error||"UPSTREAM"});
     return result;
   } : undefined;
   return { storage, agent, auth: app.auth(), db: app.rdb(), syncOrders: () => app.callFunction({name:'reader-afdian',data:{action:'sync'}}) };

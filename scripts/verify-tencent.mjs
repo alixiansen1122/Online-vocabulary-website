@@ -53,7 +53,8 @@ async function device(width, storageState, restoredEmail) {
       const payload = typeof input.request_data==="string" ? JSON.parse(input.request_data) : input.request_data ?? input;
       if (!payload) { errors.push("Unexpected invocation fields "+Object.keys(input).join(",")); return route.abort(); }
       agentCalls.push(payload.mode);
-      const response = payload.mode==="plan" ? {call:localSteps(payload.filters)[payload.results.length]}
+      const response = payload.mode==="sentences" ? {content:{examples:payload.terms.map(term=>({en:"I learned about "+term+".",zh:"我学了这个词。"}))}}
+        : payload.request==="本书练习2分钟" ? {error:"BUSY"} : payload.mode==="plan" ? {call:localSteps(payload.filters)[payload.results.length]}
         : {content:localActivity(payload)};
       return respond(input.mode ? response : {data:{response_data:JSON.stringify(response)}});
     }
@@ -175,6 +176,22 @@ try {
     assert.equal(await coach.getByLabel("每日分钟").inputValue(),"18");
     await click(p,"删除云端偏好");
     await coach.getByText("已删除云端偏好").waitFor();
+    await click(p,"取消计划");
+    await coach.getByLabel("告诉教练你的计划").fill("本书练习2分钟");
+    await click(p,"生成计划");
+    await coach.getByText(/已按相同条件在本机生成词单/).waitFor();
+    await coach.getByLabel("告诉教练你的计划").fill("用最近错词造句");
+    await click(p,"筛选目标词");
+    await coach.getByText(/没有符合条件的单词/).waitFor();
+    await coach.getByLabel("告诉教练你的计划").fill("本书练习1分钟造句");
+    await click(p,"筛选目标词");
+    await coach.getByText(/逐词造句/).waitFor();
+    assert.ok(await button(p,"生成双语例句").isDisabled());
+    assert.equal(agentCalls.at(-1),"plan");
+    await coach.getByLabel(/同意发送以上/).check();
+    await click(p,"生成双语例句");
+    await coach.getByText("我学了这个词。").first().waitFor();
+    assert.equal(agentCalls.at(-1),"sentences");
     await click(p,"取消计划");
     console.log("PASS coach via CloudBase JS SDK with simulated function responses and PostgreSQL profiles");
   }

@@ -135,3 +135,15 @@ test("拒绝整批含重复 ID、重复工具、非法参数或越权操作的�
     await assert.rejects(api(plan,identity),/无效/);
   }
 });
+
+test("逐词造句需覆盖原词和中文译文，不能混入对话或伪造部分命中",async()=>{
+  const input={...chat,mode:"sentences"};
+  let examples=[{en:"The river flows.",zh:"河水流淌。"}];
+  const api=createService({config,request:async()=>response({content:JSON.stringify({examples})})});
+  assert.deepEqual((await api(input,identity)).content.examples,examples);
+  await assert.rejects(api({...input,turns:["x"]},identity));
+  examples=[{en:"A driver.",zh:"司机。"}];
+  await assert.rejects(api(input,identity));
+  examples=[];
+  await assert.rejects(api(input,identity));
+});

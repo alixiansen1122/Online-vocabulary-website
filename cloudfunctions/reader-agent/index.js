@@ -8,12 +8,23 @@ const service = createService({config:{
 }});
 export async function main(event, context) {
   try {
-    const info = cloudbase.getCloudbaseContext(context);
-    const uid = info.TCB_UUID;
+    // V2 may pass an already decoded environment. The SDK expects a JSON string.
+    // Never use a UID supplied in the client event.
+    const environment=context?.environment ?? context?.environ;
+    const info=environment && typeof environment==="object"
+      ? environment : cloudbase.getCloudbaseContext(context);
+
+    const uid = info.TCB_UUID == null ? "" : String(info.TCB_UUID);
+    if(!uid)return {error:"NO_SESSION"};
+    if(!env.AGENT_ALLOWED_UIDS?.split(",").some(s=>s.trim()===uid))return {error:"DENIED"};
     return await service(event,{uid, anonymous:["true","1"].includes(String(info.TCB_ISANONYMOUS_USER)) ||
       /anon/i.test(info.LOGINTYPE || "")});
-  } catch {
+  } catch (e) {
     // Never echo request text, credentials or upstream errors to the browser.
-    return {error:"无法完成云端请求，请检查账号授权、模型配置或稍后重试"};
+    const codes={"未授权":"DENIED","请求过于频繁":"BUSY","服务未配置":"CONFIG","无效的教练请求或响应":"FORMAT"};
+    const error=["BUSY","CONFIG","UPSTREAM"].includes(e.code)?e.code:
+      e.name==="TimeoutError"?"TIMEOUT":e.name==="SyntaxError"?"FORMAT":codes[e.message]||"UPSTREAM";
+    console.warn("coach_error",error);
+    return {error};
   }
 }
