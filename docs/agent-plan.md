@@ -17,7 +17,7 @@
 
 | ID | 状态 | 依赖 | 人日 | 实现步骤与主要文件 | 验收条件 |
 | --- | --- | --- | --- | --- | --- |
-| A01 | 待办 | 无 | 1–2 | 新增 `src/agent/queries.ts`、`src/agentQueries.test.js`，按下方口径实现统计、错词和到期查询 | 固定时钟样例全部通过；跨年、无历史、重复事件、已删除词均有测试 |
+| A01 | 进行中 · Codex · codex/tencent | 无 | 1–2 | 新增 `src/agent/queries.ts`、`src/agentQueries.test.js`，按下方口径实现统计、错词和到期查询 | 固定时钟样例全部通过；跨年、无历史、重复事件、已删除词均有测试 |
 | A02 | 待办 | A01 | 1 | 新增 `src/agent/planner.ts`，按时间预算生成去重计划，输出选择依据和未入选数 | 相同输入得到相同顺序；缩短时间不增加数量；空结果不自动换范围 |
 | A03 | 待办 | A02 | 1–2 | 在 `src/features/dashboard/DashboardPage.jsx` 接入新增的 `src/features/agent/CoachCard.jsx`。沿 `src/app/useReader.js` 传递词单，给 `src/SpellingReviewPage.jsx` 增加可选练习范围 | 无密钥可手选条件；取消无写入；开始后仅出现选中词；刷新不重复记分；原复习入口不变 |
 | A04 | 待办 | A02 | 1–2 | 新增 CloudBase 云函数 `cloudfunctions/reader-agent/`，实现鉴权、模型适配器、工具参数校验、限流与模拟响应。补充独立部署和关闭说明 | 模拟模型可跑通；未登录、超限、超时和非法参数有测试；前端产物无密钥 |
