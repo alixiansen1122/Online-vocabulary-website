@@ -35,6 +35,7 @@ export function useReaderState(accountUser) {
   const local = useMemo(() => ({
     cloud: !localOnly,
     finish: () => invoke("finish"),
+    coachHistory: () => invoke("coachHistory"),
     stats: year => invoke("stats", year),
     archive: day => invoke('archive', day),
     points: () => invoke("points"),

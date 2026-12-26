@@ -1,6 +1,6 @@
 import { PronunciationSettings } from "./PronunciationSettings.jsx";
 import { NotebookSettings } from "./NotebookSettings.jsx";
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, BookOpen, CalendarDays, HardDrive, Cloud, CloudOff, FileUp, Image as ImageIcon, Keyboard, LoaderCircle, LogOut, RefreshCw, RotateCcw, Star, Volume2 } from "lucide-react";
 import { ReadingOptions, ReadingSwitch } from "./ReadingOptions.jsx";
@@ -12,7 +12,10 @@ import { MIN_SENTENCE_RATE, MAX_SENTENCE_RATE, SHORTCUT_ACTIONS, BLOCKED_SHORTCU
 import { IconButton } from "../../shared/IconButton.jsx";
 import { MAIN_BOOK_ID, FAVORITES_BOOK_ID, chapterLabel } from "../../core/vocabulary.js";
 
+const CoachCard = lazy(() => import("../agent/CoachCard.jsx"));
+
 export function DashboardPage({
+  onCoachAttempt, onCoachEdit,
   preferences, onPreference, onStudio, onCreateNotebook, selectedWord,
   local,
   installation,
@@ -104,6 +107,12 @@ export function DashboardPage({
 
       <section className="mx-auto max-w-3xl px-4 sm:px-5">
         <SettingsIndex onStudio={onStudio} />
+        {(import.meta.env.VITE_READER_COACH === "true" || new URLSearchParams(window.location.search).get("coach") === "1") &&
+          <Suspense fallback={<p>正在打开学习教练…</p>}>
+            <CoachCard key={JSON.stringify([currentUser?.userId, activeBook.id])}
+              user={currentUser} book={activeBook} books={wordBooks} local={local} preferences={preferences}
+              onAttempt={onCoachAttempt} edit={onCoachEdit} onOpenWord={onOpenWord} />
+          </Suspense>}
         <div data-settings="账号与数据 云同步 备份 恢复 登录 密码 导入 导出 存储 安装 App">
         <details open className="mb-3 rounded-lg bg-white shadow-sm">
           <summary className="cursor-pointer px-4 py-3 font-bold">账号与数据 · {local.cloud ? "云同步" : "本机学习"}</summary>

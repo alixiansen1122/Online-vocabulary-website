@@ -180,6 +180,12 @@ export function readerSession({ owner, reader, localOnly = false, status, onStat
       await flush();
       return !closed && connected && !(await db.syncQueue.count()) && !(await db.studyEvents.count());
     },
+    async coachHistory() {
+      await ready();
+      const events = await db.allEvents();
+      if (closed) throw Error("学习会话已结束");
+      return { owner, events };
+    },
     async stats(year) {
       await ready();
       return localStats(await db.allEvents(), reader.snapshot().viewed, year);

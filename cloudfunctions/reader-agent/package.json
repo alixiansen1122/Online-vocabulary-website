@@ -1,0 +1,1 @@
+{"name":"reader-agent","version":"1.0.0","private":true,"type":"module","dependencies":{"@cloudbase/node-sdk":"4.2.4"}}

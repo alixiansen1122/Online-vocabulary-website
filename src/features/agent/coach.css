@@ -1,0 +1,40 @@
+.reader-theme .coach {
+  background: var(--reader-raised); color:var(--ink); border:1px solid var(--line);
+  border-radius:16px; margin: 0 0 16px; padding:clamp(12px,3vw,22px); font-size:14px;
+  line-height:1.6; overflow-wrap:anywhere; min-width:0;
+}
+.coach header,.coach-row,.coach-command,.coach-log li { display:flex; align-items:center; gap:10px }
+.coach header {color:var(--active); margin-bottom:14px}
+.coach header small { margin-left:auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.coach h2,.coach h3 { font-weight:750; font-size:18px; letter-spacing:.02em; flex-shrink:0 }
+.coach h3 {font-size:16px}
+.coach-stack { display:grid; gap:12px; grid-template-columns:minmax(0,1fr) }
+.coach small,.coach label,.coach-log {font-size:13px; color:var(--muted)}
+.coach .coach-row {flex-wrap:wrap; gap:8px}
+.coach .coach-stack > button {justify-self:start}
+.reader-theme .coach :is(button,input:not([type=checkbox]),select,textarea) {
+  background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:9px;
+  padding:8px 10px; min-height:40px; max-width:100%; min-width:0;
+}
+.coach :is(button,summary,select) {cursor:pointer}
+.coach button {display:inline-flex; align-items:center; justify-content:center; gap:5px; font-weight:650}
+.coach button:disabled {opacity:.55;cursor:wait}
+.coach button:not(:disabled):hover {box-shadow:0 0 0 1px var(--active)}
+.reader-theme .coach button.coach-primary {background:var(--active);color:var(--reverse);border-color:var(--active);flex-shrink:0}
+.reader-theme .coach input[type=number] { width:3.6em; padding:5px; text-align:center }
+.coach input[type=checkbox],.coach progress {accent-color:var(--active)}
+.coach progress {width:100%;height:6px}
+.coach-command input {width:100%; flex:1; font-size:16px}
+.coach-output,.coach-log,.coach-extra {border-top:1px solid var(--line);padding-top:12px;margin-top:14px}
+.coach-log li {justify-content:space-between;flex-wrap:wrap;gap:3px}
+.coach-words {display:flex;gap:7px;flex-wrap:wrap;max-height:190px;overflow:auto}
+.coach-words li {border-radius:6px;background:var(--tint);color:var(--active);padding:4px 9px;font-size:12px}
+.coach-words b {font-size:15px}
+.coach [role=alert]{color:var(--ink);margin-top:10px;border-left:3px solid var(--sun);padding-left:8px}
+.coach summary {color:var(--active);font-weight:600}
+.coach details[open] > summary {margin-bottom:10px}
+@media(max-width:480px){
+  .coach-command { flex-wrap:wrap;gap:7px }
+  .coach-command input,.coach-command button {flex-basis:100%}
+  .coach button,.coach select {min-height:44px}
+}

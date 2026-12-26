@@ -21,3 +21,14 @@ test("优先到期，再按错误数、时间、ID 排序，40 词硬上限",()=
   assert.equal(plan(10).remaining,84);
   assert.deepEqual(ids(plan(5)),ids(plan(10)).slice(0,10));
 });
+
+import { rememberFirst, evaluate } from "./agent/evaluate.ts";
+test("4/10 首答正确，重试仍需巩固 6 个，未作答单列",()=>{
+  const words = Array.from({length:11},(_,i)=>String(i));
+  let first = new Map();
+  for (const id of words.slice(0,10)) {
+    first = rememberFirst(first,id,Number(id)<4);
+    first = rememberFirst(first,id,true);
+  }
+  assert.deepEqual(evaluate(words,first),{missed:words.slice(4,10),unanswered:["10"],answered:10,correct:4,reinforce:true});
+});

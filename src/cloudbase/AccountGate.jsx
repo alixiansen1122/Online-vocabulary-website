@@ -178,7 +178,7 @@ export default function AccountGate({ loadClient, resume, env }) {
         setMessage("");
         setEditing(false);
         setAccount(previous => previous?.userId === owner ? previous : {
-          userId: owner, email: user.email, displayName: "邮箱账号",
+          userId: owner, agent: client.agent, email: user.email, displayName: "邮箱账号",
           transport: cloudTransport(client.db, uid, owner, client.syncOrders),
           managePassword: () => setEditing(true),
           async signOut() {

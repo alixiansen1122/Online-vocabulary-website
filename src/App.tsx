@@ -196,7 +196,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
         <div className="lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-slate-200">
           {page === "dashboard" ? (
             <GalleryContext.Provider value={gallery}>
-            <DashboardPage selectedWord={selectedWord} onCreateNotebook={createNotebook} onStudio={onStudio}
+            <DashboardPage onCoachAttempt={recordAttempt} onCoachEdit={setStored} selectedWord={selectedWord} onCreateNotebook={createNotebook} onStudio={onStudio}
               preferences={stored} onPreference={preference}
               local={local}
               installation={installation}
