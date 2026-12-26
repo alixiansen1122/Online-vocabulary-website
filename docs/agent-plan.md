@@ -21,6 +21,7 @@
 
 | ID | 状态 | 依赖 | 人日 | 实现步骤与主要文件 | 验收条件 |
 | --- | --- | --- | --- | --- | --- |
+| FIX01 | 进行中 · Codex · codex/tencent | A04 | — | 云端规划错误处理及错词造句 | 验证身份、故障回退和逐词造句 |
 | A01 | 已完成 | 无 | 1–2 | 新增 `src/agent/queries.ts`、`src/agentQueries.test.js`，按下方口径实现统计、错词和到期查询 | 固定时钟样例全部通过；跨年、无历史、重复事件、已删除词均有测试 |
 | A02 | 已完成 | A01 | 1 | 新增 `src/agent/planner.ts`，按时间预算生成去重计划，输出选择依据和未入选数 | 相同输入得到相同顺序；缩短时间不增加数量；空结果不自动换范围 |
 | A03 | 已完成 | A02 | 1–2 | 在 `src/features/dashboard/DashboardPage.jsx` 接入新增的 `src/features/agent/CoachCard.jsx`。沿 `src/app/useReader.js` 传递词单，给 `src/SpellingReviewPage.jsx` 增加可选练习范围 | 无密钥可手选条件；取消无写入；开始后仅出现选中词；刷新不重复记分；原复习入口不变 |
