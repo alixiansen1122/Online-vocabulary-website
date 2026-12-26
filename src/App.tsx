@@ -65,7 +65,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
     memoryImage, shortcutKeys, changeShortcut, resetShortcuts, changeSentenceRate, changeBook, importBook, exportData, importData, recordAttempt,
     addSearchHistory, removeSearchHistory, clearSearchHistory, openWordFromDashboard, openWordFromSearch,
     moveWordSelection, detailIndex, selectWord, onSaveLookup, createNotebook, toggleFavorite, toggleFamilyFavorite, meaningsHidden, toggleMeanings, toggleAccent, toggleWordPosition, openDetail,
-    enrollReview, enrollLegacyWords, enrollTomorrowWords, favoriteWords, rateCard,
+    studyWord, enrollLegacyWords, enrollTomorrowWords, favoriteWords, rateCard,
     changeNote, changeImagery, playExampleAtIndex,
   } = useReader(initialCurrentUser);
 
@@ -157,7 +157,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   const readerTools = {
     configure, bookId:activeBook.id, index:selectedWordIndex,
     hint:(k:keyof typeof shortcutKeys)=>shortcutKeyLabel(shortcutKeys[k]),
-    learning, user: accountUser, onStudyWord: enrollReview, chooseVoice: (key: string, voice: "browser" | "leda" | "") =>
+    learning, user: accountUser, onStudyWord: studyWord, chooseVoice: (key: string, voice: "browser" | "leda" | "") =>
       setStored((previous: import("./core/model.ts").ReaderState) => {
         const wordVoices = { ...previous.wordVoices };
         if (voice) wordVoices[key] = voice;

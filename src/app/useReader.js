@@ -253,6 +253,14 @@ export function useReader(initialCurrentUser) {
     }, { events: [viewEvent(id)] });
   }, [activeBook.id, activeWordIndexById, selectedId, setStored, viewEvent, wordBookById]);
 
+  // The default or restored word can be studied without first selecting a list row.
+  const studyWord = useCallback((id) => {
+    if (!id) return;
+    const lastView = stored.viewed[id];
+    if (!lastView || chinaDateKey(lastView) !== chinaDateKey(Date.now())) markViewed(id);
+    enrollReview(id);
+  }, [enrollReview, markViewed, stored.viewed]);
+
   const selectWord = useCallback((id, speechMode = "immediate") => {
     if (id !== selectedId) setDetailTab(current => current === EXAMPLE_TAB ? DEFAULT_DETAIL_TAB : current);
     markViewed(id);
@@ -339,10 +347,10 @@ export function useReader(initialCurrentUser) {
   const meaningsHidden = direct ? hiddenHere : stored.meaningsHidden;
   const toggleMeanings = useCallback(() => {
     setDetailTab(current => current === EXAMPLE_TAB ? DEFAULT_DETAIL_TAB : current);
-    if (meaningsHidden && wordId) enrollReview(wordId);
+    if (meaningsHidden && wordId) studyWord(wordId);
     if (direct) setHiddenFor(current => current ? null : { bookId, wordId });
     else setStored(current => ({ ...current, meaningsHidden: !current.meaningsHidden }));
-  }, [direct, bookId, wordId, meaningsHidden, enrollReview, setDetailTab, setStored]);
+  }, [direct, bookId, wordId, meaningsHidden, studyWord, setDetailTab, setStored]);
   const memoryImage = useMemoryImage(detailWord || selectedWord, meaningsHidden, flag("expandMemoryImages"), customArt);
   const { shortcutKeys, changeShortcut, resetShortcuts, playExampleAtIndex } = useReaderShortcuts({
     stored, setStored, setDetailTab, selectedWord, page, moveWordSelection, toggleFavorite, toggleMeanings, toggleMemoryImage: memoryImage.toggle, switchBook,
@@ -450,7 +458,7 @@ export function useReader(initialCurrentUser) {
     addSearchHistory, removeSearchHistory, clearSearchHistory, openWordFromDashboard, openWordFromSearch,
     moveWordSelection, detailIndex: activeWordIndexById.get(detailId) ?? -1,
     selectWord, onSaveLookup, createNotebook, toggleFavorite, toggleFamilyFavorite, meaningsHidden, toggleMeanings, toggleAccent, toggleWordPosition, openDetail,
-    enrollReview, enrollLegacyWords, enrollTomorrowWords, favoriteWords, rateCard,
+    studyWord, enrollLegacyWords, enrollTomorrowWords, favoriteWords, rateCard,
     changeNote, changeImagery, playExampleAtIndex,
   };
 }
