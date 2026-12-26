@@ -21,7 +21,7 @@ function reviewStatus(record, now) {
   return { label: days === 1 ? "明天复习" : `${days} 天后复习`, tone: "bg-emerald-50 text-emerald-700" };
 }
 
-export default function SpellingReviewPage({ book, allWords, stored, viewed, records, autoAdvance, accent, separated, getPattern, onAttempt, onRateCard, onEnrollLegacy, onOpenWord, onBack, initialScope = "meaning" }) {
+export default function SpellingReviewPage({ support, book, allWords, stored, viewed, records, autoAdvance, accent, separated, getPattern, onAttempt, onRateCard, onEnrollLegacy, onOpenWord, onBack, initialScope = "meaning" }) {
   const [scope, setScope] = useState(initialScope === "plan" ? "due" : initialScope);
   const [feedback, setFeedback] = useState(null);
   const [now] = useState(() => Date.now());
@@ -119,6 +119,7 @@ export default function SpellingReviewPage({ book, allWords, stored, viewed, rec
             <div className="flex flex-wrap gap-3">
               {remaining.length > 0 && <button type="button" className={buttonClass} onClick={() => start(remaining)}>继续巩固这 {remaining.length} 词</button>}
               <button type="button" className="rounded-lg bg-slate-100 px-4 py-2.5 text-sm font-bold" onClick={() => setRound(null)}>查看复习计划</button>
+              {support}
             </div>
           </div>
         ) : (
@@ -129,7 +130,7 @@ export default function SpellingReviewPage({ book, allWords, stored, viewed, rec
                 <button type="button" aria-pressed={scope === "due"} onClick={() => setScope("due")} className={`flex items-center justify-center gap-1 rounded-md px-1 py-2.5 text-sm font-bold transition ${scope === "due" ? "bg-white text-orange-600 shadow-sm" : "text-slate-500"}`}>拼写复习</button>
                 <button type="button" aria-pressed={scope === "mistakes"} onClick={() => setScope("mistakes")} className={`flex items-center justify-center gap-1 rounded-md px-1 py-2.5 text-sm font-bold transition ${scope === "mistakes" ? "bg-white text-orange-600 shadow-sm" : "text-slate-500"}`}><History className="hidden h-4 w-4 sm:block" />只练错词</button>
               </div>
-              {scope === "meaning" ? <MeaningReview key={book.id} book={book} allWords={allWords} stored={stored} viewed={viewed} accent={accent} onRateCard={onRateCard} onEnrollLegacy={onEnrollLegacy} onOpenWord={onOpenWord} /> : <div className="flex flex-wrap items-center justify-between gap-4">
+              {scope === "meaning" ? <MeaningReview support={support} key={book.id} book={book} allWords={allWords} stored={stored} viewed={viewed} accent={accent} onRateCard={onRateCard} onEnrollLegacy={onEnrollLegacy} onOpenWord={onOpenWord} /> : <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h2 className="text-2xl font-bold">{selectedWords.length} 词{scope === "due" ? "今日到期" : "曾经拼错"}</h2>
                   <p className="mt-2 text-sm text-slate-500">已建立复习计划 {planned.length} 词 · 今日待复习 {pending.length} 词</p>

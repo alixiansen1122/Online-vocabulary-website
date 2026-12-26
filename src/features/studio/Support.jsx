@@ -1,40 +1,20 @@
 import {plans} from "./plans.js";
-import { Membership, GrantPanel } from "./Membership.jsx";
-import { useRef,useCallback, useEffect, useState } from "react";
-import SponsorButton from "../vocabulary/SponsorButton.jsx";
+import { GrantPanel } from "./Membership.jsx";
+import { useCallback, useEffect, useState } from "react";
+import SupportHub from "./SupportHub.jsx";
+import {Progress} from "./SupportProgress.jsx";
+
 
 const money=n=>"¥"+(n/100).toFixed(2);
 const states={pending:"待核实",approved:"已核实",rejected:"未通过",void:"已作废"};
 const channels=["手动","微信","支付宝","爱发电"];
 
-export function Progress({info}) {
-  if(!info)return null;
-  const pct=info.goal>0?Math.floor(100*info.total/info.goal):0;
-  return <div className="support-progress">
-    <div className="studio-row"><strong>服务器生存计划</strong><small>{info.month} · {info.count} 笔支持</small></div>
-    <progress aria-label="本月服务器费用筹集进度" max={Math.max(1,info.goal)} value={Math.min(info.goal,info.total)}/>
-    <div>{money(info.total)} / {money(info.goal)} · {pct}%</div>
-    <small>按北京时间统计本月到账。爱发电在支持者中心同步，微信和支付宝人工核实。</small>
-    <small>{info.afSynced ? "爱发电上次同步 "+new Date(info.afSynced).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai"}) : "爱发电等待同步"}</small>
-  </div>;
-}
-
-export function Support({go,invoke,community,info,refresh,admin=false,onOpenAdmin}) {
-  const {call,busy,message,run,connected}=community;
+export function Support({go,user,initial,community,info,refresh,admin=false,onOpenAdmin}) {
+  const {call,busy,message,run}=community;
   const [rows,list]=useState([]);
-  const [show,pay]=useState(false);
   const [orders,setOrders]=useState([]);
-  const [claim,requestClaim]=useState({sku:"",channel:"微信"});
-  const formRef=useRef();
-  function register(sku,channel){
-    requestClaim({sku,channel});
-    pay(true);
-    requestAnimationFrame(()=>formRef.current?.scrollIntoView({block:"center"}));
-  }
-  const center=<Membership community={community} info={info} invoke={invoke} go={go} register={register} refresh={refresh}/>;
   const [members,setMembers]=useState([]);
   const [offset,page]=useState(0);
-  const [visible,share]=useState(false);
   const [failed,fail]=useState(false);
   const [accountInput,setAccountInput]=useState("");
   const [addVisible,setAddVisible]=useState(true);
@@ -59,7 +39,6 @@ export function Support({go,invoke,community,info,refresh,admin=false,onOpenAdmi
     return typeof success==="function"?success(res):success;
   });
 
-  if(!connected)return <>{center}<section><h2>为网站续杯</h2><SponsorButton/><p>登录后可登记赞助、查看月度进度和感谢墙。</p></section></>;
   const status=message && <p role="status">{message}</p>;
 
   if(admin)return <section>
@@ -231,47 +210,5 @@ export function Support({go,invoke,community,info,refresh,admin=false,onOpenAdmi
     <div className="studio-row"><button disabled={busy||!offset} onClick={()=>page(offset-50)}>上一页</button><button disabled={busy||Math.max(rows.length,orders.length)<=50} onClick={()=>page(offset+50)}>下一页</button></div>
   </section>;
 
-  return <>
-    {center}
-    <section><h2>自愿赞助</h2>
-      <Progress info={info}/>
-      <p>网站由我独立维护，感谢你分担服务器、云同步和发音制作费用。赞助自愿，金额不限，原有学习功能继续免费。</p>
-      <div className="studio-row">
-        <SponsorButton/>
-        <button onClick={()=>run(refresh)}>刷新进度</button>
-        {info?.admin && onOpenAdmin && <button className="primary" onClick={onOpenAdmin}>赞助与订阅管理</button>}
-      </div>
-      {!info&&<p>进度暂不可用，请刷新。</p>}
-    </section>
-    {info&&<section><h3>赞助登记</h3>
-      <p>微信和支付宝需要人工核实。爱发电已自动开通的订单无需再登记。普通赞助不自动开通会员。</p>
-      <button aria-expanded={show} onClick={()=>pay(!show)}>{show?"收起登记":"我已赞助，登记一下"}</button>
-      {show&&<form ref={formRef} key={claim.sku+claim.channel} className="pledge" onSubmit={e=>{
-        e.preventDefault();const form=e.currentTarget;
-        const {amount,paid,channel,suffix,alias,message,sku}=Object.fromEntries(new FormData(form));
-        save("submit",{paid,channel,suffix,alias,message,visible,sku,cents:Math.round(Number(amount)*100)},"已提交，等待管理员核实",()=>{form.reset();share(false);pay(false);requestClaim({sku:"",channel:"微信"});});
-      }}>
-        <div className="studio-row">
-          <label>申请项目 <select name="sku" value={claim.sku} onChange={e=>requestClaim({sku:e.target.value,channel:e.target.form.elements.channel.value})}>
-            <option value="">自愿赞助</option>{Object.entries(plans).map(([id,p])=><option key={id} value={id}>{p.name} ¥{p.price}</option>)}
-          </select></label>
-          <label>付款方式 <select name="channel" defaultValue={claim.channel}><option>微信</option><option>支付宝</option><option>爱发电</option></select></label>
-          <label>金额（元） <input name="amount" required readOnly={!!claim.sku} defaultValue={plans[claim.sku]?.price||""} type="number" step=".01" min=".01" max="100000"/></label>
-          <label>付款日期 <input type="date" name="paid" required defaultValue={info.today} max={info.today} min={new Date(Date.parse(info.today)-90*86400000).toISOString().slice(0,10)}/></label>
-          <label>交易单号后六位 <input name="suffix" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6}/></label>
-        </div>
-        <small>通过爱发电赞助请选择「爱发电」，填写平台订单号后六位。仅管理员可核对登记信息。请勿填写密码、验证码或完整单号。</small>
-        <label className="block"><input type="checkbox" checked={visible} onChange={e=>share(e.target.checked)}/> 核实后在感谢墙公开昵称和寄语，不展示金额</label>
-        {visible&&<div className="studio-row"><input aria-label="公开昵称" name="alias" maxLength={24} placeholder="昵称（默认匿名）"/><input name="message" aria-label="公开寄语" maxLength={100} placeholder="想对大家说的话"/></div>}
-        <button className="primary" disabled={busy}>提交登记</button>
-      </form>}
-      {message&&show&&<p role="status">{message}</p>}
-      {info.mine.map(r=><div key={r.id} className="studio-row">{r.paid} · {money(r.cents)} · {states[r.result]}
-        {r.visible&&<button disabled={busy} onClick={()=>save("hide",{id:r.id},"已取消公开")}>取消公开</button>}</div>)}
-    </section>}
-    {info&&<section><h2>赞助感谢墙</h2><small>仅展示自愿公开的最近 60 条寄语。</small>
-      {!info.wall.length&&<p>还没有公开寄语。也谢谢每一位默默支持的朋友。</p>}
-      <div className="studio-grid">{info.wall.map(r=><article className="pledge" key={r.id}><strong>♡ {r.alias||"匿名"}</strong><p>{r.message}</p></article>)}</div>
-    </section>}
-  </>;
+  return <SupportHub {...{go,user,initial,community,info,refresh,onOpenAdmin}}/>;
 }

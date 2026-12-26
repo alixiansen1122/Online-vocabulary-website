@@ -69,7 +69,8 @@ try {
   await page.reload();
   await page.getByText("今日计划",{exact:true}).waitFor();
   await click("记忆卡");
-  assert.ok(await page.locator(".study-studio").getByText(/atmosphere.*学习中/).count());
+  // “记得” enters review state 2 at stage 1, shown as 熟练.
+  await page.locator(".study-studio").getByText(/atmosphere.*阶段 1\/5.*熟练/).waitFor();
   await click("返回词汇");
   assert.deepEqual(errors,[]);
   console.log("PASS",width,"card, lookup, favorites, quiz, ZIP, homepage and reload");

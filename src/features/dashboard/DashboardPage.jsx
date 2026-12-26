@@ -564,7 +564,7 @@ function SettingsIndex({ onStudio }) {
       <button type="button" onClick={() => onStudio()}>学习中心</button>
       <button type="button" onClick={() => onStudio("appearance")}>主题与字体</button>
       <button type="button" onClick={()=>onStudio("support")}>支持者中心</button>
-      <button type="button" onClick={() => onStudio("support")}>赞助与感谢墙</button>
+      <button type="button" onClick={() => onStudio("orders")}>我的订单与登记</button>
     </div>
     <nav className="settings-categories" aria-label="设置分类">
       {["","账号与数据","词书管理","外观","学习设置","发音设置","操作设置"].map(group=>

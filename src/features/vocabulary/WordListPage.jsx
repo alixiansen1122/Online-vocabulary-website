@@ -1,3 +1,4 @@
+import SponsorButton from "./SponsorButton.jsx";
 import { dotLevelOf, levelOf } from "../studio/learning.js";
 import { isDueForReview, queue } from "../studio/schedule.js";
 import { chinaDateKey } from "../../studyStats.js";
@@ -15,7 +16,7 @@ import { WordRow } from "./WordRow.jsx";
 
 export function WordListPage({
   book,
-  listIndexes, stored, onStudio, wordBooks,
+  listIndexes, stored, onStudio, wordBooks, supportUser, access,
   onOpenFavorites, favoriteBook,
   nextBook,
   onSwitchBook,
@@ -168,9 +169,12 @@ export function WordListPage({
             <ArrowLeftRight size={18} />
           </button>
         </div>
-        <button type="button" aria-label="搜索" className="field-search" onClick={onOpenSearch}>
+        <div className="support-search">
+          <button type="button" aria-label="搜索" className="field-search" onClick={onOpenSearch}>
           <Search size={16} /> 搜索单词或释义
         </button>
+          <SponsorButton user={supportUser} access={access} go={onStudio} />
+        </div>
         <div className="reader-toolbar-actions">
           <div className="relative">
             <IconButton

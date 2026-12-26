@@ -111,7 +111,7 @@ function ReviewStudyAids({ word, stored, open, onToggle, onOpenWord }) {
   );
 }
 
-export default function MeaningReview({ book, allWords, stored, viewed, accent, onRateCard, onEnrollLegacy, onOpenWord }) {
+export default function MeaningReview({ support, book, allWords, stored, viewed, accent, onRateCard, onEnrollLegacy, onOpenWord }) {
   const [range, setRange] = useState("book");
   const [batchLimit, setBatchLimit] = useState(() => stored?.dailyReview || 30);
   const [legacyNotice, setLegacyNotice] = useState("");
@@ -617,6 +617,7 @@ export default function MeaningReview({ book, allWords, stored, viewed, accent, 
                 </button>
               )}
               <button type="button" className={secondary} onClick={() => setRun(null)}>返回复习概览</button>
+              {support}
             </div>
           </>
         )}
@@ -640,6 +641,7 @@ export default function MeaningReview({ book, allWords, stored, viewed, accent, 
             <Headphones className="h-3.5 w-3.5" />{blind ? "盲听中" : "盲听"}
           </button>
           <button type="button" className="p-2" onClick={() => setRun(null)}>返回概览</button>
+            {support}
         </div>
       </div>
       {word ? (
