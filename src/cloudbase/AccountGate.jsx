@@ -179,6 +179,11 @@ export default function AccountGate({ loadClient, resume, env }) {
         setEditing(false);
         setAccount(previous => previous?.userId === owner ? previous : {
           userId: owner, agent: client.agent, email: user.email, displayName: "邮箱账号",
+          coachProfile: import.meta.env.VITE_COACH_PROFILE_SYNC === "true" ? async (action,profile) => {
+            const result = await client.db.rpc("reader_coach_profile",{p_uid:uid,p_action:action,p_input:profile});
+            if (result.error) throw Error("云端偏好不可用");
+            return result.data;
+          } : undefined,
           transport: cloudTransport(client.db, uid, owner, client.syncOrders),
           managePassword: () => setEditing(true),
           async signOut() {

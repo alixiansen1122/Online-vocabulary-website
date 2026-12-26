@@ -3,6 +3,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Compass, Play } from "lucide-react";
 import { readIntent } from "../../agent/intent.ts";
 import { run } from "../../agent/run.ts";
+import { loadProfile } from "../../agent/profile.js";
+import SaveWords from "./SaveWords.jsx";
+import Profile from "./Profile.jsx";
 import CoachPractice from "./CoachPractice.jsx";
 import "./coach.css";
 
@@ -20,9 +23,10 @@ function ExecutionLog({steps,online}) {
   </details>;
 }
 
-export default function CoachCard({user, book, local, preferences, onAttempt}) {
+export default function CoachCard({user, book, books, edit, local, preferences, onAttempt}) {
   const owner = user?.userId || "portable";
-  const [filters, setFilters] = useState({minutes:10,days:7,minimum:1,scope:"wrong"});
+  const [profile, remember] = useState(()=>loadProfile(owner));
+  const [filters, setFilters] = useState({minutes:profile.enabled ? profile.minutes : 10,days:7,minimum:1,scope:"wrong"});
   const [prompt, write] = useState("");
   const [online, consent] = useState(false);
   const [busy, wait] = useState(false);
@@ -58,6 +62,7 @@ export default function CoachCard({user, book, local, preferences, onAttempt}) {
       const history = await bounded(local.coachHistory(),task.signal);
       const data = await run({owner,history,book,records:preferences.spellingRecords,now:Date.now()},{
         request:prompt.trim() || "按照所选条件安排拼写练习",filters:f,signal:task.signal,
+        profile:profile.enabled ? {goal:profile.goal,interest:profile.interest} : null,
         invoke:online ? user.agent : undefined,
         onStep:step=>trace(previous=>[...previous,step])
       });
@@ -118,8 +123,12 @@ export default function CoachCard({user, book, local, preferences, onAttempt}) {
             {!!words.length && <button className="coach-primary" onClick={()=>start(words)}><Play size={14}/>开始练习</button>}
             <button onClick={reset}>取消计划</button>
           </div>
+          {!!words.length && <SaveWords owner={owner} state={preferences} book={book} books={books}
+            words={words} request={prompt} edit={edit}/>}
         </div>}
         {!!steps.length && <ExecutionLog steps={steps} online={online}/>}
+        <Profile owner={owner} sync={user?.coachProfile} value={profile}
+          update={next=>{remember(next);change("minutes",next.enabled ? next.minutes : 10);}}/>
       </>}
   </section>;
 }
