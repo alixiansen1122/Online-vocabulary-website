@@ -26,10 +26,10 @@ test("本地阅读结构与云端一致，拒绝多余的工具请求和错误�
 
 import { createService } from "../cloudfunctions/reader-agent/service.js";
 test("模型对话和阅读走纯文本 JSON，不发送工具定义，畸形响应被拒绝",async()=>{
-  const config={allowed:["a"],key:"fixture",model:"fixture",endpoint:"https://example.invalid"};
+  const config={allowed:["a"],key:"fixture"};
   let malformed=false;
   const service=createService({config,request:async (url,init)=>{
-    assert.equal(url,config.endpoint);
+    assert.equal(url,"https://open.bigmodel.cn/api/paas/v4/chat/completions");
     const body=JSON.parse(init.body);
     assert.ok(!body.tools);
     const input=JSON.parse(body.messages[1].content);

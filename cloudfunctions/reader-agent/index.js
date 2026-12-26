@@ -3,7 +3,7 @@ import { env } from "node:process";
 import { createService } from "./service.js";
 
 const service = createService({config:{
-  key:env.AGENT_API_KEY, endpoint:env.AGENT_ENDPOINT, model:env.AGENT_MODEL,
+  key:env.ZHIPU_API_KEY?.trim(),
   allowed:(env.AGENT_ALLOWED_UIDS || "").split(",").map(s=>s.trim()).filter(Boolean)
 }});
 export async function main(event, context) {

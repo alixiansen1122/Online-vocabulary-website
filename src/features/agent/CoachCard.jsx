@@ -103,7 +103,7 @@ export default function CoachCard({user, book, books, edit, local, preferences, 
             {busy && <button type="button" onClick={reset}>取消</button>}
           </div>
           {user?.agent ? <label><input type="checkbox" checked={online} disabled={busy}
-            onChange={e=>{reset();consent(e.target.checked);}}/> 使用云端 AI · 发送指令、启用的偏好和汇总数量，不发送学习明细</label>
+            onChange={e=>{reset();consent(e.target.checked);}}/> 使用云端 AI · 向智谱 GLM-4.7-Flash 发送指令、启用的偏好和汇总数量，不发送学习明细</label>
             : <small>本地模式 · 支持分钟数、天数、错词次数和到期复习。也可以直接选条件。</small>}
         </form>
         {error && <p role="alert">{error}</p>}

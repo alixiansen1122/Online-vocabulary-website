@@ -5,7 +5,7 @@ import { readIntent } from "./agent/intent.ts";
 import { createService } from "../cloudfunctions/reader-agent/service.js";
 
 const defaults = {minutes:10, days:7, scope:"wrong",minimum:1};
-const config = {key:"fixture",model:"fixture",endpoint:"https://example.invalid",allowed:["test"]};
+const config = {key:"fixture",allowed:["test"]};
 const identity = {uid:"test"};
 const planRequest = {mode:"plan",request:"练习错词",filters:defaults,results:[],profile:null};
 const now = Date.parse("2026-01-04T03:00:00Z");
