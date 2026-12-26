@@ -5,6 +5,8 @@ create table if not exists public.coach_policy(
  opened boolean not null default false,
  basic int[] not null default '{5,1,1}', plus int[] not null default '{50,10,5}'
 );
+alter table public.coach_policy add column if not exists lifetime int[] not null default '{15,3,2}';
+alter table public.coach_policy add column if not exists pro int[] not null default '{100,20,10}';
 create table if not exists public.coach_meter(
  ticket uuid primary key default gen_random_uuid(), who text not null, day date not null,
  category integer not null, started timestamptz default now(), outcome text default 'pending',
@@ -22,7 +24,7 @@ create or replace function public.reader_coach_meter(p_key text,p_uid text,p jso
  returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $fn$
 declare
  cfg public.coach_policy; d date:=(now() at time zone 'Asia/Shanghai')::date;
- op text:=p->>'op'; cat int:=(p->>'category')::int; t uuid; cached jsonb; is_plus boolean;
+ op text:=p->>'op'; cat int:=(p->>'category')::int; t uuid; cached jsonb; is_plus boolean; access_info jsonb; trial_cat int;
  cap int[]; used int[]; admin boolean; refkey text:=nullif(p->>'cache','');
 begin
  select * into cfg from public.coach_policy where secret_hash=sha256(convert_to(p_key,'UTF8'));
@@ -30,8 +32,11 @@ begin
  if coalesce(p_uid,'')='' or not exists(select 1 from auth.users where sub=p_uid and type='external')
    then return '{"error":"DENIED"}';end if;
  admin:=exists(select 1 from public.studio_operators where user_id=p_uid);
- is_plus:=exists(select 1 from public.support_members where who=p_uid and enabled);
- cap:=case when is_plus then cfg.plus else cfg.basic end;
+ access_info:=public.support_access(p_uid);
+ is_plus:=(access_info->>'member')::boolean;
+ cap:=case access_info->>'tier' when 'pro' then cfg.pro when 'legacy' then cfg.plus when 'lifetime' then cfg.lifetime else cfg.basic end;
+ select category into trial_cat from public.support_trials where who=p_uid and day=d;
+ if trial_cat is not null and not (access_info->>'pro')::boolean then cap[trial_cat]:=cap[trial_cat]+1;end if;
  if op='metrics' then
    if not admin then raise insufficient_privilege;end if;
    return (select jsonb_build_object('day',d,'calls',count(*),'ok',count(*) filter(where outcome='ok'),
@@ -57,7 +62,7 @@ begin
      on day=d and who=p_uid and category=i and (outcome='ok' or (outcome='pending' and started>now()-interval '2 minutes'))
    group by i
  ) x;
- if op='status' then return jsonb_build_object('allowed',cfg.opened or (admin and coalesce(p->>'pilot','')='true'),'caps',cap,'used',used,'admin',admin,'plus',is_plus);end if;
+ if op='status' then return jsonb_build_object('allowed',cfg.opened or (admin and coalesce(p->>'pilot','')='true'),'caps',cap,'used',used,'admin',admin,'plus',is_plus,'tier',access_info->>'tier','trial',not exists(select 1 from public.support_trials where who=p_uid));end if;
  if op is null or op<>'reserve' or cat is null or cat not between 1 and 3 then raise insufficient_privilege;end if;
  if (select count(*) from public.coach_meter where who=p_uid and started>now()-interval '1 minute')>=20 then return '{"error":"BUSY"}';end if;
  if not cfg.opened and not (admin and coalesce(p->>'pilot','')='true') then return '{"error":"DENIED"}';end if;

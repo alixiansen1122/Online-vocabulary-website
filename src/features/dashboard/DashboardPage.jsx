@@ -109,7 +109,7 @@ export function DashboardPage({
         <SettingsIndex onStudio={onStudio} />
         {(import.meta.env.VITE_READER_COACH === "true" || new URLSearchParams(window.location.search).get("coach") === "1") &&
           <Suspense fallback={<p>正在打开学习教练…</p>}>
-            <CoachCard key={JSON.stringify([currentUser?.userId, activeBook.id])}
+            <CoachCard onUpgrade={()=>onStudio("support")} key={JSON.stringify([currentUser?.userId, activeBook.id])}
               user={currentUser} book={activeBook} books={wordBooks} local={local} preferences={preferences}
               onAttempt={onCoachAttempt} edit={onCoachEdit} onOpenWord={onOpenWord} />
           </Suspense>}
@@ -563,6 +563,7 @@ function SettingsIndex({ onStudio }) {
       <input type="search" placeholder="搜索设置，如发音、字号" aria-label="搜索设置" value={text} onChange={event=>filter(event,event.target.value)} />
       <button type="button" onClick={() => onStudio()}>学习中心</button>
       <button type="button" onClick={() => onStudio("appearance")}>主题与字体</button>
+      <button type="button" onClick={()=>onStudio("support")}>支持者中心</button>
       <button type="button" onClick={() => onStudio("support")}>赞助与感谢墙</button>
     </div>
     <nav className="settings-categories" aria-label="设置分类">

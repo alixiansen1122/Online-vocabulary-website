@@ -9,7 +9,8 @@ import { EBBINGHAUS_INTERVAL_DAYS, effectiveCutoff, formatDueLabel, formatNextIn
 import Synonyms from "../vocabulary/Synonyms.jsx";
 import { Vault } from "./Vault.jsx";
 import { useCommunity } from "./useCommunity.js";
-import { Support, Progress } from "./Support.jsx";
+import { MemberNotice } from "./Membership.jsx";
+import { Support } from "./Support.jsx";
 import { Poster, Report } from "./Journal.jsx";
 import { Appearance } from "./Appearance.jsx";
 import { Community } from "./Community.jsx";
@@ -18,7 +19,7 @@ import { SynonymQuiz } from "./SynonymQuiz.jsx";
 import { ReadingLab } from "./ReadingLab.jsx";
 
 const coachEnabled=import.meta.env.VITE_READER_COACH==="true";
-const primaryPages={home:"今日",...(coachEnabled?{coach:"AI 教练"}:{}),review:"记忆卡",walkman:"随身听",quiz:"测验",reading:"阅读",report:"报告",appearance:"主题",support:"赞助"};
+const primaryPages={home:"今日",...(coachEnabled?{coach:"AI 教练"}:{}),review:"记忆卡",walkman:"随身听",quiz:"测验",reading:"阅读",report:"报告",appearance:"主题",support:"支持者中心"};
 const secondaryPages={poster:"打卡",errors:"易错词",community:"公告与词书",feedback:"反馈",backup:"备份"};
 const icons={coach:Compass,home:CalendarDays,walkman:Headphones,poster:Camera,report:ChartColumn,appearance:Palette,support:Heart,review:Layers,quiz:ListChecks,reading:BookOpen,errors:SpellCheck,community:Library,feedback:MessageCircle,backup:HardDrive,admin:SlidersHorizontal};
 const ratings=["忘记","模糊","记得","已掌握"];
@@ -37,13 +38,32 @@ export default function Studio(props) {
   const setInfo = (value) => { saveInfo(value); receive(value); };
   const elapsed=hours(owner,today).reduce((a,b)=>a+b,0);
   const { call: communityCall, connected: communityConnected } = community;
-  async function refresh(){ setInfo(await communityCall({action:"support.info",syncOrders:true})); }
+  async function refresh(syncOrders=true){
+    const latest=await communityCall({action:"support.info",syncOrders});
+    setInfo(latest);window.dispatchEvent(new Event("coach-usage"));return latest;
+  }
   useEffect(()=>{
     let current=true;
     if(communityConnected && ["home","support","poster","admin","appearance","report"].includes(area))
       communityCall({action:"support.info",syncOrders:area==="support"||area==="admin"}).then(data=>{if(current){saveInfo(data);receive(data);}}).catch(()=>{if(current){saveInfo(null);receive(null);}});
     return ()=>{current=false;};
-  },[communityCall,communityConnected,area,today,receive]);
+  },[communityCall,communityConnected,area,today,receive,access.pro]);
+  useEffect(()=>{
+    if(!communityConnected||area!=="support")return;
+    let active=true,last=Date.now();
+    const sync=async()=>{
+      if(document.hidden||Date.now()-last<5000)return;
+      last=Date.now();
+      try{
+        const data=await communityCall({action:"support.info",syncOrders:true});
+        if(active){saveInfo(data);receive(data);window.dispatchEvent(new Event("coach-usage"));}
+      }catch{/* Keep the latest checked order history visible while offline. */}
+    };
+    window.addEventListener("focus",sync);
+    const interval=setInterval(sync,65000);
+    const stop=setTimeout(()=>clearInterval(interval),600000);
+    return ()=>{active=false;window.removeEventListener("focus",sync);clearInterval(interval);clearTimeout(stop);};
+  },[area,communityConnected,communityCall,receive]);
   useEffect(()=>{
     const id=setInterval(()=>clock(Date.now()),30000);
     return ()=>clearInterval(id);
@@ -70,9 +90,12 @@ export default function Studio(props) {
   const mainTabs=community.index?.admin ? {...primaryPages,admin:"运营管理"} : primaryPages;
   return <main className="study-studio">
     <header className="studio-row"><button aria-label="返回词汇" onClick={back}><ArrowLeft size={18}/> 词汇</button>
-      <h1><Sprout size={21}/> 学习中心{member && <small>♡ 永久支持者</small>}</h1><button onClick={settings}><Settings size={17}/> 设置</button></header>
+      <h1><Sprout size={21}/> 学习中心{member && <small>♡ {access.pro?"AI Pro":"永久支持者"}</small>}</h1><button onClick={settings}><Settings size={17}/> 设置</button></header>
     <nav className="studio-row" aria-label="主要功能">{Object.entries(mainTabs).map(([k,v])=>{const Icon=icons[k];return <button key={k} aria-pressed={area===k} onClick={()=>go(k)}><Icon size={16}/>{v}</button>;})}</nav>
     <nav className="studio-row studio-subnav" aria-label="更多工具">{Object.entries(secondaryPages).map(([k,v])=>{const Icon=icons[k];return <button key={k} aria-pressed={area===k} onClick={()=>go(k)}><Icon size={14}/>{v}</button>;})}</nav>
+    {["home","report","support"].includes(area)&&<MemberNotice key={owner} access={access} area={area} now={now} info={info}
+      eligible={!!milestone||area==="report"||!!book.chapters?.some(c=>c.words.length&&c.words.every(w=>stored.viewed[w.id]))}
+      call={communityConnected?communityCall:null} support={()=>go("support")}/>}
     {coachEnabled&&area==="admin"&&community.index?.admin&&<Usage admin invoke={user?.agent}/>}
     {coachEnabled&&area==="coach"&&<CoachHub key={JSON.stringify([owner,book.id])} learning={props} due={due} seen={seen} fresh={fresh}
       today={today} views={stats?day?.wordViews||0:null} mistakes={errors.mistakes} begin={begin}/>}
@@ -104,16 +127,16 @@ export default function Studio(props) {
         </section>
       </div>
       <section><h3>今日手记</h3>{milestone && <p>{milestone}</p>}<div className="studio-row"><button className="primary" onClick={()=>go("poster")}>生成打卡海报</button><button onClick={()=>go("report")}>学习报告</button></div>
-        <Progress info={info}/><button onClick={()=>go("support")}>为网站续杯 · 感谢墙</button>
+        <button onClick={()=>go("support")}>支持者中心 · 感谢墙</button>
       </section>
       <section><h3>本书掌握度</h3><div className="studio-row">{levels.map((l,i)=><span key={l}><i className="study-dot" data-level={l}/>{l} {book.words.filter(w=>levelOf(stored,w.id)===i).length}</span>)}</div>
         <label><input type="checkbox" checked={stored.startHome} onChange={()=>setStored(s=>({...s,startHome:!s.startHome}))}/> 下次打开先看学习中心</label></section>
     </>}
     {area==="appearance" && <Appearance {...props} member={member} support={()=>go("support")}/>}
     {area==="walkman" && <Walkman book={book} stored={stored} due={due} todayViewed={todayViewed} wordById={wordById} open={open}/>}
-    {area==="poster" && <Poster stats={stats} today={today} member={member} elapsed={elapsed} reviewedToday={done} dueRemaining={due.length}/>}
+    {area==="poster" && <Poster pro={access.pro} stats={stats} today={today} member={member} elapsed={elapsed} reviewedToday={done} dueRemaining={due.length}/>}
     {area==="report" && <Report key={String(member)} member={member} support={()=>go("support")} {...props} today={today} stats={stats} errors={errors}/>}
-    {(area==="support" || (area==="admin"&&community.index?.admin)) && <Support key={area} admin={area==="admin"} community={community} info={info} refresh={refresh} onOpenAdmin={()=>go("admin")}/>}
+    {(area==="support" || (area==="admin"&&community.index?.admin)) && <Support go={go} invoke={user?.agent} key={area} admin={area==="admin"} community={community} info={info} refresh={refresh} onOpenAdmin={()=>go("admin")}/>}
     {run && <Session {...props} now={now} go={go} run={run} start={start} exit={()=>go(area)}/>}
     {!run && area==="review" && <section><h2>艾宾浩斯记忆卡</h2><p>先回想，再按实际记忆评分。全站统一按 {EBBINGHAUS_INTERVAL_DAYS.join("、")} 天安排下次复习，与底栏「复习」共用同一套进度；今日有效浏览新入池 {todayEnrolled.length} 词。</p>
       <div className="studio-row"><button className="primary" disabled={!due.length} onClick={()=>begin(due)}>今日到期 {due.length}</button>

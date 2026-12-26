@@ -1,4 +1,4 @@
-import {useEffect,useState} from "react";
+import {useCallback,useEffect,useState} from "react";
 import Dexie from "dexie";
 
 export const palettes=[
@@ -21,6 +21,9 @@ function assets(){
 export function useSupporter(user){
   const owner=user?.userId,transport=user?.transport;
   const [result,set]=useState(null);
+  const receive=useCallback(info=>{
+    if(typeof info?.member==="boolean")set({owner,pro:!!info.pro,lifetime:info.lifetime??info.member,until:info.until,legacy:!!info.legacy});
+  },[owner]);
   useEffect(()=>{
     if(!transport)return;
     let live=true,sequence=0;
@@ -29,16 +32,25 @@ export function useSupporter(user){
       try{
         const r=await transport("/api/studio",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({owner,action:"support.info"})});
         const data=await r.json();
-        if(live&&n===sequence&&r.ok&&typeof data.member==="boolean")set({owner,member:data.member});
+        if(live&&n===sequence&&r.ok&&typeof data.member==="boolean")receive(data);
       }catch{/* ignore */}
     }
     check();
     window.addEventListener("focus",check);
     const timer=setInterval(()=>{if(!document.hidden)check();},300000);
     return ()=>{live=false;clearInterval(timer);window.removeEventListener("focus",check);};
-  },[owner,transport]);
-  return {member:!!transport&&result?.owner===owner&&result?.member===true,
-    receive:info=>{if(typeof info?.member==="boolean")set({owner,member:info.member});}};
+  },[owner,transport,receive]);
+  const [expired,expire]=useState(null);
+  useEffect(()=>{
+    if(!result?.pro)return;
+    const delay=Date.parse(result.until)-Date.now();
+    if(delay>2147483000)return;
+    const timer=setTimeout(()=>expire(result.until),Math.max(0,delay+50));
+    return ()=>clearTimeout(timer);
+  },[result]);
+  const current=transport&&result?.owner===owner?result:null;
+  const pro=!!current?.pro&&current.until!==expired;
+  return {member:!!current?.lifetime||pro,pro,until:current?.until,lifetime:!!current?.lifetime,legacy:!!current?.legacy,receive};
 }
 export function useAppearance(owner,color,plain,member){
   const [files,set]=useState({});

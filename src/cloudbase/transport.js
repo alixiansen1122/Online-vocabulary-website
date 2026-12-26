@@ -119,7 +119,7 @@ export function cloudTransport(db, uid, owner, syncOrders) {
         // An outage must leave the last verified progress and manual claims available.
         await Promise.race([Promise.resolve().then(syncOrders).catch(()=>{}),new Promise(resolve=>setTimeout(resolve,4500))]);
       }
-      const {data,error}=await db.rpc(payload.action?.startsWith("support.") ? "reader_support" : "reader_studio",{p_uid:uid,p_input:payload});
+      const {data,error}=await db.rpc(payload.action?.startsWith("support.") ? "reader_billing" : "reader_studio",{p_uid:uid,p_input:payload});
       if(error || !data) throw new Error("操作未完成，请检查权限和网络");
       if(payload.action==="retrieve" && data.manifest) {
         const [head,...books]=data.manifest.map(part=>JSON.parse(part));

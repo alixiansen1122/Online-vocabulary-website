@@ -8,7 +8,7 @@ import reviewed from "../../data/reviewed-synonyms.json";
 import {staticBilingualExamples} from "../vocabulary/examples.js";
 import Usage from "./Usage.jsx";
 
-export default function WordTutor({word,sentence,record,note,onChangeNote,invoke,close}){
+export default function WordTutor({word,onUpgrade,sentence,record,note,onChangeNote,invoke,close}){
   const dialog=useRef();
   const examples=staticBilingualExamples(word);
   const related=distinctSynonyms(word.term,reviewed.entries[word.term.toLowerCase()]?.items);
@@ -83,7 +83,7 @@ export default function WordTutor({word,sentence,record,note,onChangeNote,invoke
         <small>点击生成会将单词、公开词书资料、输入内容和上轮回答发送至智谱。请勿输入隐私信息。</small>
         <button className="coach-primary" disabled={busy||((reply||task==="自由提问"||task==="例句解析")&&!question.trim())}>{busy?"正在生成…":reply?"追问":"生成讲解"}</button>
       </form>}
-      {message&&<p role="status">{message}</p>}<Usage invoke={invoke}/>
+      {message&&<p role="status">{message}</p>}<Usage invoke={invoke} onUpgrade={onUpgrade}/>
     </div>
   </dialog>;
 }

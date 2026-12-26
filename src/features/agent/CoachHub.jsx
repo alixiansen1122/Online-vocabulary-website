@@ -80,7 +80,7 @@ export default function CoachHub({learning,due,seen,fresh,today,views,mistakes,b
         <small>按累计错误排序，最多展示 30 词。仅比较最近一次错拼和正确字母。</small>
       </details>}
     </section>
-    <CoachCard user={user} local={local} book={book} books={wordBooks} preferences={stored} edit={setStored}
+    <CoachCard onUpgrade={()=>learning.onStudio("support")} user={user} local={local} book={book} books={wordBooks} preferences={stored} edit={setStored}
       onAttempt={onAttempt} onOpenWord={open} onMeaning={begin} onGoal={remember}/>
     <Workshop learning={learning} recent={recent} owner={owner}/>
   </>;

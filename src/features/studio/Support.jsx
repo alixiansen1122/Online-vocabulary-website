@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import {plans} from "./plans.js";
+import { Membership, GrantPanel } from "./Membership.jsx";
+import { useRef,useCallback, useEffect, useState } from "react";
 import SponsorButton from "../vocabulary/SponsorButton.jsx";
 
 const money=n=>"¥"+(n/100).toFixed(2);
@@ -12,27 +14,36 @@ export function Progress({info}) {
     <div className="studio-row"><strong>服务器生存计划</strong><small>{info.month} · {info.count} 笔支持</small></div>
     <progress aria-label="本月服务器费用筹集进度" max={Math.max(1,info.goal)} value={Math.min(info.goal,info.total)}/>
     <div>{money(info.total)} / {money(info.goal)} · {pct}%</div>
-    <small>按北京时间统计本月赞助。爱发电进入赞助页或刷新时同步，微信和支付宝人工核实。</small>
+    <small>按北京时间统计本月到账。爱发电在支持者中心同步，微信和支付宝人工核实。</small>
     <small>{info.afSynced ? "爱发电上次同步 "+new Date(info.afSynced).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai"}) : "爱发电等待同步"}</small>
   </div>;
 }
 
-export function Support({community,info,refresh,admin=false,onOpenAdmin}) {
+export function Support({go,invoke,community,info,refresh,admin=false,onOpenAdmin}) {
   const {call,busy,message,run,connected}=community;
   const [rows,list]=useState([]);
+  const [show,pay]=useState(false);
+  const [orders,setOrders]=useState([]);
+  const [claim,requestClaim]=useState({sku:"",channel:"微信"});
+  const formRef=useRef();
+  function register(sku,channel){
+    requestClaim({sku,channel});
+    pay(true);
+    requestAnimationFrame(()=>formRef.current?.scrollIntoView({block:"center"}));
+  }
+  const center=<Membership community={community} info={info} invoke={invoke} go={go} register={register} refresh={refresh}/>;
   const [members,setMembers]=useState([]);
   const [offset,page]=useState(0);
   const [visible,share]=useState(false);
   const [failed,fail]=useState(false);
-  const [show,pay]=useState(false);
   const [accountInput,setAccountInput]=useState("");
   const [addVisible,setAddVisible]=useState(true);
-  const [addGrant,setAddGrant]=useState(true);
+  const [addGrant,setAddGrant]=useState(false);
   const [editing,setEditing]=useState(null);
 
   const load=useCallback(()=>call({action:"support.list",offset}).then(data=>{
     list(data.rows||[]);
-    setMembers(data.members||[]);
+    setMembers(data.members||[]);setOrders(data.orders||[]);
   }),[call,offset]);
 
   useEffect(()=>{
@@ -48,15 +59,16 @@ export function Support({community,info,refresh,admin=false,onOpenAdmin}) {
     return typeof success==="function"?success(res):success;
   });
 
-  if(!connected)return <section><h2>为网站续杯</h2><SponsorButton/><p>登录后可登记赞助、查看月度进度和感谢墙。</p></section>;
+  if(!connected)return <>{center}<section><h2>为网站续杯</h2><SponsorButton/><p>登录后可登记赞助、查看月度进度和感谢墙。</p></section></>;
   const status=message && <p role="status">{message}</p>;
 
   if(admin)return <section>
-    <div className="studio-row"><h2>赞助与永久支持者管理</h2>
+    <div className="studio-row"><h2>赞助与会员管理</h2>
       <button disabled={busy} onClick={()=>run(async()=>{await load();fail(false);await refresh();return "已刷新";})}>刷新全部数据</button>
     </div>
     <Progress info={info}/>
     {status}
+    <GrantPanel orders={orders} busy={busy} save={save}/>
 
     <div className="pledge">
       <h3>修改赞助进度</h3>
@@ -97,7 +109,7 @@ export function Support({community,info,refresh,admin=false,onOpenAdmin}) {
         }}>撤销身份</button>
       </div>
       <details open={members.length>0}>
-        <summary>当前永久支持者名单 · {members.length} 人</summary>
+        <summary>人工永久授权名单 · {members.length} 人</summary>
         {!members.length && <p><small>暂无已授权账号</small></p>}
         {members.map(m=><div key={m.who} className="studio-row">
           <span><strong>{m.email||m.who}</strong>{m.email && <small> ({m.who})</small>}</span>
@@ -128,9 +140,9 @@ export function Support({community,info,refresh,admin=false,onOpenAdmin}) {
           suffix:suffix||"000000",
           account:String(fd.get("account")||"").trim(),
           visible:addVisible,
-          grantMember:addGrant,
+          grantMember:addGrant&&fd.get("result")==="approved",
           result:String(fd.get("result")||"approved"),
-        },"赞助人记录已添加",()=>{form.reset();setAddVisible(true);setAddGrant(true);});
+        },"赞助人记录已添加",()=>{form.reset();setAddVisible(true);setAddGrant(false);});
       }}>
         <div className="studio-row">
           <label>赞助人昵称 <input name="alias" maxLength={24} placeholder="感谢墙显示昵称（留空为匿名）"/></label>
@@ -146,7 +158,7 @@ export function Support({community,info,refresh,admin=false,onOpenAdmin}) {
         </div>
         <div className="studio-row">
           <label><input type="checkbox" checked={addVisible} onChange={e=>setAddVisible(e.target.checked)}/> 在感谢墙公开显示</label>
-          <label><input type="checkbox" checked={addGrant} onChange={e=>setAddGrant(e.target.checked)}/> 若填了关联账号，同时开通永久支持者</label>
+          <label><input type="checkbox" checked={addGrant} onChange={e=>setAddGrant(e.target.checked)}/> 若填了关联账号，同时开通永久支持者（仅限已核实）</label>
         </div>
         <button className="primary" disabled={busy}>添加赞助人</button>
       </form>
@@ -158,29 +170,29 @@ export function Support({community,info,refresh,admin=false,onOpenAdmin}) {
     {!failed&&!rows.length&&<p>本页暂无赞助记录</p>}
     {rows.slice(0,50).map(r=>{
       function review(result){
-        if(confirm("确认将这笔 "+money(r.cents)+" 标为「"+states[result]+"」？"))save("review",{id:r.id,result},"记录已更新");
+        if(confirm("确认将这笔 "+money(r.cents)+" 标为「"+states[result]+"」？"+(r.sku&&result==="approved"?"将为此账号开通"+plans[r.sku].name+"。请核实实际到账和订单归属。":"")))save("review",{id:r.id,result},"记录已更新");
       }
       const isEditing=editing?.id===r.id;
       const whoLabel=r.who==="manual"?"手动添加":(r.email?r.email+" ("+r.who+")":r.who);
       return <article className="pledge" key={r.id}>
-        <strong>{states[r.result]} · {money(r.cents)} · {r.paid} {r.channel} · 尾号 {r.suffix}</strong>
+        <strong>{r.sku?plans[r.sku]?.name+" · ":""}{states[r.result]} · {money(r.cents)} · {r.paid} {r.channel} · 尾号 {r.suffix}</strong>
         <p>账号：{whoLabel}{r.member?" · ♡ 永久支持者":""}</p>
         <p>{r.visible?"公开："+(r.alias||"匿名")+(r.message?" · "+r.message:""):"不公开"}{!r.visible&&r.alias?"（备存昵称："+r.alias+"）":""}</p>
         <div className="studio-row">
           {r.result==="pending" && <><button disabled={busy} className="primary" onClick={()=>review("approved")}>确认到账</button><button disabled={busy} onClick={()=>review("rejected")}>不通过</button></>}
-          {r.result==="approved" && <button disabled={busy} onClick={()=>review("void")}>作废记录</button>}
-          {r.who!=="manual" && <button disabled={busy} onClick={()=>{
+          {!r.sku&&r.result==="approved" && <button disabled={busy} onClick={()=>review("void")}>作废记录</button>}
+          {!r.sku&&r.who!=="manual" && <button disabled={busy} onClick={()=>{
             if(confirm((r.member?"撤销":"授予")+" "+whoLabel+" 永久支持者身份？"))
               save("grant",{account:r.who,enabled:!r.member},"永久支持者身份已更新");
           }}>{r.member?"撤销永久支持者":"授予永久支持者"}</button>}
-          <button disabled={busy} onClick={()=>setEditing(isEditing?null:{
+          {!r.sku&&<><button disabled={busy} onClick={()=>setEditing(isEditing?null:{
             id:r.id,alias:r.alias||"",message:r.message||"",amount:(r.cents/100).toFixed(2),
             paid:r.paid,channel:r.channel,suffix:r.suffix,visible:!!r.visible,result:r.result,
           })}>{isEditing?"取消编辑":"编辑"}</button>
           <button disabled={busy} onClick={()=>{
             if(confirm("确认彻底删除这条赞助记录（"+(r.alias||whoLabel)+" · "+money(r.cents)+"）？删除后不可恢复。"))
               save("delete",{id:r.id},"记录已删除",()=>{if(isEditing)setEditing(null);});
-          }}>删除</button>
+          }}>删除</button></>}
         </div>
         {isEditing && <form className="pledge" onSubmit={e=>{
           e.preventDefault();
@@ -216,13 +228,13 @@ export function Support({community,info,refresh,admin=false,onOpenAdmin}) {
         </form>}
       </article>;
     })}
-    <div className="studio-row"><button disabled={busy||!offset} onClick={()=>page(offset-50)}>上一页</button><button disabled={busy||rows.length<=50} onClick={()=>page(offset+50)}>下一页</button></div>
+    <div className="studio-row"><button disabled={busy||!offset} onClick={()=>page(offset-50)}>上一页</button><button disabled={busy||Math.max(rows.length,orders.length)<=50} onClick={()=>page(offset+50)}>下一页</button></div>
   </section>;
 
   return <>
-    <section><h2>{info?.member?"♡ 永久支持者":"为网站续杯"}</h2>
+    {center}
+    <section><h2>自愿赞助</h2>
       <Progress info={info}/>
-      <p>永久支持者可使用七套主题、本机字体与背景、金色年轮海报、近 30 天和年度分析，以及抢先体验功能。人工授权，无需续订。</p>
       <p>网站由我独立维护，感谢你分担服务器、云同步和发音制作费用。赞助自愿，金额不限，原有学习功能继续免费。</p>
       <div className="studio-row">
         <SponsorButton/>
@@ -232,16 +244,19 @@ export function Support({community,info,refresh,admin=false,onOpenAdmin}) {
       {!info&&<p>进度暂不可用，请刷新。</p>}
     </section>
     {info&&<section><h3>赞助登记</h3>
-      <p>付款后请登记，管理员人工核实后可授予永久支持者徽章和专属海报。提交登记不会扣款。</p>
+      <p>微信和支付宝需要人工核实。爱发电已自动开通的订单无需再登记。普通赞助不自动开通会员。</p>
       <button aria-expanded={show} onClick={()=>pay(!show)}>{show?"收起登记":"我已赞助，登记一下"}</button>
-      {show&&<form className="pledge" onSubmit={e=>{
+      {show&&<form ref={formRef} key={claim.sku+claim.channel} className="pledge" onSubmit={e=>{
         e.preventDefault();const form=e.currentTarget;
-        const {amount,paid,channel,suffix,alias,message}=Object.fromEntries(new FormData(form));
-        save("submit",{paid,channel,suffix,alias,message,visible,cents:Math.round(Number(amount)*100)},"已提交，等待管理员核实",()=>{form.reset();share(false);});
+        const {amount,paid,channel,suffix,alias,message,sku}=Object.fromEntries(new FormData(form));
+        save("submit",{paid,channel,suffix,alias,message,visible,sku,cents:Math.round(Number(amount)*100)},"已提交，等待管理员核实",()=>{form.reset();share(false);pay(false);requestClaim({sku:"",channel:"微信"});});
       }}>
         <div className="studio-row">
-          <label>付款方式 <select name="channel"><option>微信</option><option>支付宝</option><option>爱发电</option></select></label>
-          <label>金额（元） <input name="amount" required type="number" step=".01" min=".01" max="100000"/></label>
+          <label>申请项目 <select name="sku" value={claim.sku} onChange={e=>requestClaim({sku:e.target.value,channel:e.target.form.elements.channel.value})}>
+            <option value="">自愿赞助</option>{Object.entries(plans).map(([id,p])=><option key={id} value={id}>{p.name} ¥{p.price}</option>)}
+          </select></label>
+          <label>付款方式 <select name="channel" defaultValue={claim.channel}><option>微信</option><option>支付宝</option><option>爱发电</option></select></label>
+          <label>金额（元） <input name="amount" required readOnly={!!claim.sku} defaultValue={plans[claim.sku]?.price||""} type="number" step=".01" min=".01" max="100000"/></label>
           <label>付款日期 <input type="date" name="paid" required defaultValue={info.today} max={info.today} min={new Date(Date.parse(info.today)-90*86400000).toISOString().slice(0,10)}/></label>
           <label>交易单号后六位 <input name="suffix" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6}/></label>
         </div>
@@ -250,10 +265,10 @@ export function Support({community,info,refresh,admin=false,onOpenAdmin}) {
         {visible&&<div className="studio-row"><input aria-label="公开昵称" name="alias" maxLength={24} placeholder="昵称（默认匿名）"/><input name="message" aria-label="公开寄语" maxLength={100} placeholder="想对大家说的话"/></div>}
         <button className="primary" disabled={busy}>提交登记</button>
       </form>}
+      {message&&show&&<p role="status">{message}</p>}
       {info.mine.map(r=><div key={r.id} className="studio-row">{r.paid} · {money(r.cents)} · {states[r.result]}
         {r.visible&&<button disabled={busy} onClick={()=>save("hide",{id:r.id},"已取消公开")}>取消公开</button>}</div>)}
     </section>}
-    {status}
     {info&&<section><h2>赞助感谢墙</h2><small>仅展示自愿公开的最近 60 条寄语。</small>
       {!info.wall.length&&<p>还没有公开寄语。也谢谢每一位默默支持的朋友。</p>}
       <div className="studio-grid">{info.wall.map(r=><article className="pledge" key={r.id}><strong>♡ {r.alias||"匿名"}</strong><p>{r.message}</p></article>)}</div>

@@ -11,7 +11,7 @@ const themes=[
   ["金色年轮","#302519","#f5dcaa","#f8bd62"]
 ];
 
-function paint(canvas,theme,day,date,streak,elapsed,reviewedToday=0,dueRemaining=0) {
+function paint(canvas,theme,day,date,streak,elapsed,reviewedToday=0,dueRemaining=0,pro=false,preview=false) {
   const ctx=canvas.getContext("2d");
   const [,paper,ink,accent]=themes[theme];
   function label(value,x,y,size,color=ink,font="sans-serif"){
@@ -20,7 +20,7 @@ function paint(canvas,theme,day,date,streak,elapsed,reviewedToday=0,dueRemaining
   ctx.fillStyle=paper;ctx.fillRect(0,0,960,1280);
   ctx.fillStyle=ink;ctx.fillRect(64,60,832,4);
   label("学习手记   /   "+date.replaceAll("-","."),64,137,36);
-  label(theme===2?"♡  永久支持者":"DAILY   NOTES",635,137,29,accent);
+  label(theme===2?(preview?"样式预览":pro?"♡  AI Pro":"♡  永久支持者"):"DAILY   NOTES",635,137,29,accent);
   ctx.save();ctx.translate(697,365);ctx.rotate(.46);ctx.strokeStyle=accent;ctx.lineWidth=6;
   ctx.beginPath();ctx.moveTo(0,150);ctx.lineTo(0,-110);ctx.stroke();
   for(let i=0;i<5;i++){
@@ -50,12 +50,12 @@ function paint(canvas,theme,day,date,streak,elapsed,reviewedToday=0,dueRemaining
   for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(qr.isDark(i,j))ctx.fillRect(594+pad+j*s,900+pad+i*s,s,s);
 }
 
-export function Poster({stats,today,member,elapsed,reviewedToday=0,dueRemaining=0}){
+export function Poster({stats,today,member,pro,elapsed,reviewedToday=0,dueRemaining=0}){
   const ref=useRef(null);
   const [theme,set] =useState(0),[status,say]=useState("");
   const day=stats?.days.find(d=>d.date===today);
-  const active=member?theme:Math.min(theme,1);
-  useEffect(()=>{if(ref.current)paint(ref.current,active,day,today,stats.activity.current,elapsed,reviewedToday,dueRemaining);},[elapsed,active,day,today,stats,reviewedToday,dueRemaining]);
+  const active=theme,preview=theme===2&&!member;
+  useEffect(()=>{if(ref.current)paint(ref.current,active,day,today,stats.activity.current,elapsed,reviewedToday,dueRemaining,pro,preview);},[preview,pro,elapsed,active,day,today,stats,reviewedToday,dueRemaining]);
   async function share(download){
     try{
       const blob=await new Promise(resolve=>ref.current.toBlob(resolve,"image/png"));
@@ -73,10 +73,10 @@ export function Poster({stats,today,member,elapsed,reviewedToday=0,dueRemaining=
     {!stats?<p>{stats===null?"统计读取失败，请重试":"正在读取学习记录…"}</p>:<div className="studio-grid">
       <canvas ref={ref} aria-label="学习打卡海报预览" width="960" height="1280" style={{width:"100%",maxWidth:360,borderRadius:16}}/>
       <div><h3>选择模板</h3><div className="studio-row">{themes.map(([name],i)=>
-        <button key={name} aria-pressed={i===active} disabled={i===2&&!member} onClick={()=>set(i)}>{name}{i===2?" · 支持者":""}</button>)}</div>
+        <button key={name} aria-pressed={i===active} onClick={()=>set(i)}>{name}{i===2?member?" · 支持者":" · 预览":""}</button>)}</div>
         <p>本机今日学习 {duration(elapsed)}，曲线复习 {reviewedToday} 词，拼写 {day?.spellingAttempts||0} 次。只展示今天的学习数字与网站二维码，不包含账号、笔记或具体单词。</p>
-        <div className="studio-row"><button className="primary" onClick={()=>share(true)}>下载海报</button>
-        <button onClick={()=>share(false)}>分享海报</button></div>
+        <div className="studio-row">{preview&&<small>预览中，选择免费模板即可下载分享。</small>}<button disabled={preview} className="primary" onClick={()=>share(true)}>下载海报</button>
+        <button disabled={preview} onClick={()=>share(false)}>分享海报</button></div>
         <button onClick={async()=>{try{await navigator.clipboard.writeText(site);say("网站链接已复制");}catch{say(site);}}}>复制网站链接</button>
         <p role="status">{status}</p>
       </div>
@@ -137,7 +137,11 @@ export function Report({owner,member,support,today,stats,local,book,stored,open,
   const complete=series[0].date.startsWith(String(year))||prev?.days;
   return <>
     <section><h2>学习报告</h2><div className="studio-row">{[7,30,365].map(n=><button key={n} disabled={!member&&n!==7} aria-pressed={n===range} onClick={()=>set(n)}>{n===365?"本年度":"近 "+n+" 天"}</button>)}</div>
-    {!member&&<p>永久支持者可查看近 30 天、本年度报告和详细分析。 <button onClick={support}>了解权益</button></p>}
+    {!member&&<><p>永久支持者和 AI Pro 可以查看月度和年度报告。 <button onClick={support}>了解权益</button></p>
+    <details className="report-demo"><summary>预览高级报告 · 示例数据</summary>
+      <div className="journal-metrics">{[["活跃天数","23 / 30"],["浏览词次","1,086"],["首答正确率","81%"],["进步","＋7%"]].map(([k,v])=><div key={k}><small>{k}</small><b>{v}</b></div>)}</div>
+      <p>示例 · 本月 19 点至 21 点学习最集中，周三浏览了 97 个词。</p>
+    </details></>}
     <small>{since} 至 {today} · 全部词书 · 北京时间</small>
     {range!==365&&!complete?<p>{prev===null?"跨年记录暂不可用":"读取上年记录中…"}</p>:<>
       <p>本机学习时长 · <b>{duration(elapsed)}</b></p><small>仅记录本浏览器前台学习时间，连续 60 秒无操作暂停。上线前的时长无法补算。</small>

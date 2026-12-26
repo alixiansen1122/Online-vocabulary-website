@@ -22,7 +22,9 @@ function normalize(o){
   const paid=seconds>1000000000 ? new Date((seconds+28800)*1000).toISOString().slice(0,10)
     : [id.slice(0,4),id.slice(4,6),id.slice(6,8)].join("-");
   if(!paid.startsWith("20")||new Date(paid).toISOString().slice(0,10)!==paid)throw Error("Order date");
-  return {ref:hash(id),paid,suffix:id.slice(-6),cents};
+  const code=String(o.remark||"").trim().toUpperCase();
+  const bound=/^CIYA[0-9A-F]{32}$/.test(code)&&!o.redeem_id;
+  return {ref:hash(id),paid,suffix:id.slice(-6),cents,...(bound?{code}:{})};
 }
 exports.normalize=normalize;
 exports.main=async(event)=>{

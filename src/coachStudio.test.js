@@ -11,7 +11,7 @@ test("coach ledger isolates users, caps categories, refunds failures and restric
  const {db}=await fixtureDB();
  t.after(()=>db.close());
  await db.exec("create table auth.users(sub text,type text);insert into auth.users values('alice','external'),('bob','external')");
- for(const name of ["studio","support","coach-meter","coach-meter"])
+ for(const name of ["studio","support","membership","coach-meter","coach-meter"])
    await db.exec(readFileSync(new URL("../cloudbase/"+name+".sql",import.meta.url),"utf8"));
  await db.exec("insert into public.coach_policy(secret_hash) values(sha256('fixture'::bytea));insert into public.studio_operators(user_id) values('bob');insert into public.support_members(who,enabled,changed_by) values('bob',true,'bob')");
  async function rpc(uid,p,key="fixture"){
@@ -24,7 +24,7 @@ test("coach ledger isolates users, caps categories, refunds failures and restric
  await db.exec("rollback");
  assert.equal((await rpc("alice",{op:"reserve",category:1})).error,"DENIED");
  await db.exec("update public.coach_policy set opened=true");
- assert.deepEqual((await rpc("bob",{op:"status"})).caps,[50,10,5]);
+ assert.deepEqual((await rpc("bob",{op:"status"})).caps,[15,3,2]);
  const lesson={mode:"tutor",task:"单词精讲",term:"test",context:"",question:"",previous:""};
  const content={title:"测试",body:"测试",example:"It's a test.",translation:"这是个测试。"};
  const serve=async input=>{assert.ok(input.context.includes("教材"));return {content};};

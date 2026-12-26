@@ -11,6 +11,7 @@ const { db, client, asUser } = await fixtureDB();
 await db.exec(readFileSync("cloudbase/reader-art.sql","utf8"));
 await db.exec(readFileSync("cloudbase/studio.sql","utf8"));
 await db.exec(readFileSync("cloudbase/support.sql","utf8"));
+await db.exec(readFileSync("cloudbase/membership.sql","utf8"));
 await db.exec("insert into public.studio_operators values ('alice')");
 const verifyCoach = process.env.VERIFY_COACH === "1";
 if (verifyCoach) await db.exec(readFileSync("cloudbase/coach-profile.sql","utf8"));
@@ -90,7 +91,7 @@ async function device(width, storageState, restoredEmail) {
     }
     if (url.pathname === "/auth/v1/user/me") return respond({ uid, sub: uid, email, id: uid, user_id: uid });
     if (url.pathname === "/auth/v1/revoke") { uid = null; return respond({}); }
-    for(const name of ["reader_studio","reader_art_api","reader_support"]) if(url.pathname.endsWith("/rpc/"+name)) {
+    for(const name of ["reader_studio","reader_art_api","reader_billing"]) if(url.pathname.endsWith("/rpc/"+name)) {
       const result=await asUser(uid,"select public."+name+"($1,$2::jsonb) as data",[input.p_uid,JSON.stringify(input.p_input)]);
       return respond(result.rows[0].data);
     }
@@ -116,15 +117,8 @@ async function acknowledgeVoice(p) {
   await p.keyboard.press("Escape");
   await p.mouse.click(2,2);
   assert.ok(await notice.isVisible());
-  await notice.getByText("求大佬们赞助一下服务器费用，在下感激不尽QWQ").waitFor();
-  assert.equal(await notice.locator("img").count(),2);
-  await notice.locator("img").evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
-  assert.ok(await notice.evaluate(el=>el.scrollWidth<=el.clientWidth && el.querySelector("button").getBoundingClientRect().bottom<=innerHeight));
-  const labels = ["已投喂喵 ♡", "下次一定 QWQ"];
-  assert.deepEqual(await notice.getByRole("button").allTextContents(), labels);
-  const [left,right] = await notice.getByRole("button").evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect().toJSON()));
-  assert.ok(left.top === right.top && left.right < right.left && right.right <= p.viewportSize().width);
-  await click(p,labels[p.viewportSize().width < 600 ? 1 : 0]);
+  assert.equal(await notice.locator("img").count(),0);
+  await click(p,"开始学习");
   await notice.waitFor({state:"hidden"});
 }
 async function login(p, name, wrong = false) {
@@ -264,7 +258,49 @@ try {
     await click(p,"学习中心");
     console.log("PASS coach diary, reading archive, goals, essay and word tutor");
   }
-  await click(p,"赞助");
+  await click(p,"支持者中心");
+  await click(p,"预览打卡海报");
+  await click(p,"金色年轮 · 预览");
+  assert.ok(await button(p,"下载海报").isDisabled());
+  await click(p,"支持者中心");
+  await click(p,"年卡");
+  await click(p,"选择AI Pro 年卡");
+  await p.getByText("复制绑定码",{exact:true}).waitFor();
+  assert.match(await p.locator(".membership-checkout code").textContent(),/^CIYA[0-9A-F]{32}$/);
+  await p.setViewportSize({width:360,height:800});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.locator(".membership").screenshot({path:".cache/membership-small.png"});
+  await click(p,"微信");
+  await click(p,"登记付款并申请人工核对");
+  assert.equal(await p.locator('[name="amount"]').inputValue(),"59.90");
+  await click(p,"收起登记");
+  await p.setViewportSize({width:1365,height:890});
+  await click(p,"预览动态主题");
+  await click(p,"咖啡日记");
+  await p.getByText(/动态预览剩余/).waitFor();
+  assert.equal(await p.locator(".reader-theme[data-skin]").count(),0);
+  await click(p,"支持者中心");
+  await p.locator(".membership").screenshot({path:".cache/membership.png"});
+  if(verifyCoach){
+    await click(p,"免费领取 1 次");
+    await p.getByText(/已增加 1 次今日额度/).waitFor();
+  }
+  await click(p,"选择AI Pro 月卡");
+  const orderCode=await p.locator(".membership-checkout code").textContent();
+  const now=new Date(Date.now()+28800000).toISOString().slice(0,10);
+  await db.exec("insert into public.af_config(singleton,digest) values(true,sha256('simulation'::bytea)) on conflict do nothing");
+  await db.query("select reader_af_import('simulation',$1)",[JSON.stringify([{code:orderCode,ref:"f".repeat(64),cents:690,suffix:"563901",paid:now}])]);
+  await click(p,"我已付款，核对订单");
+  await p.getByText(/AI Pro 月卡已开通/).waitFor();
+  await button(p,"续期AI Pro 月卡").waitFor();
+  await click(p,"运营管理");
+  await p.locator("summary").filter({hasText:"订单授权记录"}).click();
+  p.once("dialog",dialog=>dialog.accept());
+  await click(p,"撤销本笔");
+  await p.getByText("已撤销该笔授权").first().waitFor();
+  await click(p,"支持者中心");
+  await button(p,"选择AI Pro 月卡").waitFor();
+  console.log("PASS membership checkout, simulated paid order, entitlement refresh and cancellation");
   await click(p,"我已赞助，登记一下");
   await p.locator('[name="channel"]').selectOption("爱发电");
   await p.locator('[name="channel"]').selectOption("微信");
@@ -281,7 +317,7 @@ try {
   p.once("dialog",dialog=>dialog.accept());
   await click(p,"授予永久支持者");
   await button(p,"撤销永久支持者").waitFor();
-  await click(p,"赞助");
+  await click(p,"支持者中心");
   await p.getByText("♡ 测试同学",{exact:true}).waitFor();
   await click(p,"打卡");
   await click(p,"金色年轮 · 支持者");
@@ -342,7 +378,8 @@ try {
   await click(p,"撤销永久支持者");
   await button(p,"授予永久支持者").waitFor();
   await click(p,"主题");
-  await p.locator(".palette-grid button:disabled").first().waitFor();
+  await p.getByText(/点选主题可动态预览/).waitFor();
+  assert.ok(await p.locator('.landscapes button[aria-pressed=false]').first().isDisabled());
   assert.equal(await p.locator(".reader-theme[data-skin]").count(),0);
   await click(p,"运营管理");
   p.once("dialog",dialog=>dialog.accept());

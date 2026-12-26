@@ -26,7 +26,7 @@ function ExecutionLog({steps,online}) {
   </details>;
 }
 
-export default function CoachCard({user, book, books, edit, local, preferences, onAttempt, onOpenWord, onMeaning, onGoal}) {
+export default function CoachCard({user, book, books, edit, local, preferences, onAttempt, onOpenWord, onMeaning, onGoal, onUpgrade}) {
   const owner = user?.userId || "portable";
   const [profile, remember] = useState(()=>loadProfile(owner));
   const [filters, setFilters] = useState({minutes:profile.enabled ? profile.minutes : 10,days:7,minimum:1,scope:"wrong"});
@@ -94,7 +94,7 @@ export default function CoachCard({user, book, books, edit, local, preferences, 
 
   return <section className="coach" data-settings="学习设置 AI 学习教练 复习计划 错词" aria-label="学习教练">
     <header><Compass size={26}/><h2>{online ? "AI 学习教练" : "学习教练"}</h2><small>{book.title}</small></header>
-    {user?.agent&&<Usage invoke={user.agent}/>}
+    {user?.agent&&<Usage invoke={user.agent} onUpgrade={onUpgrade}/>}
     {!valid ? <div role="alert">词书已更新，请重新生成。<button onClick={reset}>返回</button></div>
       : practice ? <CoachPractice words={practice} preferences={preferences} onAttempt={(id,result,review)=>onAttempt(id,result,review,book)} close={()=>start(null)}/>
       : <>

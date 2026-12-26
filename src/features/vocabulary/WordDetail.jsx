@@ -84,7 +84,7 @@ export function DetailPane({
   return (
     <div ref={scrollRef} className={className}>
       {tutor?.id===word.id && <Suspense fallback={<span>加载助手…</span>}>
-        <WordTutor sentence={tutor.sentence} word={word} record={spellingRecord} note={note} onChangeNote={onChangeNote}
+        <WordTutor onUpgrade={()=>{setTutor(null);readerTools.learning.onStudio("support");}} sentence={tutor.sentence} word={word} record={spellingRecord} note={note} onChangeNote={onChangeNote}
           invoke={readerTools.user?.agent} close={()=>setTutor(null)}/>
       </Suspense>}
       <header className="field-heading" data-focus={readerTools.focusMode || undefined}>

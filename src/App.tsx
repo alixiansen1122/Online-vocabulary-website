@@ -15,7 +15,6 @@ import { spellingPattern } from "./core/terms.js";
 import { useStudyTime } from "./features/studio/studyTime.js";
 import "./features/studio/skins.css";
 import { useAppearance, useSupporter } from "./features/studio/appearance.js";
-import { SponsorContent } from "./features/vocabulary/SponsorButton.jsx";
 import { WordListPage } from "./features/vocabulary/WordListPage.jsx";
 import { ShortcutHint } from "./features/vocabulary/ShortcutHint.jsx";
 import { DetailPane, DetailSheet } from "./features/vocabulary/WordDetail.jsx";
@@ -41,19 +40,11 @@ function VoiceAnnouncement({ acknowledge }: { acknowledge: () => void }) {
     <p className="mt-4 leading-7">为了提升发音质量，已统一将美音和英音切换为付费生成的 <strong>Gemini 3.8 · Leda 女声</strong>。</p>
     <p className="mt-3 leading-7">因为贫穷，例句暂时只能交给浏览器朗读了 QWQ</p>
     <p className="mt-3 leading-7">如果播放不流畅，可以在「设置 → 发音」里，把美音来源或英音来源改回「浏览器朗读」。</p>
-    <section className="mt-5 border-t pt-4" style={{borderColor:"var(--line)"}}>
-      <h3 className="mb-2 text-lg font-bold" style={{color:"var(--amber)"}}>求大佬赞助</h3>
-      <SponsorContent />
-    </section>
+    <p className="mt-4 text-sm">点击单词旁的「AI 助手」查看搭配和例句解析。学习中心可以安排复习和读写练习，原有学习功能继续免费。</p>
     </div>
-    <div className="px-3 py-3 sm:px-5">
-      <p className="mb-2 text-center text-xs" style={{color:"var(--reader-muted)"}}>赞助自愿，任选一个按钮即可继续学习</p>
-      <div className="grid grid-cols-2 gap-2">
-        {["已投喂喵 ♡", "下次一定 QWQ"].map(label => (
-          <button key={label} type="button" className="min-h-12 rounded-xl text-[clamp(12px,3.6vw,16px)] font-bold"
-            style={{background:"var(--pine)",color:"var(--reader-bg)"}} onClick={acknowledge}>{label}</button>
-        ))}
-      </div>
+    <div className="px-5 py-4">
+      <button type="button" className="min-h-12 rounded-xl w-full font-bold"
+        style={{background:"var(--pine)",color:"var(--reader-bg)"}} onClick={acknowledge}>开始学习</button>
     </div>
   </dialog>;
 }

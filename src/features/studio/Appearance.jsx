@@ -1,9 +1,17 @@
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {fonts,palettes,scenery} from "./appearance.js";
 
 export function Appearance({member,support,display,setStored,resetTemporary}) {
   const {active,ready,update}=display;
-  const current=display.skin ? display.skin-1 : 0;
+  const [sample,preview]=useState(null);
+  const [remaining,count]=useState(0);
+  const trying=!member&&sample!==null&&remaining>0;
+  const current=trying?sample:display.skin?display.skin-1:0;
+  useEffect(()=>{
+    if(!trying)return;
+    const id=setInterval(()=>count(n=>Math.max(0,n-1)),1000);
+    return ()=>clearInterval(id);
+  },[trying]);
   const [notice,say]=useState("");
   const [busy,wait]=useState(false);
   async function save(fn){
@@ -43,17 +51,18 @@ export function Appearance({member,support,display,setStored,resetTemporary}) {
       </div>
     </div>
     <div className="vista-preview" data-skin={current+1}
-      style={{"--vista-animation":display.mode==="live"&&!display.personal?"vista-light":"none",backgroundColor:palettes[current][1]}}>
+      style={{"--vista-animation":(trying||display.mode==="live")&&!display.personal?"vista-light":"none",backgroundColor:palettes[current][1]}}>
       <img key={current} src={display.personal?active.image:scenery[current]} alt={display.personal?"自定义背景预览":palettes[current][0]+"风景预览"}/>
     </div>
     <div className="palette-grid">{palettes.map(([name,color,ink],i)=>
-      <button disabled={!member||busy||!ready} key={name} aria-pressed={display.skin===i+1}
+      <button disabled={busy||!ready} key={name} aria-pressed={trying?i===sample:display.skin===i+1}
         onClick={()=>{
+          if(!member){preview(i);count(60);return;}
           if(display.personal)save(()=>({personal:false}));
           resetTemporary();setStored(s=>({...s,backgroundColor:color,quickTheme:false}));
         }}>
         <i aria-hidden="true" style={{backgroundColor:color,borderColor:ink}}/>{name}</button>)}</div>
-    {!member?<><p>永久支持者可使用七套风景主题、自定义字体和背景图片。</p><button onClick={support}>了解永久支持者</button></>:
+    {!member?<><p>{trying?palettes[current][0]+" · 动态预览剩余 "+remaining+" 秒":"点选主题可动态预览 60 秒，不改变当前设置。"}</p><p>永久支持者和 AI Pro 可使用七套风景主题、自定义字体和背景图片。</p><button onClick={support}>了解永久支持者</button></>:
       <small>{!display.skin?"选择一套主题后可切换壁纸模式。":display.personal?"正在使用自定义背景。选择静态或动态可恢复风景。":"主题随账号同步，动静偏好按主题保存在本机。"}</small>}
     {display.mode==="live"&&!display.personal&&<small className="motion-note">系统已开启减少动态效果，当前保持静态。</small>}
     <div role="status" className={notice==="已保存到此浏览器"?"sr-only":""}>{notice}</div>

@@ -1,0 +1,37 @@
+.membership .member-heading,.membership .member-heading strong,.member-plan h3,.member-period,.member-note,.member-external {
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+.membership .member-heading {justify-content:space-between}
+.member-heading strong,.membership .member-heading small,.member-plan.featured h3 {color:var(--pine)}
+.member-heading strong {border:1px solid var(--line);padding:6px 12px;border-radius:24px}
+.member-heading small {letter-spacing:.12em;font-size:.78rem}
+.membership .coach-quota {display:block;font-size:.87rem}
+.membership .coach-quota span {white-space:nowrap}
+.member-plans {display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0 10px}
+.member-plan {position:relative;display:flex;flex-direction:column;align-items:stretch;padding:20px;border-radius:16px;border:1px solid var(--line);background:var(--reader-bg)}
+.member-plan.featured,.membership-checkout,.member-note {background:color-mix(in srgb,var(--pine) 8%,var(--reader-bg))}
+.member-plan.featured {border-color:color-mix(in srgb,var(--pine) 40%,transparent)}
+.member-plan h3,.member-plan p {width:100%}
+.study-studio .member-plan h3 {margin:0 0 .55rem}
+.study-studio .member-plan p {font-size:.91rem;color:var(--reader-muted);margin:.4rem 0 1rem}
+.member-plan .member-price {font:600 2.3rem/1.4 var(--serif);letter-spacing:-.04em}
+.study-studio .member-plan>button {width:100%;justify-content:center;margin-top:auto}
+.member-period {position:absolute;right:12px;top:16px;gap:1px}
+.study-studio .member-period button {font-size:.8rem;min-height:32px;padding:3px 9px;border-radius:10px}
+.member-note,.membership-checkout {padding:16px;border-radius:12px;margin:.85rem 0;overflow-wrap:anywhere}
+.member-note small {display:block;width:100%}
+.member-external {padding:.6rem 1rem;border-radius:12px;background:var(--pine);color:var(--reader-bg);font-weight:650}
+.member-code {width:min(240px,100%);margin:auto;border-radius:12px}
+.membership-checkout code {font:600 .95rem/1.6 monospace;word-break:break-all;user-select:all;min-width:0}
+.membership table {width:100%;table-layout:fixed;font-size:.9rem;margin:16px 0;border-collapse:collapse}
+.membership tr {border-bottom:1px solid var(--line)}
+.membership th,.membership td {padding:10px 3px;text-align:center;vertical-align:middle}
+.membership tr th:first-child {width:34%;text-align:left}
+.membership td:last-child {color:var(--pine);font-weight:700}
+.study-studio .membership button:disabled {opacity:.64;cursor:default}
+@media(max-width:725px){
+  .member-plans{grid-template-columns:1fr}
+  .member-plan{padding:14px}
+  .member-period{top:12px}
+  .membership table {font-size:.8rem}
+}
