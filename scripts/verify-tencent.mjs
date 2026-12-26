@@ -27,7 +27,12 @@ const errors = [];
 let orderChecks=0;
 const registered = new Set();
 const button = (page, name) => page.getByRole("button", { name, exact: true }).first();
-const click = (page, name) => button(page, name).click();
+const click = async (page,name)=>{
+  if(["支持者中心","运营管理","主题","阅读","打卡","报告","公告与词书","反馈","备份","记忆卡","测验"].includes(name)&&!await button(page,name).isVisible()&&await button(page,"全部工具").isVisible()){
+    if(await button(page,"全部工具").getAttribute("aria-expanded")!=="true")await button(page,"全部工具").click();
+  }
+  return button(page,name).click();
+};
 const ready = page => page.getByText("所有学习数据已保存到云端").waitFor();
 async function device(width, storageState, restoredEmail) {
   const p = await browser.newPage({ storageState, viewport: { width, height: 890 }, serviceWorkers: "block" });
@@ -178,7 +183,9 @@ try {
   await click(p, "邮箱登录");
   await login(p, "alice", true);
   if (verifyCoach) {
-    const coach=p.locator("section.coach");
+    await click(p,"学习中心");
+    await click(p,"AI 教练");
+    const coach=p.locator("section.coach").filter({has:p.getByLabel("告诉教练你的计划")});
     await coach.getByLabel("告诉教练你的计划").fill("本书练习1分钟");
     await coach.getByLabel(/使用云端 AI/).check();
     await click(p,"生成计划");
@@ -218,6 +225,7 @@ try {
     await coach.getByText("我学了这个词。").first().waitFor();
     assert.equal(agentCalls.at(-1),"sentences");
     await click(p,"取消计划");
+    await click(p,"设置");
     console.log("PASS coach via CloudBase JS SDK with simulated function responses and PostgreSQL profiles");
   }
   const voice=(await snapshot(p)).data;
@@ -245,12 +253,14 @@ try {
     await click(p,"记住备考目标");
     await click(p,"删除目标");
     await click(p,"只复习释义");
+    await click(p,"暂停并保存");
     await click(p,"AI 教练");
     await p.locator("summary").filter({hasText:"本机阅读收藏"}).click();
     await p.getByRole("button",{name:/继续阅读 ·/}).click();
     await p.getByText(/回答正确 · 阅读解析/).waitFor();
     await click(p,"返回词汇");
     await p.locator(".tutor-trigger:visible").first().click();
+    await click(p,"单词精讲");
     const original=p.viewportSize();
     const bounds=async(selector)=>p.locator(selector).first().evaluate(el=>el.scrollWidth<=el.clientWidth+2);
     assert.ok(await bounds("dialog.tutor-pane"));
@@ -266,6 +276,7 @@ try {
     await p.locator(".reader-word-row").getByText("hydrosphere", { exact: true }).click();
     await click(p,"单词详情");
     await p.locator(".tutor-trigger:visible").first().click();
+    await click(p,"单词精讲");
     assert.ok(await bounds("dialog.tutor-pane:visible"));
     await click(p,"生成讲解");
     await p.getByText("测试搭配").waitFor();

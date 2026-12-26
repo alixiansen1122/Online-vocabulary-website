@@ -1,3 +1,5 @@
+import Daily from "../interface/Daily.jsx";
+import {Search} from "lucide-react";
 import Checkpoint from "../learn/Checkpoint.jsx";
 import {GardenNav,GardenHome,GardenPage} from "../learn/Garden.jsx";
 import { useEffect, useState, useMemo } from "react";
@@ -66,8 +68,9 @@ export default function Studio(props) {
   const mainTabs=community.index?.admin ? {...primaryPages,admin:"运营管理"} : primaryPages;
   return <main className="study-studio">
     <header className="studio-row"><button aria-label="返回词汇" onClick={back}><ArrowLeft size={18}/> 词汇</button>
-      <h1><Sprout size={21}/> 学习中心{member && <small>♡ {access.pro?"AI Pro":"永久支持者"}</small>}</h1><button onClick={settings}><Settings size={17}/> 设置</button></header>
+      <h1><Sprout size={21}/> 学习中心{member && <small>♡ {access.pro?"AI Pro":"永久支持者"}</small>}</h1><div className="ux-top"><button aria-label="全站搜索" title="全站搜索 · Ctrl / ⌘ + K" onClick={()=>window.dispatchEvent(new Event("reader-find"))}><Search size={17}/></button><button onClick={settings}><Settings size={17}/> 设置</button></div></header>
     <GardenNav owner={owner} area={supportArea} go={go} tabs={mainTabs} sub={secondaryPages} oldIcons={icons}/>
+    {area==="home"&&<Daily learning={props} {...{today,stats,due,done,learned,elapsed,newBatch,reviews,begin,go,viewedCount}}/>}
     {coachEnabled&&["home","coach"].includes(area)&&<button className="bulletin" onClick={()=>props.onChat(true)}>
       <MessageCircle size={17}/> AI 自习室 · 自由对话、选词与练习 ›
     </button>}
@@ -82,15 +85,7 @@ export default function Studio(props) {
       today={today} views={stats?day?.wordViews||0:null} mistakes={errors.mistakes} begin={begin}/>}
     {area==="home" && <>
       {notice && <button className="bulletin" onClick={()=>go("community")}>{notice.title} · ›</button>}
-      <section className="studio-hero studio-resume">
-        <small>{today} / {book.title}</small>
-        <h2>{selectedWord?.term || "选择单词"}</h2>
-        <progress aria-label="本书浏览进度" value={book.words.length-fresh.length} max={Math.max(1,book.words.length)}/>
-        <p>本书已浏览 {book.words.length-fresh.length} / {book.words.length} 词 · 到期 {due.length} 张</p>
-        <div className="studio-row"><button className="primary" disabled={!selectedWord} onClick={()=>open(selectedWord.id)}>继续学习</button>
-          <button disabled={!reviews.length} onClick={()=>begin(reviews)}>复习 {reviews.length} 词</button>
-          <button disabled={!newBatch.length} onClick={()=>begin(newBatch)}>新学 {newBatch.length} 词</button></div>
-      </section>
+      <div className="ux-extra">
       <GardenHome learning={props} {...{stats,go,fresh,today,due,viewedCount}}/>
       <section className="support-home">
         {info?<Progress info={info} compact/>:<strong>一起分担服务器费用</strong>}
@@ -117,6 +112,7 @@ export default function Studio(props) {
       </section>
       <section><h3>本书掌握度</h3><div className="studio-row">{levels.map((l,i)=><span key={l}><i className="study-dot" data-level={l}/>{l} {book.words.filter(w=>levelOf(stored,w.id)===i).length}</span>)}</div>
         <label><input type="checkbox" checked={stored.startHome} onChange={()=>setStored(s=>({...s,startHome:!s.startHome}))}/> 下次打开先看学习中心</label></section>
+      </div>
     </>}
     {area==="appearance" && <Appearance {...props} member={member} support={()=>go("support")}/>}
     {area==="walkman" && <Walkman book={book} stored={stored} due={due} todayViewed={todayViewed} wordById={wordById} open={open}/>}

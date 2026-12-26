@@ -20,7 +20,10 @@ try {
     return route.fulfill({path});
   });
   const button=name=>page.getByRole("button",{name,exact:true}).first();
-  const click=name=>button(name).click();
+  const click=async name=>{
+    if(["记忆卡","阅读","备份"].includes(name)&&!await button(name).isVisible())await button("全部工具").click();
+    await button(name).click();
+  };
   const settings=async()=>{
     await click("设置");
     await page.getByText("学习设置",{exact:true}).click();
@@ -57,11 +60,12 @@ try {
   await click("阅读测验");
   await page.locator(".studio-grid button").first().click();
   await click("下一题");
+  if(await button("暂停并保存").isVisible())await click("暂停并保存");
   await click("备份");
   const down=page.waitForEvent("download");
   await click("导出完整 ZIP");
   const file=await down;
-  await page.locator('input[type=file]').setInputFiles(await file.path());
+  await page.locator('input[accept=".zip"]').setInputFiles(await file.path());
   await button("导入已核验备份").waitFor();
   await click("今日");
   await page.locator(".study-studio input[type=checkbox]").check();

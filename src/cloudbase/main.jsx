@@ -1,3 +1,4 @@
+import Skeleton from "../features/interface/Skeleton.jsx";
 import { loginStorage } from "./loginStorage.js";
 import { Suspense } from "react";
 import { createRoot } from "react-dom/client";
@@ -37,4 +38,4 @@ function mayHaveSession() {
   try { return localStorage.length > 0 || sessionStorage.length > 0; }
   catch { return true; }
 }
-createRoot(document.getElementById("root")).render(<Suspense fallback={<div className="grid min-h-dvh place-items-center" role="status">正在打开词书…</div>}><AccountGate env={env} loadClient={env && accessKey ? loadClient : null} resume={mayHaveSession()} /></Suspense>);
+createRoot(document.getElementById("root")).render(<Suspense fallback={<Skeleton/>}><AccountGate env={env} loadClient={env && accessKey ? loadClient : null} resume={mayHaveSession()} /></Suspense>);

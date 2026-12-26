@@ -1,9 +1,26 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Maximize, Sparkles, X, ZoomIn } from "lucide-react";
 
 export default function MemoryImageCard({ word, image, tools }) {
   const { entry, expanded, toggle, onError } = image;
   const [zoom,setZoom]=useState(1);
+  const pinch=useRef(null);
+  const distance=([a,b])=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+  function start(e){
+    if(e.touches.length!==2)return;
+    const rect=e.currentTarget.getBoundingClientRect();
+    const [a,b]=e.touches;
+    const x=(a.clientX+b.clientX)/2-rect.left,y=(a.clientY+b.clientY)/2-rect.top;
+    pinch.current={distance:distance(e.touches),zoom,x,y,left:e.currentTarget.scrollLeft+x,top:e.currentTarget.scrollTop+y};
+  }
+  function magnify(e){
+    const s=pinch.current;
+    if(!s?.distance||e.touches.length!==2)return;
+    const el=e.currentTarget;
+    const next=Math.min(4,Math.max(1,distance(e.touches)*s.zoom/s.distance));
+    setZoom(next);
+    requestAnimationFrame(()=>{el.scrollLeft=s.left*next/s.zoom-s.x;el.scrollTop=s.top*next/s.zoom-s.y;});
+  }
   const [drag,resize]=useState(null);
   const [zoomed, setZoomed] = useState(false);
 
@@ -42,7 +59,7 @@ export default function MemoryImageCard({ word, image, tools }) {
         {tools?.learning && <button type="button" className="text-xs" onClick={()=>tools.learning.onStudio("feedback")}>纠错</button>}
         {entry.caption && <p>{entry.caption}</p>}
         <div className="field-art-actions">
-          <button type="button" aria-expanded={expanded} onClick={toggle}>{expanded ? "收起" : "展开"}</button>
+          <button type="button" title={"切换记忆图 · "+(tools?.hint?.("memoryImage")||"")} aria-expanded={expanded} onClick={toggle}>{expanded ? "收起" : "展开"}</button>
           <button type="button" onClick={() => setZoomed(true)}><ZoomIn size={15} />查看大图</button>
         </div>
       </div>
@@ -76,7 +93,7 @@ export default function MemoryImageCard({ word, image, tools }) {
               </button>
             </div>
             <div className="studio-row"><input aria-label="大图缩放" type="range" min="1" max="4" step=".1" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/><button type="button" onClick={()=>setZoom(1)}>还原 {Math.round(zoom*100)}%</button></div>
-            <div className="art-viewport" onWheel={e=>setZoom(z=>Math.min(4,Math.max(1,z-Math.sign(e.deltaY)*.2)))}>
+            <div className="art-viewport" style={{touchAction:"pan-x pan-y"}} onTouchStart={start} onTouchMove={magnify} onTouchEnd={()=>{pinch.current=null;}} onTouchCancel={()=>{pinch.current=null;}} onWheel={e=>setZoom(z=>Math.min(4,Math.max(1,z-Math.sign(e.deltaY)*.2)))}>
             <img style={{width:zoom*100+"%",maxWidth:"none",maxHeight:zoom===1?"66vh":"none"}}
               src={entry.src}
               alt={`${word?.term || ""} 联想记忆大图`}

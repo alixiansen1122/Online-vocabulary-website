@@ -1,5 +1,5 @@
 import {lazy,Suspense,useState} from "react";
-import {CalendarDays,BookOpenText,Leaf,UsersRound,Headphones,Library,Layers,SlidersHorizontal} from "lucide-react";
+import {Grid2X2,CalendarDays,BookOpenText,Leaf,UsersRound,Headphones,Library,Layers,SlidersHorizontal} from "lucide-react";
 import {keyFor,read} from "./progress.js";
 import {useSaved} from "./useSaved.js";
 import "./garden.css";
@@ -14,7 +14,8 @@ const pages={mixed:Practice,listen:Practice,calendar:Calendar,shelf:Shelf,librar
 const titles={mixed:"混合复习",calendar:"学习日历",shelf:"智能词本",library:"图书馆",listen:"听说训练",partners:"学习搭子",garden:"成长花园"};
 const icons={mixed:Layers,calendar:CalendarDays,shelf:BookOpenText,library:Library,listen:Headphones,partners:UsersRound,garden:Leaf};
 export function GardenNav({owner,area,go,tabs,sub,oldIcons}){
-  const [prefs,save,error]=useSaved(keyFor(owner,"nav"),{simple:false,pinned:["mixed","calendar","shelf"]});
+  const [prefs,save,error]=useSaved(keyFor(owner,"nav"),{simple:false,pinned:["mixed","library","listen","coach"]});
+  const [seen,mark]=useSaved(keyFor(owner,"news-ux1"),false);
   const [editing,edit]=useState(false);
   const [expanded,show]=useState(false);
   const list={...tabs,...sub,...titles};
@@ -23,29 +24,43 @@ export function GardenNav({owner,area,go,tabs,sub,oldIcons}){
   function buttons(keys){
     return keys.map(k=>{
       const Icon=icons[k]||oldIcons[k];
-      return <button key={k} aria-pressed={area===k} onClick={()=>go(k)}><Icon size={16}/>{list[k]}</button>;
+      return <button key={k} aria-pressed={area===k} onClick={()=>{show(false);edit(false);go(k);}}><Icon size={16}/>{list[k]}</button>;
     });
   }
   return <>
-    <nav className="studio-row" aria-label="主要功能">{buttons(prefs.simple?compact:Object.keys(tabs))}
-      <button aria-expanded={editing} onClick={()=>edit(!editing)}><SlidersHorizontal size={15}/>{prefs.simple?"全部工具":"定制导航"}</button>
-    </nav>
-    {!prefs.simple&&<nav className={"studio-row studio-subnav"+(expanded?" garden-expanded":"")} aria-label="更多工具">{buttons([...new Set([...pinned,...Object.keys(titles),...Object.keys(sub)])].filter(k=>!tabs[k]))}</nav>}
-    {!prefs.simple&&<button className="garden-more" aria-expanded={expanded} onClick={()=>show(!expanded)}>{expanded?"收起工具 ↑":"展开全部工具 ↓"}</button>}
+    <div className="ux-tools" data-simple={prefs.simple}>
+      <nav className="studio-row" aria-label="主要功能">{buttons(compact)}
+        <button className="ux-all" aria-expanded={expanded} onClick={()=>{show(!expanded);edit(false);}}><Grid2X2 size={16}/>全部工具{!seen&&<i className="ux-unread" aria-hidden="true"/>}</button>
+      </nav>
+      {expanded&&<section className="ux-drawer">
+        <div className="studio-row"><h3>全部工具</h3>
+        <button aria-expanded={editing} onClick={()=>edit(!editing)}><SlidersHorizontal size={15}/>定制导航</button>
+        <button onClick={()=>show(false)}>收起工具</button></div>
+        {!editing&&Object.entries({"学习与复习":["review","mixed","quiz","errors","shelf","calendar","garden"],"听说与阅读":["coach","listen","walkman","library","reading","partners"],"我的学习":["report","poster","appearance","support","backup","community","feedback","admin"]}).map(([label,group])=>
+          <div key={label}><small>{label}</small><div className="studio-row">{buttons(group.filter(k=>list[k]&&!compact.includes(k)))}</div></div>)}
+        {!editing&&<details className="ux-news" onToggle={e=>{if(e.currentTarget.open)mark(true);}}>
+          <summary>{!seen&&<i className="ux-unread" aria-hidden="true"/>}本次更新</summary>
+          <p>点单词旁的布局菜单切换标准、极简或图像模式。复习时用数字键选择答案，按 Enter 继续。Ctrl / ⌘ + K 可以查单词、找设置或直接打开工具。</p>
+          <p>点「定制导航」固定常用功能。震动、动效和页面恢复可在设置中调整。</p>
+        </details>}
+      </section>}
+    </div>
     {editing&&<section><h3>我的导航</h3>
-      <label><input type="checkbox" checked={prefs.simple} onChange={()=>save({...prefs,simple:!prefs.simple})}/> 极简模式 · 只展示今日和常用工具</label>
-      <p>按选择顺序固定最多五项，在本机生效。</p>
+      <label><input type="checkbox" checked={prefs.simple} onChange={()=>save({...prefs,simple:!prefs.simple})}/> 极简模式 · 只展示今日任务和常用工具</label>
+      <p>可固定五项，点箭头调整顺序，在本机生效。</p>
+      {pinned.map((k,i)=><div className="studio-row" key={k}><strong>{list[k]}</strong>{[-1,1].map(d=><button key={d} aria-label={(d<0?"前移":"后移")+list[k]} disabled={!pinned[i+d]} onClick={()=>{
+        const order=pinned.slice();order.splice(i+d,0,...order.splice(i,1));save({...prefs,pinned:order});
+      }}>{d<0?"↑":"↓"}</button>)}</div>)}
       <div className="studio-row">{Object.entries(list).filter(([k])=>k!=="home").map(([k,v])=><label key={k}>
         <input type="checkbox" checked={pinned.includes(k)} disabled={pinned.length>=5&&!pinned.includes(k)}
           onChange={()=>save({...prefs,pinned:pinned.includes(k)?pinned.filter(x=>x!==k):[...pinned,k]})}/> {v}</label>)}</div>
-      {prefs.simple&&<div className="studio-row">{buttons(Object.keys(list).filter(k=>!compact.includes(k)))}</div>}
-      <button onClick={()=>edit(false)}>完成</button>{error}</section>}
+      <button onClick={()=>{edit(false);show(false);}}>完成</button>{error}</section>}
   </>;
 }
 export function GardenHome({learning,stats,go,fresh,today,due,viewedCount,full=false}){
   const {owner,book,stored,setStored}=learning;
   const [prefs,save,error]=useSaved(keyFor(owner,"plan",book.id),{date:"",guide:true});
-  const [pending]=useState(()=>read(keyFor(owner,"mix",book.id),{}).run);
+  const [pending]=useState(()=>full?read(keyFor(owner,"mix",book.id),{}).run:null);
   const days=prefs.date>=today?1+Math.round((Date.parse(prefs.date)-Date.parse(today))/86400000):0;
   const goal=days?Math.ceil(fresh.length/days):0;
   const streak=stats?.activity.current||0;

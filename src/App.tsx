@@ -1,5 +1,9 @@
 "use client";
 
+import Experience from "./features/interface/Experience.jsx";
+import QuickFind from "./features/interface/QuickFind.jsx";
+import Skeleton from "./features/interface/Skeleton.jsx";
+import { shortcutKeyLabel } from "./core/readerSettings.js";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { DEFAULT_BACKGROUND_COLOR, NIGHT_BACKGROUND_COLOR, readerThemeStyle } from "./core/readerSettings.js";
@@ -28,7 +32,8 @@ import { useReader } from "./app/useReader.js";
 type Props = { currentUser?: { userId: string; email: string; displayName: string; localOnly?: boolean; cloudflare?: boolean } | null; signOutPath?: string };
 
 export default function App(props: Props) {
-  return <Suspense fallback={<div role="status" className="p-6">正在加载…</div>}><Reader {...props} /></Suspense>;
+  const owner=props.currentUser?.userId||"portable";
+  return <Experience key={owner} owner={owner}><Suspense fallback={<Skeleton/>}><Reader {...props} /></Suspense></Experience>;
 }
 
 function VoiceAnnouncement({ acknowledge }: { acknowledge: () => void }) {
@@ -132,19 +137,23 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   }, [paper]);
 
   const [area, setArea] = useState("home");
+  const [resumeMix,resumePractice]=useState(false);
   const [chat, setChat] = useState<{wide:boolean,word?:string,prompt?:string,excerpt?:string}|null>(null);
   const onChat = (wide=false,word?:string,prompt?:string,excerpt?:string) => { flushStudyEvents(); setChat({wide,word,prompt,excerpt}); };
   useStudyTime(owner, (!cloud || cloudReady) && stored.ledaNotice !== 1 && (page==="words" || page==="spelling" || (page==="studio" && ["review","walkman","quiz","reading","mixed","listen","library"].includes(area))));
-  const onStudio = (area = "home") => { setDetailId(null); setArea(area); setPage("studio"); flushStudyEvents(); };
+  const [studioEntry,newEntry]=useState(0);
+  const onStudio = (area = "home") => { if(page==="studio")newEntry(v=>v+1); setDetailId(null); setArea(area); setPage("studio"); flushStudyEvents(); };
   const lexicon = useMemo(() => dictionary(wordById.values()), [wordById]);
   const allWords = useMemo(() => [...wordById.values()], [wordById]);
-  const learning = { access, stored, lexicon, wordBooks, favoriteBook, onSaveLookup, toggleFavorite, open:openWordFromDashboard, onStudio, onChat };
+  const learning = { resumeMix,continueMix:()=>resumePractice(true),consumeResume:()=>resumePractice(false), reviewCenter:(kind="meaning")=>{setDetailId(null);setDirectReview(true);setReviewScope(kind==="spell"?"plan":"meaning");setPage("spelling");flushStudyEvents();}, access, stored, lexicon, wordBooks, favoriteBook, onSaveLookup, toggleFavorite, open:openWordFromDashboard, onStudio, onChat };
   const room = chat && <Suspense fallback={<div className="fixed top-6 right-6 z-50" role="status">正在打开自习室…</div>}>
     <ChatRoom prompt={chat.prompt} excerpt={chat.excerpt} key={JSON.stringify([owner,activeBook.id])} initialWide={chat.wide} close={()=>setChat(null)}
       learning={{...learning,owner,book:activeBook,user:accountUser,wordById,local,setStored,changeNote,onAttempt:recordAttempt,
         onRateCard:rateCard,selectedWord:chat.word?wordById.get(chat.word):selectedWord}}/>
   </Suspense>;
+  const [settingsQuery,querySettings]=useState("");
   const readerTools = {
+    hint:(k:keyof typeof shortcutKeys)=>shortcutKeyLabel(shortcutKeys[k]),
     learning, user: accountUser, onStudyWord: enrollReview, chooseVoice: (key: string, voice: "browser" | "leda" | "") =>
       setStored((previous: import("./core/model.ts").ReaderState) => {
         const wordVoices = { ...previous.wordVoices };
@@ -161,6 +170,20 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
     position: stored.showWordPosition ? listIndexes.items[listIndexes.byWordId.get(selectedWord?.id)]?.position : null,
   };
 
+  const toolbar = <QuickFind learning={learning} page={page} area={area} tab={detailTab} detail={detailWord} selected={selectedWord?.id}
+    book={activeBook} scope={reviewScope} go={onStudio} review={()=>{setDirectReview(true);setReviewScope("meaning");setDetailId(null);setPage("spelling");}}
+    configure={(s:string)=>{querySettings(s);setDetailId(null);setPage("dashboard");}}
+    sync={syncStatus} allWords={allWords} ready={cloudReady}
+    back={()=>{setDetailId(null);setPage(page==="stats"||page==="spelling"&&!directReview?"dashboard":"words");}}
+    restore={(s:any)=>{
+      if(s.page==="words"){
+        setDetailId(s.detail&&!window.matchMedia("(min-width: 820px)").matches?s.selected:null);
+        setDetailTab(s.tab);
+      }else setDetailId(null);
+      if(s.page==="spelling") {setDirectReview(true);setReviewScope(s.scope);}
+      if(s.page==="studio"){setArea(s.area);resumePractice(!!s.activeMix&&["mixed","listen"].includes(s.area));}
+      setPage(s.page);
+    }}/>;
   const updateBanner = installation.updateAvailable ? (
     <div role="status" className="fixed bottom-16 right-4 z-50 flex items-center gap-3 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-bold text-white shadow-xl sm:bottom-5">
       <span>发现新版本</span>
@@ -176,29 +199,29 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
     </div>;
   }
   if (page === "studio") return <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
-    {updateBanner}
+    {toolbar}{updateBanner}
     {room}
-    <Studio key={JSON.stringify([owner,activeBook.id])} {...learning} onAttempt={recordAttempt} owner={owner} access={access} display={display} resetTemporary={()=>setTemporaryColor(null)} area={area} setArea={setArea} setStored={setStored} onRateCard={rateCard} onEnrollLegacy={enrollLegacyWords} onEnrollTomorrow={enrollTomorrowWords} onFavoriteWords={favoriteWords} wordById={wordById} selectedWord={selectedWord} book={activeBook} local={local} user={accountUser} gallery={gallery} back={() => setPage("words")} settings={() => setPage("dashboard")} />
+    <Studio key={JSON.stringify([owner,activeBook.id,studioEntry])} {...learning} onAttempt={recordAttempt} owner={owner} access={access} display={display} resetTemporary={()=>setTemporaryColor(null)} area={area} setArea={setArea} setStored={setStored} onRateCard={rateCard} onEnrollLegacy={enrollLegacyWords} onEnrollTomorrow={enrollTomorrowWords} onFavoriteWords={favoriteWords} wordById={wordById} selectedWord={selectedWord} book={activeBook} local={local} user={accountUser} gallery={gallery} back={() => setPage("words")} settings={() => setPage("dashboard")} />
   </div>;
 
   if (page === "stats") {
-    return <div className="reader-theme" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>{updateBanner}<StudyStatsPage localStats={local?.stats} viewed={stored.viewed} spellingRecords={stored.spellingRecords} wordById={wordById} onOpenWord={openWordFromDashboard} onBack={() => setPage("dashboard")} statsRevision={statsRevision} /></div>;
+    return <div className="reader-theme" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>{toolbar}{updateBanner}<StudyStatsPage localStats={local?.stats} viewed={stored.viewed} spellingRecords={stored.spellingRecords} wordById={wordById} onOpenWord={openWordFromDashboard} onBack={() => setPage("dashboard")} statsRevision={statsRevision} /></div>;
   }
 
   if (page === "spelling") {
-    return <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>{updateBanner}<SpeechFeedback /><SpellingReviewPage owner={owner} user={accountUser} onMixed={()=>onStudio("mixed")} support={<SponsorButton user={accountUser} go={onStudio} access={access} />} stored={stored} allWords={allWords} viewed={stored.viewed} autoAdvance={stored.autoAdvance} book={activeBook} records={stored.spellingRecords} accent={stored.accent} separated={stored.spellingSeparated} getPattern={spellingPattern} onAttempt={recordAttempt} onRateCard={rateCard} onEnrollLegacy={enrollLegacyWords} onOpenWord={openWordFromDashboard} onBack={() => setPage(directReview ? "words" : "dashboard")} initialScope={reviewScope} /></div>;
+    return <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>{toolbar}{updateBanner}<SpeechFeedback /><SpellingReviewPage owner={owner} user={accountUser} onMixed={()=>onStudio("mixed")} onCards={()=>onStudio("review")} onQuiz={()=>onStudio("quiz")} support={<SponsorButton user={accountUser} go={onStudio} access={access} />} stored={stored} allWords={allWords} viewed={stored.viewed} autoAdvance={stored.autoAdvance} book={activeBook} records={stored.spellingRecords} accent={stored.accent} separated={stored.spellingSeparated} getPattern={spellingPattern} onAttempt={recordAttempt} onRateCard={rateCard} onEnrollLegacy={enrollLegacyWords} onOpenWord={openWordFromDashboard} onBack={() => setPage(directReview ? "words" : "dashboard")} initialScope={reviewScope} /></div>;
   }
 
   return (
     <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
-      {updateBanner}
+      {toolbar}{updateBanner}
       {room}
       <SpeechFeedback />
       <div className={`reader-layout reader-${page} ${readerTools.focusMode ? "is-focused" : ""} lg:grid lg:h-screen lg:overflow-hidden`}>
         <div className="lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-slate-200">
           {page === "dashboard" ? (
             <GalleryContext.Provider value={gallery}>
-            <DashboardPage onCoachAttempt={recordAttempt} onCoachEdit={setStored} selectedWord={selectedWord} onCreateNotebook={createNotebook} onStudio={onStudio}
+            <DashboardPage query={settingsQuery} clearQuery={()=>querySettings("")} memory={memoryImage.entry} selectedWord={selectedWord} onCreateNotebook={createNotebook} onStudio={onStudio}
               preferences={stored} onPreference={preference}
               local={local}
               installation={installation}
@@ -207,7 +230,6 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
               wordBooks={wordBooks}
               activeBook={activeBook}
               onBack={() => setPage("words")}
-              onOpenWord={openWordFromDashboard}
               onChangeBook={changeBook}
               quickBook={quickBook}
               nextBook={nextBook}
@@ -245,7 +267,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
               onClearHistory={clearSearchHistory}
             />
           ) : (
-            <WordListPage onChat={onChat} supportUser={accountUser} access={access} wordBooks={wordBooks} onStudio={onStudio} stored={stored}
+            <WordListPage onQuick={(id:string,kind:string)=>{if(kind==="note"){openWordFromDashboard(id);setDetailTab("笔记");}else onChat(false,id,"解析这个词的常用搭配、语境和易混点："+wordById.get(id)?.term);}} onChat={onChat} supportUser={accountUser} access={access} wordBooks={wordBooks} onStudio={onStudio} stored={stored}
               onReview={() => { setDirectReview(true); setReviewScope("meaning"); setPage("spelling"); }}
               syncMessage={syncMessage} syncStatus={syncStatus} onRetry={flushCloudState}
               key={activeBook.id}
@@ -317,11 +339,11 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
           />
           {page === "words" && (
             <nav className="field-navigation" aria-label="切换单词">
-              <button type="button" disabled={!selectedWordIndex} onClick={() => moveWordSelection(-1)}>
+              <button type="button" title={"上一词 · "+shortcutKeyLabel(shortcutKeys.previous)} disabled={!selectedWordIndex} onClick={() => moveWordSelection(-1)}>
                 <ArrowLeft size={17} />上一词
               </button>
               {!readerTools.focusMode && <ShortcutHint preference={hintPreference} keys={shortcutKeys} memoryImage={memoryImage} nextBook={nextBook} onSwitchBook={switchBook} />}
-              <button type="button" disabled={!selectedWord || selectedWordIndex >= activeBook.words.length - 1} onClick={() => moveWordSelection(1)}>
+              <button type="button" title={"下一词 · "+shortcutKeyLabel(shortcutKeys.next)} disabled={!selectedWord || selectedWordIndex >= activeBook.words.length - 1} onClick={() => moveWordSelection(1)}>
                 下一词<ArrowRight size={17} />
               </button>
             </nav>

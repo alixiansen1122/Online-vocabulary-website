@@ -25,6 +25,8 @@ export default function Checkpoint({owner,book,allWords,user,kind,run,feedback,r
       if(!Array.isArray(data.terms)||!words.length||words.length!==data.words.length||words.some((w,i)=>w.term!==data.terms[i]))throw Error();
       if(kind==="session"){
         if(!Number.isInteger(data.index)||!words[data.index]||!Number.isInteger(data.correct)||typeof data.quiz!=="boolean")throw Error();
+        if(data.answers!=null&&(!Array.isArray(data.answers)||data.answers.length!==data.index||
+          data.answers.some(a=>a!=null&&(typeof a.ok!=="boolean"||!Number.isFinite(a.ms)||a.ms<0))))throw Error();
         resume({...data,words});
       }else if(kind==="spell"){
         const {index,answered,results}=data;

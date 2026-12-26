@@ -94,3 +94,30 @@ export function groupWords(words,config,stored,errors){
     return true;
   });
 }
+
+export function orderPractice(words,order,skills,records){
+  if(order==="sequence")return words;
+  const list=shuffle(words);
+  if(order!=="weak")return list;
+  const rank=w=>{
+    const ratings=Object.values(skills[w.id]||{});
+    const errors=ratings.reduce((n,v)=>n+v.n-v.ok,0)+(records[w.id]?.errors||0);
+    const tries=ratings.reduce((n,v)=>n+v.n,0);
+    return errors/(1+tries)+1/(4+tries);
+  };
+  return list.sort((a,b)=>rank(b)-rank(a));
+}
+
+export function undoPractice(state){
+  const {run,skills}=state;
+  if(!run?.index)return state;
+  const index=run.index-1;
+  const {id,kind}=run.items[index],prev=skills[id]?.[kind];
+  if(!prev?.n)return state;
+  const row={...skills[id]};
+  if(prev.n===1)delete row[kind];
+  else row[kind]={n:prev.n-1,ok:prev.ok-Number(run.answers[index])};
+  const next={...skills,[id]:row};
+  if(!Object.keys(row).length)delete next[id];
+  return {skills:next,run:{...run,index,answers:run.answers.slice(0,index),details:run.details?.slice(0,index)}};
+}

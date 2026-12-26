@@ -1,0 +1,97 @@
+import {chromium} from 'playwright-core'
+import fs from 'node:fs'
+import path from 'node:path'
+const app=path.resolve('dist-tencent')
+const browser=await chromium.launch({channel:'msedge',headless:true,args:['--mute-audio','--disable-background-networking']})
+try{
+for(const [width,height] of [[390,844],[1366,768]]){
+const p=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,locale:'zh-CN',serviceWorkers:'block'})
+p.setDefaultTimeout(7000)
+await p.route("**/*",async r=>{
+const u=new URL(r.request().url())
+if(u.origin!=='https://vocab.test')return r.abort()
+const name=path.resolve(app,'.'+(u.pathname==='/'?'/index.html':u.pathname))
+if(!name.startsWith(path.resolve(app)+path.sep)||!fs.existsSync(name))return r.fulfill({status:404,body:''})
+return r.fulfill({path:name})
+})
+const wait=n=>p.waitForTimeout(n)
+const b=name=>p.getByRole('button',{name,exact:typeof name==='string'}).first(),tap=n=>b(n).click()
+
+await p.goto('https://vocab.test/');await wait(650);await tap('仅在本机学习');await wait(710);
+
+const errors=[];p.on("pageerror",e=>errors.push(e.message))
+const assert=(value,label)=>{if(!value)throw Error(width+" "+label)}
+const find=async term=>{
+ await p.keyboard.press("Control+k")
+ await p.getByLabel("全站搜索内容").fill(term)
+ await p.keyboard.press("Enter")
+ await p.getByRole("dialog",{name:"全站搜索"}).waitFor({state:"hidden"})
+}
+const mobile=width<820
+if(mobile)await tap("单词详情")
+await tap("查看释义")
+const panel=p.locator(mobile?".reader-detail-sheet":"aside")
+await panel.getByRole("button",{name:"收藏到生词本",exact:true}).first().click()
+await p.locator(".ux-toast button").first().click()
+await panel.getByRole("button",{name:"收藏到生词本",exact:true}).first().waitFor()
+for(const mode of ["极简","图像","标准"]){
+ await tap("切换阅读布局");await tap(mode+"模式")
+ assert(await p.locator(".ux-imagery:visible").count()===(mode==="极简"?0:1),"阅读布局 "+mode)
+}
+if(await b("AI 助手").isVisible()){
+ await tap("AI 助手");await tap("自由对话");await tap("关闭自习室")
+}
+if(mobile)await tap("关闭详情面板")
+await find("紧凑列表")
+await p.getByRole("switch",{name:"紧凑列表"}).check()
+await find("恢复上次页面")
+await p.getByRole("switch",{name:/恢复上次/}).check()
+await find("混合复习")
+await p.getByLabel("专项题型").selectOption("meaning")
+await p.getByLabel("题数",{exact:true}).selectOption("custom")
+await p.getByLabel("自定义题数").fill("2")
+await p.getByLabel("抽题顺序").selectOption("sequence")
+await tap("开始专项练习")
+const heading=p.locator(".ux-active-review .garden-question h2")
+assert((await heading.innerText())==="atmosphere","第一题")
+await tap("暂时不会")
+await p.locator(".ux-correction").waitFor()
+await tap("记录并继续 →")
+assert((await heading.innerText())==="hydrosphere","第二题")
+await tap("撤销上一题")
+assert((await heading.innerText())==="atmosphere","撤销")
+await p.keyboard.press("1")
+await b("记录并继续 →").waitFor()
+await p.keyboard.press("Enter")
+await b("撤销上一题").waitFor()
+await p.reload()
+await b("仅在本机学习").or(heading).first().waitFor()
+if(await b("仅在本机学习").isVisible())await tap("仅在本机学习")
+assert((await heading.innerText())==="hydrosphere","恢复断点")
+await tap("暂时不会");await tap("记录并继续 →")
+await p.getByText(/正确率 .*作答用时/).waitFor()
+await tap("重练错题")
+await heading.waitFor()
+assert(!(await b("全部工具").isVisible()),"答题导航")
+await tap("暂停并返回")
+await find("随机测验")
+await tap("开始 10 题")
+await p.locator(".ux-session .studio-grid button").first().waitFor()
+await p.keyboard.press("2")
+await b("下一题").waitFor()
+await p.keyboard.press("Enter")
+await tap("撤销上一题")
+await p.locator(".ux-session").getByText("1 / 10",{exact:true}).waitFor()
+await find("学习日历")
+await b("学习日历").waitFor()
+assert(!await p.locator(".ux-session").count(),"切页后不残留测验")
+await find("随机测验")
+await tap(/^继续上次记忆卡或测验/)
+await p.locator(".ux-session").getByText("1 / 10",{exact:true}).waitFor()
+await find("lithosphere")
+await p.getByRole("button",{name:"lithosphere",exact:true}).first().waitFor()
+assert((await p.evaluate(()=>document.documentElement.scrollWidth))<=width+1,"横向溢出")
+assert(!errors.length,errors.join(", "))
+console.log(width,"布局、收藏撤销、全站搜索、设置、键盘答题、撤销、刷新续练、错题重练通过")
+await p.close()
+}}finally{await browser.close()}

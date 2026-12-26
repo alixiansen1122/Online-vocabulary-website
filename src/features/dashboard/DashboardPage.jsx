@@ -1,6 +1,7 @@
 import { PronunciationSettings } from "./PronunciationSettings.jsx";
 import { NotebookSettings } from "./NotebookSettings.jsx";
-import { lazy, Suspense, useMemo, useState } from "react";
+import {LocalControls} from "../interface/DisplayOptions.jsx";
+import { useRef, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, BookOpen, CalendarDays, HardDrive, Cloud, CloudOff, FileUp, Image as ImageIcon, Keyboard, LoaderCircle, LogOut, RefreshCw, RotateCcw, Volume2 } from "lucide-react";
 import { ReadingOptions, ReadingSwitch } from "./ReadingOptions.jsx";
@@ -12,10 +13,9 @@ import { MIN_SENTENCE_RATE, MAX_SENTENCE_RATE, SHORTCUT_ACTIONS, BLOCKED_SHORTCU
 import { IconButton } from "../../shared/IconButton.jsx";
 import { chapterLabel } from "../../core/vocabulary.js";
 
-const CoachCard = lazy(() => import("../agent/CoachCard.jsx"));
 
 export function DashboardPage({
-  onCoachAttempt, onCoachEdit,
+  query, clearQuery, memory,
   preferences, onPreference, onStudio, onCreateNotebook, selectedWord,
   local,
   installation,
@@ -24,7 +24,6 @@ export function DashboardPage({
   wordBooks,
   activeBook,
   onBack,
-  onOpenWord,
   onChangeBook,
   quickBook,
   nextBook,
@@ -104,13 +103,7 @@ export function DashboardPage({
       </header>
 
       <section className="mx-auto max-w-3xl px-4 sm:px-5">
-        <SettingsIndex onStudio={onStudio} />
-        {(import.meta.env.VITE_READER_COACH === "true" || new URLSearchParams(window.location.search).get("coach") === "1") &&
-          <Suspense fallback={<p>正在打开学习教练…</p>}>
-            <CoachCard onUpgrade={()=>onStudio("support")} key={JSON.stringify([currentUser?.userId, activeBook.id])}
-              user={currentUser} book={activeBook} books={wordBooks} local={local} preferences={preferences}
-              onAttempt={onCoachAttempt} edit={onCoachEdit} onOpenWord={onOpenWord} />
-          </Suspense>}
+        <SettingsIndex query={query} clearQuery={clearQuery} onStudio={onStudio}/>
         <div data-settings="账号与数据 云同步 备份 恢复 登录 密码 导入 导出 存储 安装 App">
         <details open className="mb-3 rounded-lg bg-white shadow-sm">
           <summary className="cursor-pointer px-4 py-3 font-bold">账号与数据 · {local.cloud ? "云同步" : "本机学习"}</summary>
@@ -325,7 +318,7 @@ export function DashboardPage({
         <NotebookSettings books={wordBooks} preferences={preferences} onPreference={onPreference} onCreate={onCreateNotebook}
           onOpen={id=>{onChangeBook(id);onBack();}} mistakeCount={mistakeCount} onReview={()=>onReviewSpelling("mistakes")} />
         </div>
-        <ReadingOptions preferences={preferences} set={onPreference} book={activeBook} />
+        <ReadingOptions studio={onStudio} word={selectedWord} image={memory} preferences={preferences} set={onPreference} book={activeBook} />
         <div data-settings="学习设置 单词 释义 记忆图 专注 拼写 自动切词 快捷切换 词书 小点 每日刷新 掌握度 艾宾浩斯 曲线">
         <details className="mb-4 rounded-lg border border-slate-100 bg-white shadow-sm">
           <summary className="cursor-pointer px-4 py-3.5 text-base font-bold sm:px-5">学习设置</summary>
@@ -416,6 +409,9 @@ export function DashboardPage({
           </div>
         </div>
         </div>
+        <details className="reading-settings" data-settings="操作设置 震动 触感 恢复上次页面 滚动 自动下一题">
+          <summary>操作偏好与页面恢复</summary><LocalControls/>
+        </details>
         <div data-settings="操作设置 手机 底栏 手势 单手 滑动 切词 快捷键">
         <details className="mb-4 rounded-lg bg-white shadow-sm">
           <summary className="cursor-pointer px-4 py-3.5 font-bold">手机操作</summary>
@@ -503,7 +499,15 @@ export function DashboardPage({
   );
 }
 
-function SettingsIndex({ onStudio }) {
+function SettingsIndex({ onStudio,query,clearQuery }) {
+  const input=useRef(null);
+  useEffect(()=>{
+    if(query&&input.current){
+      const node=input.current;
+      const timer=setTimeout(()=>{filter({currentTarget:node},query);clearQuery();node.scrollIntoView({block:"center"});},0);
+      return ()=>clearTimeout(timer);
+    }
+  },[query,clearQuery]);
   const [text, change] = useState("");
   const [category, choose] = useState("");
   const [empty, setEmpty] = useState(false);
@@ -527,16 +531,19 @@ function SettingsIndex({ onStudio }) {
   }
   return <>
     <div className="studio-row settings-find">
-      <input type="search" placeholder="搜索设置，如发音、字号" aria-label="搜索设置" value={text} onChange={event=>filter(event,event.target.value)} />
+      <input ref={input} type="search" placeholder="搜索设置，如发音、字号" aria-label="搜索设置" value={text} onChange={event=>filter(event,event.target.value)} />
       <button type="button" onClick={() => onStudio()}>学习中心</button>
-      <button type="button" onClick={() => onStudio("appearance")}>主题与字体</button>
-      <button type="button" onClick={()=>onStudio("support")}>支持者中心</button>
-      <button type="button" onClick={() => onStudio("orders")}>我的订单与登记</button>
+      <button type="button" title="Ctrl / ⌘ + K" onClick={()=>window.dispatchEvent(new Event("reader-find"))}>全站搜索</button>
     </div>
     <nav className="settings-categories" aria-label="设置分类">
-      {["","账号与数据","词书管理","外观","学习设置","发音设置","操作设置"].map(group=>
+      {["","账号与数据","词书管理","外观","学习设置","发音设置","操作设置","我的权益"].map(group=>
         <button key={group} type="button" aria-pressed={!text && group===category} onClick={event=>filter(event,"",group)}>{group.replace("设置","") || "全部"}</button>)}
     </nav>
+    <details data-settings="我的权益 支持者中心 赞助 订单 订阅 AI Pro" className="reading-settings">
+      <summary>我的权益</summary>
+      <div className="studio-row"><button type="button" onClick={()=>onStudio("support")}>支持者中心</button>
+      <button type="button" onClick={()=>onStudio("orders")}>我的订单与登记</button></div>
+    </details>
     {empty && <p role="status">没有找到相关设置，试试「发音」或「拼写」。</p>}
   </>;
 }

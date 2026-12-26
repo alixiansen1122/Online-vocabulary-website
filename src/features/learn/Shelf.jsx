@@ -1,3 +1,4 @@
+import {useInterface} from "../interface/preferences.js";
 import {useEffect,useMemo,useState} from "react";
 import {groupWords,keyFor,recentErrors} from "./progress.js";
 import {useSaved} from "./useSaved.js";
@@ -6,6 +7,7 @@ import SaveWords from "../agent/SaveWords.jsx";
 
 const defaults={days:7,min:0,tag:"",pos:"",fresh:false,unique:true,query:""};
 export default function Shelf({learning,begin}){
+  const {notify}=useInterface();
   const {book,owner,stored,setStored,wordBooks,local}=learning;
   const [shelf,save,error]=useSaved(keyFor(owner,"shelf",book.id),{tags:{},rules:[]});
   const {tags,rules}=shelf;
@@ -61,6 +63,7 @@ export default function Shelf({learning,begin}){
       {(book.notebook||book.id==="favorites")&&<button onClick={()=>{
         if(confirm("从当前生词本移除所选 "+chosen.length+" 词？学习记录保留。")){
           setStored(s=>chosen.reduce((a,w)=>changeMark(a,book.id,w.id,false),s));pick([]);
+          notify("已移出 "+chosen.length+" 个单词",()=>setStored(s=>chosen.reduce((a,w)=>changeMark(a,book.id,w.id,true),s)));
         }
       }}>从本册移除</button>}</div>
       <SaveWords key={JSON.stringify(chosen.map(w=>w.id))} owner={owner} book={book} books={wordBooks} words={chosen} edit={setStored} state={stored} request="加入生词本"/></>}

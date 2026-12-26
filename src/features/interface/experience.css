@@ -1,0 +1,162 @@
+.ux-scope{display:contents}
+.ux-scope .reader-theme{--ux-line:color-mix(in srgb,var(--pine) 17%,transparent);--ux-wash:color-mix(in srgb,var(--pine) 6%,var(--reader-bg));--ux-ease:180ms ease}
+.ux-scope .reader-theme[data-theme=dark]{--reader-muted:color-mix(in srgb,var(--reader-text) 74%,var(--reader-bg))}
+.ux-scope .reader-theme :is(button,summary,a,input,select,textarea):focus-visible{outline:2px solid var(--pine);outline-offset:3px}
+.ux-scope .reader-theme button{transition:background-color var(--ux-ease),color var(--ux-ease),box-shadow var(--ux-ease)}
+.ux-scope :is(.study-studio,.field-dashboard,.field-review) button{font-weight:600;line-height:1.55}
+.ux-scope .study-studio section{border-radius:16px}
+.ux-scope .study-studio :is(button,select,input:not([type=checkbox])){border-radius:10px}
+.ux-scope .study-studio :is(small,.ux-hint),.ux-scope .ux-hint{font-size:calc(.86rem * var(--ux-aux));color:var(--reader-muted)}
+.ux-scope .study-studio h2{font-weight:680;letter-spacing:-.02em}
+.ux-scope .study-studio section section{border-color:transparent;box-shadow:none}
+.ux-scope .study-studio .primary{font-weight:700;justify-content:center}
+.ux-scope .reader-detail-header .field-meaning{line-height:1.6;font-weight:600}
+.ux-scope .field-row-info,.ux-scope .reader-memory p,.ux-scope .ux-imagery{font-size:calc(.9rem * var(--ux-aux))}
+.ux-scope .field-row-info .text-xs,.ux-scope .ux-imagery :is(p,small){font-size:calc(.82rem * var(--ux-aux))}
+.ux-scope .reader-detail-header h2 button{letter-spacing:-.025em}
+.ux-scope .reader-detail-header:has(.reader-memory) .ux-imagery{border-radius:0 0 16px 16px;margin-top:-1rem;padding:.8rem 1rem .4rem;background:var(--note)}
+.ux-scope .reader-detail-header .ux-imagery:empty{display:none}
+.ux-scope .reader-detail-header:has(.ux-imagery:not(:empty)) .reader-memory{border-radius:16px 16px 0 0}
+.ux-imagery{grid-column:1/-1;min-width:0}
+.ux-scope[data-compact=true] .reader-word-row{min-height:38px;padding-block:5px;margin-block:0}
+.ux-scope[data-compact=true] .reader-word-row .field-row-info{display:none}
+.ux-scope[data-compact=true] .reader-word-row .reader-term{font-size:1rem}
+.ux-scope[data-view=visual] .reader-detail-header:has(.field-art){grid-template-columns:1fr;gap:1rem}
+.ux-scope[data-view=visual] .reader-detail-header .field-art{width:100%}
+.ux-scope[data-view=visual] .reader-detail-header .field-art img{max-height:calc(min(48vh,460px)*var(--art-scale));width:100%;object-fit:contain;border-radius:16px}
+.ux-scope[data-view=simple] .reader-detail-header{margin-inline:auto;max-width:48rem}
+.ux-scope[data-view=simple] .reader-detail-header::before{display:none}
+.ux-scope[data-view=simple] .reader-detail-tabs:not(:focus-within){border:0}
+.ux-scope .field-ordinal .ux-actions{display:inline-flex;align-items:center;gap:.5rem;position:relative;z-index:4;letter-spacing:normal}
+.ux-actions button{display:flex;align-items:center;gap:4px;color:var(--pine);font:600 .82rem/1.4 system-ui;min-height:32px}
+.ux-actions .ux-pop{position:absolute;top:100%;right:0;min-width:9rem;padding:6px;border-radius:14px;background:var(--reader-bg);border:1px solid var(--ux-line);box-shadow:0 10px 38px #0a301e22}
+.ux-actions .ux-pop button{width:100%;padding:.58rem .9rem;border-radius:8px}
+.ux-actions .ux-pop button:is(:hover,[aria-pressed=true]){background:var(--ux-wash)}
+@media(min-width:820px){.reader-words .reader-toolbar .sponsor-button{display:none}}
+.ux-toast{position:fixed;z-index:130;left:50%;bottom:max(78px,calc(env(safe-area-inset-bottom) + 66px));transform:translateX(-50%);display:flex;gap:12px;align-items:center;width:max-content;max-width:92vw;padding:.65rem 1rem;background:#183c33;color:#fbfff8;font-size:.9rem;line-height:1.5;border-radius:14px;box-shadow:0 6px 28px #0927212b}
+.ux-toast span{min-width:0;overflow-wrap:anywhere}
+.ux-toast button{flex:none;display:flex;gap:5px;align-items:center;color:#ffdda6;font-weight:650;min-height:32px}
+.ux-scope .ux-palette{inset:0;margin:auto;width:min(570px,94vw);border:1px solid var(--ux-line);background:var(--reader-bg);color:var(--reader-text);padding:0;border-radius:18px;max-height:calc(var(--ux-height,100dvh) - 20px)}
+.ux-palette::backdrop{background:#0c251f66;backdrop-filter:blur(4px)}
+.ux-palette section{padding:1.25rem}
+.ux-palette header,.ux-palette section>div button{display:flex;align-items:center;gap:12px}
+.ux-palette input{flex:1;min-width:0;background:transparent;padding:.65rem;font-size:1.08rem}
+.ux-palette section>div{max-height:50dvh;overflow:auto;border-block:1px solid var(--ux-line);margin:12px 0;padding:6px 0}
+.ux-palette section>div button{width:100%;justify-content:space-between;text-align:left;border-radius:10px;padding:.65rem}
+.ux-palette section>div button:is([data-current=true],:hover){background:var(--ux-wash)}
+.ux-palette small{display:block;color:var(--reader-muted)}
+.ux-scope .field-dashboard .settings-find{display:flex;gap:.5rem;flex-wrap:wrap}
+.ux-scope .field-dashboard .settings-find input{flex:1 1 10rem;width:100%}
+.ux-scope .field-dashboard .settings-find button,.ux-link{color:var(--pine);background:transparent;min-height:40px}
+.ux-scope .field-dashboard [data-settings]>details,.ux-scope .field-dashboard details.reading-settings{border-radius:14px;border:1px solid var(--ux-line);box-shadow:none}
+.ux-scope .field-dashboard details .shadow-sm{box-shadow:none}
+.ux-scope .field-dashboard .reading-settings .ux-hint{padding:6px 16px 16px}
+.ux-layout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:.65rem}
+.ux-layout button{padding:.45rem;border:1px solid var(--ux-line);border-radius:10px}
+.ux-layout [aria-pressed=true]{background:var(--ux-wash);border-color:var(--pine);color:var(--pine)}
+.ux-layout i{display:grid;width:46px;height:30px;grid-template-columns:1fr 1fr;gap:4px;margin:4px auto 9px}
+.ux-layout b{border-radius:3px;background:var(--pine);opacity:.32}
+.ux-layout b:first-child{opacity:.86}
+.ux-layout b:last-child,.ux-layout [data-mode=simple] b,.ux-layout [data-mode=visual] b{grid-column:1/-1}
+.ux-layout [data-mode=visual] b:nth-child(2){height:18px}
+.ux-layout [data-mode=simple] b:last-child{visibility:hidden}
+.ux-preview{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--reader-bg);margin:.75rem;padding:1rem;border:1px solid var(--ux-line);border-radius:12px}
+.ux-preview strong,.ux-preview span,.ux-preview small{display:block;overflow-wrap:anywhere}
+.ux-preview strong{font:600 calc(1.45rem * var(--term-scale)) var(--serif)}
+.ux-preview span{font-size:calc(.96rem * var(--meaning-scale))}
+.ux-preview small{font-size:calc(.78rem * var(--ux-aux));color:var(--reader-muted)}
+.ux-preview img{width:calc(30% * var(--art-scale));border-radius:8px}
+.ux-scope[data-view=visual] .ux-preview{flex-direction:column}
+.ux-scope[data-view=visual] .ux-preview img{width:calc(52% * var(--art-scale))}
+.ux-link{margin:0 1rem}
+.ux-top,.ux-dayline,.ux-recent,.ux-bottom,.ux-review-hub,.ux-recommend{display:flex;align-items:center;gap:8px}
+.ux-top button{background:transparent!important}
+.ux-scope .study-studio .ux-tools nav.studio-row{display:flex;gap:4px;flex-wrap:wrap}
+.ux-scope .study-studio .ux-tools nav.studio-row button{flex-direction:row;padding:.48rem .75rem;gap:6px}
+.ux-scope .study-studio .ux-all{margin-left:auto;color:var(--pine)}
+.ux-tools[data-simple=true]~.ux-extra{display:none}
+.ux-drawer>div:first-child{justify-content:space-between}
+.ux-drawer>div>h3{margin:0 auto 0 0}
+.ux-drawer .studio-row{margin-top:.25rem}
+.ux-scope .study-studio .ux-daily{padding:clamp(18px,3vw,34px);background:linear-gradient(125deg,color-mix(in srgb,var(--pine) 9%,var(--reader-bg)),var(--reader-bg))}
+.ux-daily .ux-dayline{justify-content:space-between;color:var(--pine);font-size:.89rem;font-weight:650}
+.ux-daybody{display:grid;grid-template-columns:1.3fr 1fr;align-items:center;gap:2rem;padding-top:1.4rem}
+.ux-daybody h2{overflow-wrap:anywhere}
+.ux-tasks{padding:18px;border-radius:16px;background:color-mix(in srgb,var(--reader-bg) 82%,transparent);border:1px solid var(--ux-line)}
+.ux-tasks div,.ux-tasks button{display:flex;width:100%;align-items:center}
+.ux-tasks b{margin-left:auto}
+.ux-scope .study-studio .ux-tasks button{background:transparent;padding:.5rem 0}
+.ux-scope .ux-tasks progress{margin:14px 0 8px;height:7px;border-radius:8px}
+.ux-recent{flex-wrap:wrap;color:var(--reader-muted);font-size:.86rem;border-top:1px solid var(--ux-line);padding-top:12px;margin-top:16px}
+.ux-scope .ux-recent button{font:600 1rem var(--serif);background:transparent;min-height:34px;padding:0 .4rem}
+.ux-review-hub{flex-wrap:wrap}
+.ux-review-hub button{background:var(--ux-wash);color:var(--pine);border-radius:12px;min-height:42px;padding:.5rem .8rem}
+.ux-recommend{flex-wrap:wrap;margin:1rem 0;padding:1rem;border-radius:14px;background:var(--ux-wash);justify-content:space-between}
+.ux-recommend small{color:var(--reader-muted)}
+.ux-scope .study-studio:has(.ux-active-review)>:not(.ux-active-review),.ux-scope .study-studio:has(.ux-session)>:is(header,.ux-tools),.field-review:has(.garden-resume>button:only-child) .ux-review-hub{display:none}
+.ux-scope .study-studio .ux-active-review{margin:0 auto;max-width:760px;background:transparent;border:none;padding:0}
+.ux-scope .study-studio .ux-active-review>.studio-row{justify-content:space-between}
+.ux-scope .study-studio .ux-active-review h2{margin:0;font-size:1.12rem}
+.ux-scope .ux-active-review .garden-question{padding-top:clamp(18px,6vh,70px)}
+.ux-scope .ux-active-review .garden-question h2{font:600 clamp(1.45rem,3vw,2.4rem)/1.5 var(--serif);margin-block:1rem}
+.ux-scope .ux-active-review .studio-grid button{flex-wrap:nowrap;align-items:center;min-height:72px;gap:.85rem;line-height:1.6}
+.ux-active-review .studio-grid kbd{flex:none;width:26px;text-align:center;border:1px solid;border-radius:7px;opacity:.65}
+.ux-bottom{position:sticky;bottom:0;justify-content:flex-end;padding:.75rem 0 max(.75rem,env(safe-area-inset-bottom));background:var(--reader-bg);z-index:4}
+.ux-bottom button{min-height:48px!important}
+.ux-correction .field-art img{max-height:240px}
+.ux-correction{display:grid;gap:.8rem;grid-template-columns:1fr}
+.ux-scope .reader-detail-sheet .reader-detail-scroll{translate:var(--ux-shift,0px) 0;transition:translate 100ms ease-out}
+.ux-scope .reader-detail-sheet:has(input:focus,textarea:focus,[contenteditable=true]:focus){max-height:var(--ux-height,100dvh)}
+.ux-scope .reader-detail-sheet:has(input:focus,textarea:focus,[contenteditable=true]:focus) .reader-sheet-actions{display:none}
+@media(prefers-reduced-motion:no-preference){
+ .ux-scope[data-motion=true] :is(.reader-detail-header h2,.ux-daily,.ux-active-review .garden-question,.ux-pop){animation:ux-in .18s ease-out}
+ @keyframes ux-in{from{opacity:.1;translate:0 5px}to{opacity:1;translate:0}}
+}
+.ux-scope[data-motion=false] :is(.field-art,.field-example,.reader-detail-scroll,.reader-theme button){animation:none!important;transition:none!important}
+@media(max-width:700px){
+ .ux-scope .study-studio .ux-tools nav.studio-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .ux-scope .study-studio .ux-tools nav.studio-row button{font-size:.82rem;padding:.45rem .3rem;min-height:40px;gap:4px;margin:0}
+ .ux-scope .study-studio .ux-top{gap:0}
+ .ux-scope .study-studio h1{font-size:.96rem}
+ .ux-scope .study-studio h1 small{font-size:.7rem}
+ .ux-scope .study-studio .ux-top button{padding:.35rem}
+ .ux-scope .study-studio .ux-daybody{grid-template-columns:1fr;gap:.5rem;padding-top:.8rem}
+ .ux-scope .study-studio .ux-daybody h2{margin:.35rem 0}
+ .ux-dayline{font-size:.8rem!important}
+ .ux-scope .study-studio .ux-active-review .studio-grid{grid-template-columns:1fr;gap:.6rem}
+ .ux-scope .study-studio .ux-active-review .studio-grid button{padding:.8rem;min-height:58px}
+ .ux-scope .study-studio .ux-active-review .garden-question{padding-top:1rem}
+ .ux-scope .field-dashboard .settings-find input{flex-basis:100%}
+ .ux-scope .field-dashboard .settings-find button{flex:1}
+ .ux-scope .field-dashboard input:not([type=checkbox]),.ux-scope .study-studio input:not([type=checkbox]){font-size:16px}
+ .ux-scope .reader-detail-header .field-ordinal{flex-wrap:wrap;overflow:visible}
+ .ux-scope .reader-detail-header .ux-actions{margin-left:auto}
+ .ux-scope .field-review .ux-review-hub button{padding:.5rem;font-size:.85rem}
+ .ux-scope .reader-detail-sheet .field-heading .sponsor-button{font-size:0;gap:0;width:36px;padding:0;justify-content:center}
+ .ux-scope .reader-detail-sheet .field-heading .sponsor-button svg{display:block;width:16px}
+}
+
+.ux-scope .study-studio .ux-active-review>.studio-row:first-child{justify-content:flex-start}
+.ux-scope .study-studio .ux-active-review>.studio-row:nth-child(2) b{margin-right:auto}
+.ux-scope .ux-active-review .garden-question h2{font-size:clamp(1.9rem,4vw,3.5rem)}
+.ux-scope .ux-active-review .garden-question h2[data-long=true]{font-size:clamp(1.25rem,2.6vw,1.7rem)}
+.ux-scope .study-studio .ux-daily .ux-daybody>div{min-width:0}
+.ux-scope .study-studio .ux-daily .ux-daybody h2{font-size:clamp(2.2rem,4vw,3.6rem)}
+.ux-scope .settings-categories button:last-child{grid-column:auto}
+@media(max-width:650px){.ux-scope .field-dashboard .settings-categories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.ux-scope .field-dashboard .settings-categories button{grid-column:auto;min-width:0;padding-inline:1px}
+.ux-scope .ux-active-review .studio-grid button{font-size:1rem}
+.ux-scope .study-studio .ux-active-review{min-height:calc(var(--ux-height,100dvh) - 52px);display:flex;flex-direction:column}
+.ux-scope .ux-active-review .garden-question{display:flex;flex-direction:column;flex:1}
+.ux-scope .ux-active-review .garden-question .ux-bottom{margin-top:auto}
+.ux-scope .ux-active-review .garden-question>div[role=status]{flex:1;display:flex;flex-direction:column}}
+
+.ux-unread{width:7px;height:7px;display:inline-block;border-radius:50%;background:var(--amber);margin-inline:3px}
+.ux-news{padding-top:14px;border-top:1px solid var(--ux-line)}
+.ux-scope .study-studio .ux-session .studio-grid button{align-items:center;gap:12px;padding:1rem;min-height:64px;flex-wrap:nowrap}
+.ux-scope .ux-session .studio-grid kbd{opacity:.65}
+.ux-scope .ux-session .ux-correction{margin-block:16px;grid-template-columns:1fr}
+.ux-scope .ux-session .ux-correction img{max-height:180px}
+.ux-scope .study-studio .ux-session .studio-grid button[aria-pressed=true]{opacity:1}
+.ux-session .ux-bottom button{flex:1;justify-content:center}
+.ux-scope .ux-dayline span{font-size:calc(.9rem * var(--ux-aux))}

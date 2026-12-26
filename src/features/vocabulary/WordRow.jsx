@@ -5,7 +5,7 @@ import { IconButton } from "../../shared/IconButton.jsx";
 import { phoneticFor } from "../../core/vocabulary.js";
 import { WordSplits } from "./Term.jsx";
 
-function WordRowBase({ wordBooks, favoriteTitle, level, word, selected, favorite, meaningsHidden, accent, wordPosition, showWordPosition, onToggleWordPosition, onToggleMeanings, onSelect, onToggleFavorite, onOpenDetail }) {
+function WordRowBase({ onQuick, wordBooks, favoriteTitle, level, word, selected, favorite, meaningsHidden, accent, wordPosition, showWordPosition, onToggleWordPosition, onToggleMeanings, onSelect, onToggleFavorite, onOpenDetail }) {
   const [menu, setMenu] = useState(false);
   const [message, setMessage] = useState("");
   const row = useRef(null);
@@ -106,6 +106,8 @@ function WordRowBase({ wordBooks, favoriteTitle, level, word, selected, favorite
           <div className="mt-2 flex flex-wrap items-center gap-3 rounded-lg bg-slate-50 px-3 text-sm font-bold text-slate-700" onClick={event => event.stopPropagation()}>
             <button type="button" className="min-h-11" onClick={copyTerm}>复制单词</button>
             <button type="button" className="min-h-11 text-orange-700" onClick={() => { onToggleFavorite(word.id); setMenu(false); }}>{favorite ? "取消收藏" : "加入"+favoriteTitle}</button>
+            <button type="button" onClick={()=>{setMenu(false);onQuick(word.id,"note");}}>记笔记</button>
+            {import.meta.env.VITE_READER_COACH==="true"&&<button type="button" onClick={()=>{setMenu(false);onQuick(word.id,"ai");}}>AI 解析</button>}
             <button type="button" aria-label="关闭快捷操作" className="ml-auto p-2" onClick={() => setMenu(false)}><X className="h-4 w-4" /></button>
             <select className="notebook-target" aria-label="选择生词本" value="" onChange={event => {
               const target = wordBooks.find(b=>b.id===event.target.value);

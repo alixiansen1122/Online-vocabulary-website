@@ -23,7 +23,7 @@ function reviewStatus(record, now) {
   return { label: days === 1 ? "明天复习" : `${days} 天后复习`, tone: "bg-emerald-50 text-emerald-700" };
 }
 
-export default function SpellingReviewPage({ user, owner, onMixed, support, book, allWords, stored, viewed, records, autoAdvance, accent, separated, getPattern, onAttempt, onRateCard, onEnrollLegacy, onOpenWord, onBack, initialScope = "meaning" }) {
+export default function SpellingReviewPage({ user, owner, onMixed, onCards, onQuiz, support, book, allWords, stored, viewed, records, autoAdvance, accent, separated, getPattern, onAttempt, onRateCard, onEnrollLegacy, onOpenWord, onBack, initialScope = "meaning" }) {
   const [scope, setScope] = useState(initialScope === "plan" ? "due" : initialScope);
   const [feedback, setFeedback] = useState(null);
   const [now] = useState(() => Date.now());
@@ -87,12 +87,14 @@ export default function SpellingReviewPage({ user, owner, onMixed, support, book
       <header className="sticky top-0 z-20 border-b border-slate-100 bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-3xl items-center gap-3 px-4">
           <button type="button" aria-label="返回设置" onClick={onBack} className="rounded-lg p-2 hover:bg-slate-100"><ArrowLeft className="h-5 w-5" /></button>
-          <h1 className="text-lg font-bold">单词复习</h1>
+          <h1 className="text-lg font-bold">复习中心</h1>
           <span className="ml-auto truncate text-sm text-slate-500">{book.title}</span>
         </div>
       </header>
       <section className="mx-auto max-w-3xl space-y-5 px-4 py-6">
-        {!round&&onMixed&&<button className={buttonClass} onClick={onMixed}>混合复习 · 听写与填空</button>}
+        {!round&&onMixed&&<nav className="ux-review-hub" aria-label="自主练习">
+          <button onClick={onMixed}>混合复习 · 听写与填空</button><button onClick={onCards}>记忆卡</button><button onClick={onQuiz}>测验</button>
+        </nav>}
         {scope!=="meaning"&&<Checkpoint key={String(!!round)} kind="spell" owner={owner} user={user} book={book} allWords={allWords} run={round} feedback={feedback} resume={next=>{setFeedback(null);setRound(next);}} pause={()=>{setFeedback(null);setRound(null);}}/>}
         {currentWord ? (
           <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-8">

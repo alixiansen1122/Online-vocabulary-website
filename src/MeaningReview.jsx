@@ -288,6 +288,13 @@ export default function MeaningReview({ user, owner, support, book, allWords, st
     return (
       <div>
         {checkpoint}
+        <div className="ux-recommend">
+          {dueBatchSize>0?<><small>今日到期 · 预计 {Math.ceil(dueBatchSize/5)} 分钟</small>
+            <button className={primary} onClick={()=>startCurve(plan.due.slice(0,dueBatchSize))}>开始今日曲线复习 · {dueBatchSize} 词</button></>:
+          plan.todayViewed.length?<><small>今天没有到期词，可以巩固刚看过的词。</small>
+            <button className={primary} onClick={()=>startFree([plan.todayViewed],0,plan.todayViewed,"今日已看快速巩固")}>巩固今日已看 · {plan.todayViewed.length} 词</button></>:
+          freePool.length?<button className={primary} onClick={()=>startFree(reviewGroups(freePool,20,true),0)}>随机巩固已浏览的 {Math.min(20,freePool.length)} 词</button>:<p>今天没有到期词。先浏览几个单词，或者选择上方的混合复习。</p>}
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-xl font-bold">艾宾浩斯复习 · {plan.due.length} 词到期</h2>
@@ -394,15 +401,7 @@ export default function MeaningReview({ user, owner, support, book, allWords, st
         )}
 
         <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
-          <button
-            type="button"
-            disabled={!dueBatchSize}
-            className={primary + " w-full sm:col-span-2"}
-            onClick={() => startCurve(plan.due.slice(0, dueBatchSize))}
-          >
-            {dueBatchSize ? `开始今日曲线复习 · ${dueBatchSize} 词` : "今日到期词已全部复习完"}
-          </button>
-          {plan.todayViewed.length > 0 && (
+          {dueBatchSize > 0 && plan.todayViewed.length > 0 && (
             <button
               type="button"
               className={secondary + " w-full"}
@@ -543,7 +542,7 @@ export default function MeaningReview({ user, owner, support, book, allWords, st
     return (
       <div className="text-center">
         {checkpoint}
-        <div className="flex items-center justify-between gap-2 text-sm text-slate-500">
+        <div data-quiz-active="" className="flex items-center justify-between gap-2 text-sm text-slate-500">
           <span>艾宾浩斯复习 · {sourceBadge}</span>
           <div className="flex items-center gap-1">
             <button

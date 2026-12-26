@@ -1,3 +1,4 @@
+import {LayoutOptions,LocalControls} from "../interface/DisplayOptions.jsx";
 import { lazy, Suspense, useState } from "react";
 import { BACKGROUND_PRESETS } from "../../core/readerSettings.js";
 
@@ -13,11 +14,12 @@ export function ReadingSwitch({ checked, onChange, label }) {
   </label>;
 }
 
-export function ReadingOptions({ preferences, set, book }) {
+export function ReadingOptions({ preferences, set, book, word, image, studio }) {
   const [opened, open] = useState(false);
   return <>
-    <details data-settings="外观与字号 主题 字体 背景 配色 颜色 字号" className="reading-settings">
+    <details data-settings="外观与字号 主题 字体 背景 配色 颜色 字号 紧凑列表 动效 图像 极简 布局" className="reading-settings">
       <summary>外观与字号</summary>
+      <LayoutOptions {...{word,image,studio}}/>
       <div className="reading-tones">
         {BACKGROUND_PRESETS.map(({ label, value }) => <button key={value} type="button"
           aria-pressed={!preferences.quickTheme && preferences.backgroundColor === value}
@@ -28,7 +30,7 @@ export function ReadingOptions({ preferences, set, book }) {
         {label}<input type="range" min="80" max="140" step="5" value={preferences[key]} onChange={event => set(key, event.target.valueAsNumber)} />
         <output>{preferences[key]}%</output>
       </label>)}
-      <div className="reading-sample"><strong>hydrosphere</strong><span>水圈，水界</span></div>
+      <LocalControls display/>
     </details>
     <details data-settings="学习设置 记忆图管理 离线学习 上传 图片" className="reading-settings" onToggle={event => open(event.currentTarget.open)}>
       <summary>记忆图管理与离线学习</summary>

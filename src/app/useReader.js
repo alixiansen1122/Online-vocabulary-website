@@ -1,5 +1,6 @@
 import { attachVoices } from "../services/voiceCorrections.js";
-import { changeMark, saveLookup } from "../features/vocabulary/notebooks.js";
+import {useInterface} from "../features/interface/preferences.js";
+import { changeMark, includesWord, saveLookup } from "../features/vocabulary/notebooks.js";
 import { useReaderUI } from "../stores/uiStore.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cancelSpeech, configurePronunciation, speakNavigationWord, speakWord } from "../offlineTts.js";
@@ -281,10 +282,19 @@ export function useReader(initialCurrentUser) {
     setPendingScrollId(nextWord.id);
   }, [activeBook.words, selectedWordIndex, detailId, page, selectWord, selectedId, setDetailId, setPendingScrollId]);
 
+  const {notify}=useInterface();
   const defaultFavoriteId=favoriteBook.id;
+  const {favorites:favoriteIds,bookMarks}=stored;
   const toggleFavorite = useCallback((id, target = defaultFavoriteId, added) => {
-    setStored(current=>changeMark(current,target,id,added));
-  }, [setStored,defaultFavoriteId]);
+    const had=includesWord({favorites:favoriteIds,bookMarks},target,id);
+    const next=added??!had;
+    if(next===had)return;
+    setStored(current=>changeMark(current,target,id,next));
+    const name=wordBooks.find(b=>b.id===target)?.title||"生词本";
+    notify((wordById.get(id)?.term||"词条")+(next?" 已加入":" 已移出")+"「"+name+"」",()=>{
+      setStored(current=>includesWord(current,target,id)===next?changeMark(current,target,id,had):current);
+    });
+  }, [setStored,defaultFavoriteId,notify,favoriteIds,bookMarks,wordBooks,wordById]);
 
   const onSaveLookup = useCallback((book,word,added) => {
     setStored(current=>saveLookup(current,book,word,added));

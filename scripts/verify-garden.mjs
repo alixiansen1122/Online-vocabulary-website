@@ -15,7 +15,10 @@ if(!name.startsWith(path.resolve(app)+path.sep)||!fs.existsSync(name))return r.f
 return r.fulfill({path:name})
 })
 const wait=n=>p.waitForTimeout(n)
-const b=name=>p.getByRole('button',{name,exact:typeof name==='string'}).first(),tap=n=>b(n).click()
+const b=name=>p.getByRole('button',{name,exact:typeof name==='string'}).first(),tap=async n=>{
+ if(["学习日历","成长花园","学习搭子","智能词本","定制导航"].includes(n)&&!await b(n).isVisible())await b("全部工具").click();
+ return b(n).click();
+}
 
 await p.goto('https://vocab.test/');await wait(650);await tap('仅在本机学习');await wait(710);
 
@@ -24,7 +27,7 @@ const errors=[];p.on("pageerror",e=>errors.push(e.message))
 const check=async label=>{await wait(200);const result=await p.evaluate(()=>[document.documentElement.scrollWidth,document.querySelector(".study-studio")?.scrollWidth]);if(result[0]>width+2)throw Error(label+width+" overflow "+result)}
 await tap("学习中心")
 await b("混合复习").waitFor();await check("home")
-if(width<740){await tap("展开全部工具 ↓");await tap("收起工具 ↑")}
+if(width<740){await tap("全部工具");await tap("收起工具")}
 await tap("混合复习")
 await p.getByLabel("专项题型").selectOption("meaning")
 await tap("开始专项练习")
@@ -62,8 +65,8 @@ await tap("关闭自习室")
 await tap("听说训练");await check("listen")
 await tap("开始录音");await b("停止录音").waitFor();await wait(450);await tap("停止录音");await tap("删除录音")
 await tap("定制导航");await p.getByLabel(/极简模式/).check();await tap("完成")
-await tap("全部工具");await p.getByLabel(/极简模式/).uncheck();await tap("完成")
-await tap("今日");await tap(/^新学 \d+ 词/)
+await tap("定制导航");await p.getByLabel(/极简模式/).uncheck();await tap("完成")
+await tap("今日");await tap(/^新学单词/)
 await tap("暂停并保存");await tap(/^继续上次记忆卡/);await tap("查看答案")
 if(errors.length)throw Error(errors.join(", "));console.log("PASS garden",width)
 await p.close()

@@ -2,7 +2,9 @@ import "../../wordFamily.css";
 import { Imagery } from "./Imagery.jsx";
 import { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Sparkles, Scan, Minimize, ArrowLeft, ArrowRight, BookOpen, Eye, EyeOff, Keyboard, List, Moon, Star, Sun, Volume2 } from "lucide-react";
+import WordActions from "../interface/WordActions.jsx";
+import {useInterface,pulse} from "../interface/preferences.js";
+import { Scan, Minimize, ArrowLeft, ArrowRight, BookOpen, Eye, EyeOff, Keyboard, List, Moon, Star, Sun, Volume2 } from "lucide-react";
 import { speakWord } from "../../offlineTts.js";
 import SpellingPractice from "../../SpellingPractice.jsx";
 import MemoryImageCard from "../../MemoryImageCard.jsx";
@@ -43,6 +45,7 @@ export function DetailPane({
   layoutId,
   className = "",
 }) {
+  const {prefs}=useInterface();
   const [tutor,setTutor]=useState(null);
   const term = word?.term;
   const scrollRef = useRef(null);
@@ -95,10 +98,10 @@ export function DetailPane({
         </div>
         {!readerTools.focusMode && <SponsorButton user={readerTools.user} access={readerTools.learning.access} go={readerTools.learning.onStudio} />}
         {readerTools.toggleFocus && <button type="button" className="field-visibility" data-reader-action="focus"
-          aria-label={readerTools.focusMode ? "退出专注" : "专注模式"} aria-pressed={readerTools.focusMode} onClick={readerTools.toggleFocus}>
+          aria-label={readerTools.focusMode ? "退出专注" : "专注模式"} title={"切换专注 · "+readerTools.hint("focus")} aria-pressed={readerTools.focusMode} onClick={readerTools.toggleFocus}>
           {readerTools.focusMode ? <Minimize size={17} /> : <Scan size={17} />}<span>{readerTools.focusMode ? "退出" : "专注"}</span>
         </button>}
-        <button type="button" className="field-visibility" aria-label={toggleLabel} title={toggleLabel} onClick={onToggleMeanings}>
+        <button type="button" className="field-visibility" aria-label={toggleLabel} title={toggleLabel+" · "+readerTools.hint("meaning")} onClick={onToggleMeanings}>
           {meaningsHidden ? <Eye size={17} /> : <EyeOff size={17} />}<span>{toggleLabel}</span>
         </button>
         <IconButton label={dark ? "切换日间模式" : "切换夜间模式"} onClick={onToggleNight}>
@@ -115,9 +118,8 @@ export function DetailPane({
           <div className="field-ordinal">
             {position && <span>{String(position.wordNumber).padStart(2, "0")} / {position.chapterTotal}</span>}
             {word.source && title && <small>{word.source}</small>}
-            {import.meta.env.VITE_READER_COACH==="true" && !(spelling && meaningsHidden) &&
-              <><button type="button" className="tutor-trigger" data-reader-action="tutor" onClick={()=>setTutor({id:word.id})}><Sparkles size={14}/>AI 助手</button>
-              <button type="button" className="tutor-trigger" onClick={()=>readerTools.learning.onChat(false,word.id)}>自由对话</button></>}
+            {!(spelling&&meaningsHidden)&&!readerTools.focusMode&&<WordActions key={word.id} word={word} tools={readerTools} tutor={()=>setTutor({id:word.id})}/>}
+
           </div>
           {!(spelling && meaningsHidden) && (
             <h2 key={word.id} data-length={size}>
@@ -128,9 +130,9 @@ export function DetailPane({
           )}
           <WordVoice key={word.id+accent} word={word} accent={accent} readerTools={readerTools} hidden={spelling && meaningsHidden} />
           {meaningsHidden ? (
-            <button type="button" className="field-reveal" onClick={onToggleMeanings}>查看释义</button>
+            <button type="button" title={"显示释义 · "+readerTools.hint("meaning")} className="field-reveal" onClick={onToggleMeanings}>查看释义</button>
           ) : (
-            <button type="button" className="field-meaning" data-long={word.meaning?.length > 3 || word.term.length > 10 || undefined} title="点击隐藏释义" onClick={onToggleMeanings}>
+            <button type="button" className="field-meaning" data-long={word.meaning?.length > 3 || word.term.length > 10 || undefined} title={"隐藏释义 · "+readerTools.hint("meaning")} onClick={onToggleMeanings}>
               {String(word.meaning || "").split(/\n+/).map((line,i) => {
                 const match=line.match(/^((?:adj|adv|aux|conj|det|int|n|num|phr|pl|prep|pron|v|vi|vt)\.)\s*(.*)$/i);
                 return <span key={i} className="block"><em>{match?.[1] || (!i && word.pos)}</em> {match?.[2] ?? line}</span>;
@@ -138,11 +140,11 @@ export function DetailPane({
             </button>
           )}
         </div>
-        {!meaningsHidden && <MemoryImageCard tools={readerTools} key={word.id} word={word} image={memoryImage} />}
-      </div>
-      {!meaningsHidden && (
+        {!meaningsHidden && prefs.mode!=="simple" && <MemoryImageCard tools={readerTools} key={word.id} word={word} image={memoryImage} />}
+        {!meaningsHidden && prefs.mode!=="simple" && <div className="ux-imagery">
         <Imagery key={word.id} word={word} imageries={imageries} onSave={(value) => onChangeImagery?.(word.id, value)} />
-      )}
+        </div>}
+      </div>
 
       <div className="reader-detail-tabs">
         {DETAIL_TABS.map((item) => (
@@ -212,6 +214,7 @@ function RecallHints({ word, image, reveal }) {
 export function DetailSheet({ readerTools, memoryImage, onToggleMeanings, onMove, canPrev, canNext, word, favorite, accent, meaningsHidden, spellingSeparated, tab, note, imageries, onTabChange, onChangeNote, onChangeImagery, onClose, onToggleFavorite, onPlayExample, onSpellingAttempt, spellingRecord, favorites, onFamilyFavorite }) {
   const reduceMotion = useReducedMotion();
   const { thumbAction, oneHanded } = readerTools.learning.stored;
+  const {prefs}=useInterface();
   const sheetRef = useRef(null);
   const gesture = useRef(null);
   function confirmLeave() {
@@ -219,7 +222,7 @@ export function DetailSheet({ readerTools, memoryImage, onToggleMeanings, onMove
   }
   function close() { if (confirmLeave()) onClose(); }
   function move(delta) {
-    if ((delta > 0 ? canNext : canPrev) && confirmLeave()) onMove(delta);
+    if ((delta > 0 ? canNext : canPrev) && confirmLeave()){pulse(prefs.haptic);onMove(delta);}
   }
   function startSwipe(event) {
     gesture.current = null;
@@ -229,12 +232,22 @@ export function DetailSheet({ readerTools, memoryImage, onToggleMeanings, onMove
     const scroller = sheetRef.current.querySelector(".reader-detail-scroll");
     gesture.current = { x: touch.clientX, y: touch.clientY, at: event.timeStamp, top: scroller.scrollTop <= 0 };
   }
+  function dragSwipe(event){
+    const s=gesture.current;
+    if(!s||event.touches.length!==1||!prefs.motion||reduceMotion)return;
+    const x=event.touches[0].clientX-s.x,y=event.touches[0].clientY-s.y;
+    if(Math.abs(x)>2*Math.abs(y)&&(readerTools.learning.stored.swipeWords||s.x<24)){
+      sheetRef.current.style.setProperty("--ux-shift",Math.max(-55,Math.min(55,x*.35))+"px");
+    }
+  }
   function endSwipe(event) {
+    sheetRef.current.style.removeProperty("--ux-shift");
     const start = gesture.current;
     gesture.current = null;
     if (!start || event.touches.length || event.timeStamp - start.at > 700 || window.getSelection()?.isCollapsed === false) return;
     const dx = event.changedTouches[0].clientX - start.x;
     const dy = event.changedTouches[0].clientY - start.y;
+    if(start.x<24&&dx>75&&dx>2*Math.abs(dy)){close();return;}
     if (readerTools.learning.stored.swipeWords && Math.abs(dx) > 65 && Math.abs(dx) > 2 * Math.abs(dy)) move(dx < 0 ? 1 : -1);
     else if (start.top && dy > 95 && dy > 2 * Math.abs(dx)) close();
   }
@@ -279,15 +292,16 @@ export function DetailSheet({ readerTools, memoryImage, onToggleMeanings, onMove
           <motion.section
             ref={sheetRef}
             onTouchStart={startSwipe}
+            onTouchMove={dragSwipe}
             onTouchEnd={endSwipe}
-            onTouchCancel={() => { gesture.current = null; }}
+            onTouchCancel={() => { gesture.current = null;sheetRef.current.style.removeProperty("--ux-shift"); }}
             role="dialog"
             aria-modal="true"
             aria-label="单词详情"
             tabIndex={-1}
-            initial={{ y: reduceMotion ? 0 : "100%" }}
+            initial={{ y: reduceMotion || !prefs.motion ? 0 : "100%" }}
             animate={{ y: 0 }}
-            exit={{ y: reduceMotion ? 0 : "100%" }}
+            exit={{ y: reduceMotion || !prefs.motion ? 0 : "100%" }}
             transition={{ type: "spring", damping: 28, stiffness: 280 }}
             className="reader-detail-sheet absolute inset-x-0 bottom-0 mx-auto max-h-[88vh] max-w-3xl overflow-hidden rounded-t-lg bg-white"
           >

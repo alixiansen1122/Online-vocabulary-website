@@ -16,7 +16,7 @@ import { WordRow } from "./WordRow.jsx";
 
 export function WordListPage({
   book,
-  listIndexes, stored, onStudio, onChat, wordBooks, supportUser, access,
+  listIndexes, stored, onStudio, onChat, onQuick, wordBooks, supportUser, access,
   onOpenFavorites, favoriteBook,
   nextBook,
   onSwitchBook,
@@ -170,7 +170,7 @@ export function WordListPage({
           </button>
         </div>
         <div className="support-search">
-          <button type="button" aria-label="搜索" className="field-search" onClick={onOpenSearch}>
+          <button type="button" aria-label="搜索" title="搜索单词 · Ctrl / ⌘ + K 全站搜索" className="field-search" onClick={onOpenSearch}>
           <Search size={16} /> 搜索单词或释义
         </button>
             {import.meta.env.VITE_READER_COACH==="true"&&<button type="button" aria-label="打开 AI 自习室" title="AI 自习室" className="chat-entry" onClick={()=>onChat(true)}><Sparkles size={16}/>AI</button>}
@@ -333,7 +333,7 @@ export function WordListPage({
                       {chapterLabel(item.chapter, item.chapterIndex)}
                     </div>
                   ) : (
-                    <WordRow wordBooks={wordBooks} favoriteTitle={favoriteBook.title} level={dotLevelOf(stored, item.word.id, now)}
+                    <WordRow onQuick={onQuick} wordBooks={wordBooks} favoriteTitle={favoriteBook.title} level={dotLevelOf(stored, item.word.id, now)}
                       word={item.word}
                       selected={selectedId === item.word.id}
                       favorite={favoriteSet.has(item.word.id)}
