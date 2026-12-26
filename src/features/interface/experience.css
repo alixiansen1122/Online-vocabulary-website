@@ -104,7 +104,14 @@
 .ux-bottom{position:sticky;bottom:0;justify-content:flex-end;padding:.75rem 0 max(.75rem,env(safe-area-inset-bottom));background:var(--reader-bg);z-index:4}
 .ux-bottom button{min-height:48px!important}
 .ux-correction .field-art img{max-height:240px}
-.ux-correction{display:grid;gap:.8rem;grid-template-columns:1fr}
+.ux-correction{display:grid;gap:.8rem;grid-template-columns:minmax(0,1fr);text-align:left}
+.ux-scope .study-studio .ux-correction .reader-memory{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;padding:.7rem .85rem}
+.ux-scope .study-studio .ux-correction .reader-memory p{order:2;flex:1 0 100%;margin:0;line-height:1.75;color:var(--reader-text);overflow-wrap:anywhere}
+.ux-scope .study-studio .ux-correction .field-art-actions{gap:.25rem}
+.ux-scope .study-studio .ux-correction .field-art-actions button{padding:.35rem .5rem;min-height:42px;font-size:.85rem}
+.ux-scope .study-studio .ux-correction .field-art{padding:0;background:transparent;border:0}
+.ux-scope .study-studio .ux-correction>p{font-weight:500;line-height:1.65;color:var(--reader-text);overflow-wrap:anywhere}
+.ux-scope .study-studio .ux-correction>p small{display:block;margin-top:.3rem}
 .ux-scope .reader-detail-sheet .reader-detail-scroll{translate:var(--ux-shift,0px) 0;transition:translate 100ms ease-out}
 .ux-scope .reader-detail-sheet:has(input:focus,textarea:focus,[contenteditable=true]:focus){max-height:var(--ux-height,100dvh)}
 .ux-scope .reader-detail-sheet:has(input:focus,textarea:focus,[contenteditable=true]:focus) .reader-sheet-actions{display:none}
