@@ -1,3 +1,5 @@
+import Checkpoint from "./features/learn/Checkpoint.jsx";
+import {keyFor,read} from "./features/learn/progress.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, CalendarDays, History, Volume2 } from "lucide-react";
 import MeaningReview from "./MeaningReview.jsx";
@@ -21,7 +23,7 @@ function reviewStatus(record, now) {
   return { label: days === 1 ? "明天复习" : `${days} 天后复习`, tone: "bg-emerald-50 text-emerald-700" };
 }
 
-export default function SpellingReviewPage({ support, book, allWords, stored, viewed, records, autoAdvance, accent, separated, getPattern, onAttempt, onRateCard, onEnrollLegacy, onOpenWord, onBack, initialScope = "meaning" }) {
+export default function SpellingReviewPage({ user, owner, onMixed, support, book, allWords, stored, viewed, records, autoAdvance, accent, separated, getPattern, onAttempt, onRateCard, onEnrollLegacy, onOpenWord, onBack, initialScope = "meaning" }) {
   const [scope, setScope] = useState(initialScope === "plan" ? "due" : initialScope);
   const [feedback, setFeedback] = useState(null);
   const [now] = useState(() => Date.now());
@@ -36,7 +38,7 @@ export default function SpellingReviewPage({ support, book, allWords, stored, vi
   const mistakes = useMemo(() => [...history]
     .sort((a, b) => reviewPriority(records[b.id]) - reviewPriority(records[a.id])), [history, records]);
   const selectedWords = scope === "mistakes" ? mistakes : pending;
-  const [round, setRound] = useState(() => ["due", "mistakes"].includes(initialScope) && selectedWords.length
+  const [round, setRound] = useState(() => ["due", "mistakes"].includes(initialScope) && !read(keyFor(owner,"spell",book.id),null) && selectedWords.length
     ? { words: [...selectedWords], index: 0, results: [], finished: false, id: 1 }
     : null);
   const initialPrompt = useRef(round?.words[0]?.term);
@@ -90,6 +92,8 @@ export default function SpellingReviewPage({ support, book, allWords, stored, vi
         </div>
       </header>
       <section className="mx-auto max-w-3xl space-y-5 px-4 py-6">
+        {!round&&onMixed&&<button className={buttonClass} onClick={onMixed}>混合复习 · 听写与填空</button>}
+        {scope!=="meaning"&&<Checkpoint key={String(!!round)} kind="spell" owner={owner} user={user} book={book} allWords={allWords} run={round} feedback={feedback} resume={next=>{setFeedback(null);setRound(next);}} pause={()=>{setFeedback(null);setRound(null);}}/>}
         {currentWord ? (
           <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-8">
             <div className="flex items-center justify-between gap-3 text-sm text-slate-500">
@@ -130,7 +134,7 @@ export default function SpellingReviewPage({ support, book, allWords, stored, vi
                 <button type="button" aria-pressed={scope === "due"} onClick={() => setScope("due")} className={`flex items-center justify-center gap-1 rounded-md px-1 py-2.5 text-sm font-bold transition ${scope === "due" ? "bg-white text-orange-600 shadow-sm" : "text-slate-500"}`}>拼写复习</button>
                 <button type="button" aria-pressed={scope === "mistakes"} onClick={() => setScope("mistakes")} className={`flex items-center justify-center gap-1 rounded-md px-1 py-2.5 text-sm font-bold transition ${scope === "mistakes" ? "bg-white text-orange-600 shadow-sm" : "text-slate-500"}`}><History className="hidden h-4 w-4 sm:block" />只练错词</button>
               </div>
-              {scope === "meaning" ? <MeaningReview support={support} key={book.id} book={book} allWords={allWords} stored={stored} viewed={viewed} accent={accent} onRateCard={onRateCard} onEnrollLegacy={onEnrollLegacy} onOpenWord={onOpenWord} /> : <div className="flex flex-wrap items-center justify-between gap-4">
+              {scope === "meaning" ? <MeaningReview owner={owner} user={user} support={support} key={book.id} book={book} allWords={allWords} stored={stored} viewed={viewed} accent={accent} onRateCard={onRateCard} onEnrollLegacy={onEnrollLegacy} onOpenWord={onOpenWord} /> : <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h2 className="text-2xl font-bold">{selectedWords.length} 词{scope === "due" ? "今日到期" : "曾经拼错"}</h2>
                   <p className="mt-2 text-sm text-slate-500">已建立复习计划 {planned.length} 词 · 今日待复习 {pending.length} 词</p>

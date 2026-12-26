@@ -12,6 +12,8 @@ import { fixtureDB } from "./cloudbase-fixture.mjs";
 const { db, client, asUser } = await fixtureDB();
 await db.exec(readFileSync("cloudbase/reader-art.sql","utf8"));
 await db.exec(readFileSync("cloudbase/studio.sql","utf8"));
+await db.exec("create table auth.users(sub text,type text,email text,username text);insert into auth.users values ('alice','external','alice@example.test','alice')");
+await db.exec(readFileSync("cloudbase/learning.sql","utf8"));
 await db.exec(readFileSync("cloudbase/support.sql","utf8"));
 await db.exec(readFileSync("cloudbase/membership.sql","utf8"));
 await db.exec("insert into public.studio_operators values ('alice')");
@@ -108,6 +110,10 @@ async function device(width, storageState, restoredEmail) {
     }
     if (url.pathname === "/auth/v1/user/me") return respond({ uid, sub: uid, email, id: uid, user_id: uid });
     if (url.pathname === "/auth/v1/revoke") { uid = null; return respond({}); }
+    if (url.pathname.endsWith("/rpc/reader_learning")) {
+      const result=await asUser(uid,"select public.reader_learning($1,$2::jsonb) as data",[input.p_uid,JSON.stringify(input.p)]);
+      return respond(result.rows[0].data);
+    }
     for(const name of ["reader_studio","reader_art_api","reader_billing"]) if(url.pathname.endsWith("/rpc/"+name)) {
       const result=await asUser(uid,"select public."+name+"($1,$2::jsonb) as data",[input.p_uid,JSON.stringify(input.p_input)]);
       return respond(result.rows[0].data);
@@ -297,8 +303,22 @@ try {
     await chat.getByRole("cell",{name:"氛围"}).nth(1).waitFor();
     assert.equal(chats[1].history.length,1);
     assert.equal(chats[1].materials,"");
+    await click(chat,"记忆与同步");
+    await chat.getByLabel("学习记忆").fill("例句浅显");
+    const sync=chat.locator(".garden-cloud").first();
+    await sync.locator("summary").click();
+    await click(sync,"查看云端版本");
+    p.once("dialog",d=>d.accept());
+    await click(sync,"上传本机版本");
+    await sync.getByText("已上传").waitFor();
+    await click(sync,"读取云端版本");
+    await sync.getByText("已读取到本机").waitFor();
+    assert.equal(chats.length,2);
+    await click(chat,"返回对话");
+    console.log("PASS opt-in history sync through CloudBase SDK and isolated PostgreSQL");
     await p.setViewportSize({width:360,height:800});
     await send("请慢点");
+    await click(chat,"确认发送");
     await chat.getByText("正在逐段输出").waitFor();
     await click(chat,"停止");
     await chat.getByText("已停止",{exact:true}).waitFor();

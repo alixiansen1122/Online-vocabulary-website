@@ -367,7 +367,7 @@ export function WordListPage({
       </section>
 
       <nav className="reader-bottom-nav z-30 shrink-0 border-t border-slate-100">
-        <div className="mx-auto grid h-14 max-w-3xl grid-cols-4 sm:h-16">
+        <div className={"mx-auto grid h-14 max-w-3xl sm:h-16 "+(import.meta.env.VITE_READER_COACH==="true"?"grid-cols-5":"grid-cols-4")}>
           <button type="button" onClick={() => rowVirtualizer.scrollToIndex(activeIndexes.byWordId.get(selectedId) ?? 0, { align: "center" })} className="flex flex-col items-center justify-center gap-1 text-orange-600">
             <BookOpen className="h-5 w-5 sm:h-6 sm:w-6" />
             <span className="text-xs font-semibold">词汇</span>
@@ -385,6 +385,7 @@ export function WordListPage({
             <MobileAction className="h-5 w-5 sm:h-6 sm:w-6" />
             <span className="text-xs font-semibold">{{stats:"统计",home:"学习",reading:"阅读",quiz:"测验"}[stored.mobileAction]}</span>
           </button>
+          {import.meta.env.VITE_READER_COACH==="true"&&<button type="button" className="flex flex-col items-center justify-center gap-1 text-slate-500" onClick={()=>onChat(true)}><Sparkles size={20}/><span className="text-xs font-semibold">自习室</span></button>}
           <button
             type="button"
             onClick={onOpenDashboard}

@@ -1,3 +1,4 @@
+import Checkpoint from "./features/learn/Checkpoint.jsx";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BookOpen, ChevronDown, ChevronUp, Headphones, Volume2 } from "lucide-react";
 import { speakWord } from "./offlineTts";
@@ -111,7 +112,7 @@ function ReviewStudyAids({ word, stored, open, onToggle, onOpenWord }) {
   );
 }
 
-export default function MeaningReview({ support, book, allWords, stored, viewed, accent, onRateCard, onEnrollLegacy, onOpenWord }) {
+export default function MeaningReview({ user, owner, support, book, allWords, stored, viewed, accent, onRateCard, onEnrollLegacy, onOpenWord }) {
   const [range, setRange] = useState("book");
   const [batchLimit, setBatchLimit] = useState(() => stored?.dailyReview || 30);
   const [legacyNotice, setLegacyNotice] = useState("");
@@ -182,7 +183,7 @@ export default function MeaningReview({ support, book, allWords, stored, viewed,
     if (!words?.length) return;
     setAidOpen(false);
     setRun({
-      mode: "free",
+      mode: "free", random:freeRandom,
       groups,
       number,
       words: [...words],
@@ -282,9 +283,11 @@ export default function MeaningReview({ support, book, allWords, stored, viewed,
     return showAllPlan ? items : items.slice(0, 30);
   }, [plan.due, plan.scheduled, showAllPlan]);
 
+  const checkpoint=<Checkpoint key={String(!!run)} kind="meaning" owner={owner} user={user} book={book} allWords={allWords} run={run} resume={next=>{setFreeRandom(!!next.random);setRun(next);}} pause={()=>setRun(null)}/>;
   if (!run) {
     return (
       <div>
+        {checkpoint}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-xl font-bold">艾宾浩斯复习 · {plan.due.length} 词到期</h2>
@@ -539,6 +542,7 @@ export default function MeaningReview({ support, book, allWords, stored, viewed,
 
     return (
       <div className="text-center">
+        {checkpoint}
         <div className="flex items-center justify-between gap-2 text-sm text-slate-500">
           <span>艾宾浩斯复习 · {sourceBadge}</span>
           <div className="flex items-center gap-1">
@@ -629,6 +633,7 @@ export default function MeaningReview({ support, book, allWords, stored, viewed,
   const word = words[position];
   return (
     <div className="text-center">
+        {checkpoint}
       <div className="flex items-center justify-between gap-2 text-sm text-slate-500">
         <span>{label || `${freeRandom ? "随机" : "顺序"} · 第 ${number + 1} / ${groups.length} 组`}</span>
         <div className="flex items-center gap-1">

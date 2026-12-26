@@ -1,0 +1,47 @@
+.garden-growth svg {float:right;color:var(--pine);max-width:24%}
+.garden-growth {display:flow-root}
+.garden-earned {color:var(--pine);background:color-mix(in srgb,currentColor 10%,transparent);border-radius:2em;padding:.25em .7em}
+.garden-cloud,.garden-resume {font-size:.93rem;min-width:0;overflow-wrap:anywhere}
+.garden-resume {justify-content:center;margin:.5rem auto}
+.garden-resume button,.garden-cloud button {padding:.45rem .8rem;background:color-mix(in srgb,var(--pine) 10%,transparent);color:var(--pine);border-radius:.75rem}
+.garden-cloud summary,.study-studio summary {cursor:pointer;color:var(--pine);font-weight:650}
+.garden-calendar,.garden-facts {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(3px,1vw,10px);text-align:center}
+.garden-facts {grid-template-columns:repeat(auto-fit,minmax(95px,1fr))}
+.garden-facts strong {display:block}
+.study-studio .garden-calendar button {flex-direction:column;gap:0;padding:.4rem 0;line-height:1.4;min-width:0;border-radius:.65rem}
+.garden-calendar span {font-size:.74em}
+.study-studio .garden-calendar [data-active=true]:not([aria-pressed=true]) {background:color-mix(in srgb,var(--pine) 18%,var(--reader-bg))}
+.garden-english,.garden-question h2 {font:550 clamp(1.4rem,3vw,2.2rem)/1.5 var(--serif,Georgia),serif}
+.study-studio .garden-question .studio-grid button {padding:1rem;text-align:left}
+.garden-terms {max-height:24rem;overflow:auto}
+.garden-terms label {display:flex;align-items:center;gap:.75rem;padding:.5rem;border-bottom:1px solid var(--line)}
+.garden-terms strong {flex:1}
+.study-studio :is(input,select,textarea,audio),.garden-resume *, .garden-cloud * {max-width:100%;min-width:0}
+.study-studio .garden-reading {max-width:46rem;margin-inline:auto}
+.garden-reading article {font:1.23rem/2 var(--serif,Georgia),serif;white-space:pre-wrap}
+.study-studio .garden-reading textarea {width:100%;min-height:5rem}
+.study-studio .garden-focus {position:fixed;inset:0;background:var(--reader-bg);z-index:30;overflow:auto;padding:1rem}
+.study-studio .garden-facts>div {background:color-mix(in srgb,var(--pine) 5%,var(--reader-bg));border-radius:14px;padding:1rem .35rem}
+.study-studio .garden-score {display:flex;gap:.55rem;align-items:baseline;flex-wrap:wrap}
+.study-studio .garden-score button {font:600 1.4rem var(--serif);padding:0;background:none}
+.study-studio .garden-question .studio-grid {margin-block:1rem}
+.study-studio .garden-reading .studio-row {min-width:0}
+.study-studio .garden-reading article>p {white-space:pre-wrap}
+.study-studio .garden-question button[aria-pressed=true] {opacity:1}
+.study-studio .garden-calendar button[aria-pressed=true] span {color:inherit}
+.study-studio .garden-calendar {margin-bottom:1.4rem}
+.study-studio .garden-calendar span {max-width:100%}
+@media(max-width:740px){
+  .study-studio nav.studio-row.studio-subnav {display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--pine) 28%,transparent) transparent;margin-bottom:.6rem}
+  .study-studio nav.studio-row.studio-subnav button {flex:none;flex-direction:row;gap:.3rem;white-space:nowrap;border-radius:20px;padding:.55rem .75rem;font-size:.84rem}
+  .study-studio .garden-growth svg {width:65px;height:auto}
+  .study-studio .garden-calendar button {font-size:.9rem}
+  .study-studio .garden-terms label {flex-wrap:wrap;gap:.5rem}
+  .study-studio .garden-terms label span {order:4;flex-basis:100%}
+}
+
+.study-studio button.garden-more {display:none}
+@media(max-width:740px){
+  .study-studio nav.studio-row.studio-subnav.garden-expanded {flex-wrap:wrap}
+  .study-studio button.garden-more {display:flex;margin-left:auto;font-size:.82rem;min-height:30px;background:none;padding:.15rem .3rem}
+}

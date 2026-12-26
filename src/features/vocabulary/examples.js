@@ -1,6 +1,6 @@
 import { MIN_EXAMPLES, mergeBilingualExamples } from "../../examples.js";
-import exampleTranslations from "../../data/example-translations.json";
-import exampleAdditions from "../../data/example-additions.json";
+import exampleTranslations from "../../data/example-translations.json" with {type:"json"};
+import exampleAdditions from "../../data/example-additions.json" with {type:"json"};
 
 export const exampleLookupCache = new Map();
 

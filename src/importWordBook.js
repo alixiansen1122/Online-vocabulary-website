@@ -1,6 +1,6 @@
 import { parseWordBookText } from "./features/import/parseWordBook.js";
 
-async function extractPdfText(file) {
+export async function extractPdfText(file,reading=false) {
   const [pdfjsLib, pdfWorkerModule] = await Promise.all([
     import("pdfjs-dist"),
     import("pdfjs-dist/build/pdf.worker.mjs?url"),
@@ -16,7 +16,8 @@ async function extractPdfText(file) {
     for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
       const page = await pdf.getPage(pageNumber);
       const content = await page.getTextContent();
-      pages.push(`${content.items.map((item) => item.str).join("\n")}\n-- ${pageNumber} of ${pdf.numPages} --`);
+      if(reading)pages.push(content.items.map(item=>item.str).join(" "));
+      else pages.push(`${content.items.map((item) => item.str).join("\n")}\n-- ${pageNumber} of ${pdf.numPages} --`);
     }
 
     return pages.join("\n\n");
@@ -25,7 +26,7 @@ async function extractPdfText(file) {
   }
 }
 
-async function extractDocxText(file) {
+export async function extractDocxText(file) {
   const { default: mammoth } = await import("mammoth/mammoth.browser");
   const arrayBuffer = await file.arrayBuffer();
   const result = await mammoth.extractRawText({ arrayBuffer });

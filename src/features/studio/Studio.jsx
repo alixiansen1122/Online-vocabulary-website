@@ -1,3 +1,5 @@
+import Checkpoint from "../learn/Checkpoint.jsx";
+import {GardenNav,GardenHome,GardenPage} from "../learn/Garden.jsx";
 import { useEffect, useState, useMemo } from "react";
 import CoachHub from "../agent/CoachHub.jsx";
 import Usage from "../agent/Usage.jsx";
@@ -65,11 +67,13 @@ export default function Studio(props) {
   return <main className="study-studio">
     <header className="studio-row"><button aria-label="返回词汇" onClick={back}><ArrowLeft size={18}/> 词汇</button>
       <h1><Sprout size={21}/> 学习中心{member && <small>♡ {access.pro?"AI Pro":"永久支持者"}</small>}</h1><button onClick={settings}><Settings size={17}/> 设置</button></header>
-    <nav className="studio-row" aria-label="主要功能">{Object.entries(mainTabs).map(([k,v])=>{const Icon=icons[k];return <button key={k} aria-pressed={supportArea===k} onClick={()=>go(k)}><Icon size={16}/>{v}</button>;})}</nav>
+    <GardenNav owner={owner} area={supportArea} go={go} tabs={mainTabs} sub={secondaryPages} oldIcons={icons}/>
     {coachEnabled&&["home","coach"].includes(area)&&<button className="bulletin" onClick={()=>props.onChat(true)}>
       <MessageCircle size={17}/> AI 自习室 · 自由对话、选词与练习 ›
     </button>}
-    <nav className="studio-row studio-subnav" aria-label="更多工具">{Object.entries(secondaryPages).map(([k,v])=>{const Icon=icons[k];return <button key={k} aria-pressed={area===k} onClick={()=>go(k)}><Icon size={14}/>{v}</button>;})}</nav>
+    {(area!=="admin"||community.index?.admin)&&<GardenPage learning={props} area={area} due={due} todayViewed={todayViewed} begin={begin} today={today} learned={learned}/>}
+    {area==="garden"&&<GardenHome full learning={props} {...{stats,go,fresh,today,due,viewedCount}}/>}
+    {area==="reading"&&<button onClick={()=>go("library")}>打开个人图书馆</button>}
     {["home","report","support"].includes(area)&&<MemberNotice key={owner} access={access} area={area} now={now} info={info}
       eligible={!!milestone||area==="report"||!!book.chapters?.some(c=>c.words.length&&c.words.every(w=>stored.viewed[w.id]))}
       call={communityConnected?communityCall:null} support={()=>go("support")}/>}
@@ -87,6 +91,7 @@ export default function Studio(props) {
           <button disabled={!reviews.length} onClick={()=>begin(reviews)}>复习 {reviews.length} 词</button>
           <button disabled={!newBatch.length} onClick={()=>begin(newBatch)}>新学 {newBatch.length} 词</button></div>
       </section>
+      <GardenHome learning={props} {...{stats,go,fresh,today,due,viewedCount}}/>
       <section className="support-home">
         {info?<Progress info={info} compact/>:<strong>一起分担服务器费用</strong>}
         <button onClick={()=>go("support")}><Heart size={16}/>支持本站 · 感谢墙</button>
@@ -118,6 +123,7 @@ export default function Studio(props) {
     {area==="poster" && <Poster pro={access.pro} stats={stats} today={today} member={member} elapsed={elapsed} reviewedToday={done} dueRemaining={due.length}/>}
     {area==="report" && <Report key={String(member)} member={member} support={()=>go("support")} {...props} today={today} stats={stats} errors={errors}/>}
     {(supportArea==="support" || (area==="admin"&&community.index?.admin)) && <Support go={go} user={user} initial={area==="orders"?"orders":"home"} key={area} admin={area==="admin"} community={community} info={info} refresh={refresh} onOpenAdmin={()=>go("admin")}/>}
+    {["review","quiz"].includes(area)&&<Checkpoint key={String(!!run)} kind="session" owner={owner} user={user} book={book} allWords={[...wordById.values()]} run={run} resume={v=>{go(v.quiz?"quiz":"review");start(v);}} pause={()=>start(null)}/>}
     {run && <Session {...props} now={now} go={go} run={run} start={start} exit={()=>go(area)}/>}
     {!run && area==="review" && <section><h2>艾宾浩斯记忆卡</h2><p>先回想，再按实际记忆评分。全站统一按 {EBBINGHAUS_INTERVAL_DAYS.join("、")} 天安排下次复习，与底栏「复习」共用同一套进度；今日有效浏览新入池 {todayEnrolled.length} 词。</p>
       <div className="studio-row"><button className="primary" disabled={!due.length} onClick={()=>begin(due)}>今日到期 {due.length}</button>

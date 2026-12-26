@@ -132,15 +132,15 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   }, [paper]);
 
   const [area, setArea] = useState("home");
-  const [chat, setChat] = useState<{wide:boolean,word?:string}|null>(null);
-  const onChat = (wide=false,word?:string) => { flushStudyEvents(); setChat({wide,word}); };
-  useStudyTime(owner, (!cloud || cloudReady) && stored.ledaNotice !== 1 && (page==="words" || page==="spelling" || (page==="studio" && ["review","walkman","quiz","reading"].includes(area))));
+  const [chat, setChat] = useState<{wide:boolean,word?:string,prompt?:string,excerpt?:string}|null>(null);
+  const onChat = (wide=false,word?:string,prompt?:string,excerpt?:string) => { flushStudyEvents(); setChat({wide,word,prompt,excerpt}); };
+  useStudyTime(owner, (!cloud || cloudReady) && stored.ledaNotice !== 1 && (page==="words" || page==="spelling" || (page==="studio" && ["review","walkman","quiz","reading","mixed","listen","library"].includes(area))));
   const onStudio = (area = "home") => { setDetailId(null); setArea(area); setPage("studio"); flushStudyEvents(); };
   const lexicon = useMemo(() => dictionary(wordById.values()), [wordById]);
   const allWords = useMemo(() => [...wordById.values()], [wordById]);
   const learning = { access, stored, lexicon, wordBooks, favoriteBook, onSaveLookup, toggleFavorite, open:openWordFromDashboard, onStudio, onChat };
   const room = chat && <Suspense fallback={<div className="fixed top-6 right-6 z-50" role="status">正在打开自习室…</div>}>
-    <ChatRoom key={JSON.stringify([owner,activeBook.id])} initialWide={chat.wide} close={()=>setChat(null)}
+    <ChatRoom prompt={chat.prompt} excerpt={chat.excerpt} key={JSON.stringify([owner,activeBook.id])} initialWide={chat.wide} close={()=>setChat(null)}
       learning={{...learning,owner,book:activeBook,user:accountUser,wordById,local,setStored,changeNote,onAttempt:recordAttempt,
         onRateCard:rateCard,selectedWord:chat.word?wordById.get(chat.word):selectedWord}}/>
   </Suspense>;
@@ -178,7 +178,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   if (page === "studio") return <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
     {updateBanner}
     {room}
-    <Studio {...learning} onAttempt={recordAttempt} owner={owner} access={access} display={display} resetTemporary={()=>setTemporaryColor(null)} area={area} setArea={setArea} setStored={setStored} onRateCard={rateCard} onEnrollLegacy={enrollLegacyWords} onEnrollTomorrow={enrollTomorrowWords} onFavoriteWords={favoriteWords} wordById={wordById} selectedWord={selectedWord} book={activeBook} local={local} user={accountUser} gallery={gallery} back={() => setPage("words")} settings={() => setPage("dashboard")} />
+    <Studio key={JSON.stringify([owner,activeBook.id])} {...learning} onAttempt={recordAttempt} owner={owner} access={access} display={display} resetTemporary={()=>setTemporaryColor(null)} area={area} setArea={setArea} setStored={setStored} onRateCard={rateCard} onEnrollLegacy={enrollLegacyWords} onEnrollTomorrow={enrollTomorrowWords} onFavoriteWords={favoriteWords} wordById={wordById} selectedWord={selectedWord} book={activeBook} local={local} user={accountUser} gallery={gallery} back={() => setPage("words")} settings={() => setPage("dashboard")} />
   </div>;
 
   if (page === "stats") {
@@ -186,7 +186,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   }
 
   if (page === "spelling") {
-    return <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>{updateBanner}<SpeechFeedback /><SpellingReviewPage support={<SponsorButton user={accountUser} go={onStudio} access={access} />} stored={stored} allWords={allWords} viewed={stored.viewed} autoAdvance={stored.autoAdvance} book={activeBook} records={stored.spellingRecords} accent={stored.accent} separated={stored.spellingSeparated} getPattern={spellingPattern} onAttempt={recordAttempt} onRateCard={rateCard} onEnrollLegacy={enrollLegacyWords} onOpenWord={openWordFromDashboard} onBack={() => setPage(directReview ? "words" : "dashboard")} initialScope={reviewScope} /></div>;
+    return <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>{updateBanner}<SpeechFeedback /><SpellingReviewPage owner={owner} user={accountUser} onMixed={()=>onStudio("mixed")} support={<SponsorButton user={accountUser} go={onStudio} access={access} />} stored={stored} allWords={allWords} viewed={stored.viewed} autoAdvance={stored.autoAdvance} book={activeBook} records={stored.spellingRecords} accent={stored.accent} separated={stored.spellingSeparated} getPattern={spellingPattern} onAttempt={recordAttempt} onRateCard={rateCard} onEnrollLegacy={enrollLegacyWords} onOpenWord={openWordFromDashboard} onBack={() => setPage(directReview ? "words" : "dashboard")} initialScope={reviewScope} /></div>;
   }
 
   return (

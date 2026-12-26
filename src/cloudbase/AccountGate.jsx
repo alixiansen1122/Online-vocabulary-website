@@ -179,6 +179,14 @@ export default function AccountGate({ loadClient, resume, env }) {
         setEditing(false);
         setAccount(previous => previous?.userId === owner ? previous : {
           userId: owner, agent: client.agent, email: user.email, displayName: "邮箱账号",
+          learningRpc: async p => {
+            const {data,error}=await client.db.rpc("reader_learning",{p_uid:uid,p});
+            if(error||!data)throw Error("云端未连接，本机内容保留，请稍后再试");
+            if(data.error==="conflict")throw Error("另一台设备已更新，请重新读取后核对");
+            if(data.error==="size")throw Error("内容过大，请精简后再同步");
+            if(data.error)throw Error("邀请码无效、过期或已被使用");
+            return data;
+          },
           chatReceive: async (id,stop) => {
             const result=await client.db.rpc("reader_chat_receive",{p_id:id,p_stop:stop});
             if(result.error)throw Error("无法接收分段回答");

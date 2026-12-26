@@ -1,3 +1,6 @@
+import Memory from "../learn/Memory.jsx";
+import {keyFor} from "../learn/progress.js";
+import {useSaved} from "../learn/useSaved.js";
 import {useEffect,useRef,useState} from "react";
 import {ArrowUp,BookOpen,Check,ChevronLeft,Copy,History,Leaf,Maximize2,Minimize2,PenLine,Plus,RefreshCw,Settings2,Sparkles,Square,Star,Trash2,X} from "lucide-react";
 import {chatCategory} from "../../../cloudfunctions/reader-agent/chat.js";
@@ -12,7 +15,7 @@ import Usage from "./Usage.jsx";
 import "./chat.css";
 
 const empty={words:[],extra:""};
-const titles={teachers:"老师设置",materials:"添加学习资料",task:"学习操作",history:"历史对话",note:"追加到笔记",practice:"专项练习",confirm:"确认发送"};
+const titles={memory:"记忆与同步",teachers:"老师设置",materials:"添加学习资料",task:"学习操作",history:"历史对话",note:"追加到笔记",practice:"专项练习",confirm:"确认发送"};
 const modes=["自动","自由问答","本机操作"];
 const starters=[
   ["错词复习","筛选近 7 天错词，练习拼写"],
@@ -46,20 +49,21 @@ function HistoryList({library,change,start,update}){
     <small>按账号和词书存于当前浏览器，共用设备请及时删除敏感对话。</small>
   </div>;
 }
-export default function ChatRoom({learning,initialWide,close}){
+export default function ChatRoom({learning,initialWide,close,prompt,excerpt}){
   const {book,owner,local,user,selectedWord}=learning;
   const key=chatKey(owner,book.id);
   const tKey=teacherKey(owner);
-  const [library,setLibrary]=useState(()=>loadChat(key));
+  const [library,setLibrary]=useState(()=>({...loadChat(key),...(prompt?{active:""}:{})}));
+  const [memory,saveMemory,memoryError]=useSaved(keyFor(owner,"memory",book.id),{text:"",enabled:false});
   const [teachers,setTeachers]=useState(()=>loadTeachers(tKey));
   const teacher=teachers.list[teachers.active];
   const [wide,expand]=useState(initialWide);
   const [panel,view]=useState("");
   const [notice,say]=useState("");
   const [warning,warn]=useState("");
-  const [question,write]=useState("");
-  const [mode,setMode]=useState(0);
-  const [materials,choose]=useState(()=>!initialWide&&selectedWord?{...empty,words:[selectedWord],implicit:true}:empty);
+  const [question,write]=useState(prompt||"");
+  const [mode,setMode]=useState(prompt?1:0);
+  const [materials,choose]=useState(()=>excerpt?{...empty,extra:excerpt.slice(0,2600)}:!initialWide&&selectedWord?{...empty,words:[selectedWord],implicit:true}:empty);
   const [history,remember]=useState(null);
   const [context,include]=useState(true);
   const [draft,show]=useState(null);
@@ -160,7 +164,7 @@ export default function ChatRoom({learning,initialWide,close}){
       if(routing===2)return say("未识别本机操作。试试「练习本书名词」「最近 7 天错词」「查看学习统计」。");
     }
     if(!user?.agent)return say("自由问答需要登录。可继续使用本机复习和生词本。");
-    const textMaterials=[materials.words.map(w=>w.term).join(" · "),materials.extra].filter(Boolean).join("\n");
+    const textMaterials=[materials.words.map(w=>w.term).join(" · "),materials.extra,memory.enabled&&memory.text.trim()&&"学习记忆："+memory.text].filter(Boolean).join("\n");
     if(textMaterials.length>5500)return say("学习资料太长，请移除一些词或文字。");
     const input={mode:"chat",teacher:teacherText(teacher),question:q,history:pairs,materials:textMaterials};
     if(!consent||textMaterials||chatCategory(q)!==1){
@@ -192,6 +196,10 @@ export default function ChatRoom({learning,initialWide,close}){
           <div ref={body} className="talk-body">
             <div className="talk-content">
               {panel==="history"&&historyList}
+              {panel==="memory"&&<><Memory {...{learning,scope,memory,teachers,library}} save={v=>{allow(false);saveMemory(v);}}
+                analyse={s=>{start("");choose({...empty,extra:s});edit("根据附带的学习摘要，分析薄弱点，并制定下周七天的可执行计划。");}}
+                update={v=>{if(!saveLocal(key,v))throw Error("本机空间不足，已取消合并");setLibrary(v);allow(false);}}
+                restoreTeachers={v=>{if(!saveLocal(tKey,v))throw Error("本机空间不足");setTeachers(v);allow(false);}}/>{memoryError}</>}
               {panel==="teachers"&&<Teachers value={teachers} save={next=>{
                 allow(false);setTeachers(next);finish(saveLocal(tKey,next)?"已切换至 "+next.list[next.active].name:"存储失败，仅本次使用");
               }}/>}
@@ -248,6 +256,7 @@ export default function ChatRoom({learning,initialWide,close}){
             <form onSubmit={e=>{e.preventDefault();submit();}}>
               <div className="talk-row">
                 <button disabled={busy} type="button" onClick={()=>view("materials")}><Plus size={15}/>资料{materials.words.length?" "+materials.words.length+" 词":""}{materials.extra?" · 文字":""}</button>
+                <button type="button" disabled={busy} onClick={()=>view("memory")}>记忆与同步{memory.enabled&&memory.text?" · 已启用":""}</button>
                 <button type="button" disabled={busy} onClick={()=>view("teachers")} title="老师设置"><Settings2 size={15}/>{teacher.name.slice(0,9)}</button>
                 <select disabled={busy} aria-label="提问方式" value={mode} onChange={e=>setMode(Number(e.target.value))}>{modes.map((m,i)=><option key={m} value={i}>{m}</option>)}</select>
               </div>
