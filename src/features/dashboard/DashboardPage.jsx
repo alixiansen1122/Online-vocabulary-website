@@ -1,5 +1,6 @@
 import { PronunciationSettings } from "./PronunciationSettings.jsx";
 import { NotebookSettings } from "./NotebookSettings.jsx";
+import {useInterface} from "../interface/preferences.js";
 import {LocalControls} from "../interface/DisplayOptions.jsx";
 import { useRef, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -47,6 +48,7 @@ export function DashboardPage({
   onReviewSpelling,
   onOpenStats,
 }) {
+  const {level}=useInterface();
   const [bookChooserOpen, setBookChooserOpen] = useState(false);
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState("");
@@ -215,6 +217,7 @@ export function DashboardPage({
         <AnimatePresence initial={false}>
           {bookChooserOpen && (
             <motion.div
+              transition={{duration:level==="off"?0:.16}}
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
@@ -409,7 +412,7 @@ export function DashboardPage({
           </div>
         </div>
         </div>
-        <details className="reading-settings" data-settings="操作设置 震动 触感 恢复上次页面 滚动 自动下一题">
+        <details className="reading-settings" data-settings="操作设置 休息提醒 震动 触感 恢复上次页面 滚动 自动下一题">
           <summary>操作偏好与页面恢复</summary><LocalControls/>
         </details>
         <div data-settings="操作设置 手机 底栏 手势 单手 滑动 切词 快捷键">
@@ -539,6 +542,10 @@ function SettingsIndex({ onStudio,query,clearQuery }) {
       {["","账号与数据","词书管理","外观","学习设置","发音设置","操作设置","我的权益"].map(group=>
         <button key={group} type="button" aria-pressed={!text && group===category} onClick={event=>filter(event,"",group)}>{group.replace("设置","") || "全部"}</button>)}
     </nav>
+    {!text&&!category&&<div className="leaf-usual">
+      <strong>常用设置</strong>
+      {["直接显示释义","拼写分隔","动效","发音设置","快捷键"].map(s=><button type="button" key={s} onClick={()=>filter({currentTarget:input.current},s)}>{s}</button>)}
+    </div>}
     <details data-settings="我的权益 支持者中心 赞助 订单 订阅 AI Pro" className="reading-settings">
       <summary>我的权益</summary>
       <div className="studio-row"><button type="button" onClick={()=>onStudio("support")}>支持者中心</button>

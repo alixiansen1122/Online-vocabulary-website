@@ -8,11 +8,14 @@ import CloudCopy from "./CloudCopy.jsx";
 import Recorder from "./Recorder.jsx";
 
 import {useInterface,pulse} from "../interface/preferences.js";
+import {SmartStart} from "../interface/SmartStart.jsx";
+import {Finish} from "../interface/DayArt.jsx";
 import {Correction} from "../interface/Correction.jsx";
 function Exercise({item,word,accent,words,submit,gallery}){
   const {prefs}=useInterface();
   const [answer,show]=useState(null);
   const [reason,why]=useState("");
+  const [selected,select]=useState("");
   const clock=useRef(0);
   const duration=useRef(0);
   const response=useRef(null);
@@ -43,10 +46,10 @@ function Exercise({item,word,accent,words,submit,gallery}){
     if(sound)speakWord(word.term,accent,{once:true});
     return ()=>cancelSpeech();
   },[sound,word,accent]);
-  function grade(ok,cause){
+  function grade(ok,cause,value=""){
     if(answer!==null)return;
     duration.current=Math.round(performance.now()-clock.current);
-    pulse(prefs.haptic);show(ok);why(ok?"":cause);
+    pulse(prefs.haptic);select(value);show(ok);why(ok?"":cause);
   }
   function advance(){
     if(locked.current||answer===null)return;
@@ -61,7 +64,7 @@ function Exercise({item,word,accent,words,submit,gallery}){
         if(e.target.closest?.("button:not(.ux-submit)")&&e.target.matches(":focus-visible"))return;
         e.preventDefault();advance();
       }else if(answer===null&&/^[1-4]$/.test(e.key)&&options[+e.key-1]){
-        e.preventDefault();grade(options[+e.key-1]===correct,"误选");
+        e.preventDefault();grade(options[+e.key-1]===correct,"误选",options[+e.key-1]);
       }
     };
     window.addEventListener("keydown",handler);
@@ -75,7 +78,7 @@ function Exercise({item,word,accent,words,submit,gallery}){
     {kind==="spell"?<form className="studio-row" onSubmit={e=>{e.preventDefault();if(answer===null)grade(text.trim().toLowerCase()===correct.toLowerCase(),"拼写不符");}}>
       <input placeholder="输入听到的单词" aria-label="听写答案" autoComplete="off" spellCheck={false} value={text} disabled={answer!==null} onChange={e=>edit(e.target.value)}/>
       <button className="primary" disabled={answer!==null||!text.trim()}>核对</button>
-    </form>:<div className="studio-grid">{options.map((o,i)=><button key={o} title={"按 "+(i+1)+" 选择"} disabled={answer!==null} aria-pressed={answer!==null&&o===correct} onClick={()=>grade(o===correct,"误选")}><kbd>{i+1}</kbd><span>{o}</span></button>)}</div>}
+    </form>:<div className="studio-grid">{options.map((o,i)=><button key={o} title={"按 "+(i+1)+" 选择"} disabled={answer!==null} aria-pressed={answer!==null&&o===correct} data-miss={answer===false&&o===selected} onClick={()=>grade(o===correct,"误选",o)}><kbd>{answer!==null&&o===correct?"✓":answer===false&&o===selected?"×":i+1}</kbd><span>{o}</span></button>)}</div>}
     {answer===null?<div className="ux-bottom"><button onClick={()=>grade(false,"暂时不会")}>暂时不会</button></div>:<div role="status" ref={response}>
       <h3>{answer?"答对了":"再记一下"} · {word.term}</h3><p>{word.meaning}</p>
       {!answer&&<Correction {...{word,gallery}}/>}
@@ -133,13 +136,19 @@ export default function Practice({learning,due,todayViewed,listen=false}){
       </>:<>
         {current&&<div className="studio-row"><button className="primary" onClick={()=>play(true)}><Play size={16}/>继续第 {run.index+1} / {run.items.length} 题</button>
           <button onClick={()=>{if(confirm("放弃未完成的题目？"))save({...state,run:null});}}>放弃本轮</button></div>}
-        {valid&&!current&&<div><p>完成 {run.index} 题 · 答对 {run.answers.filter(Boolean).length} 题</p>
+        {valid&&!current&&<div><Finish>完成 {run.index} 题 · 答对 {run.answers.filter(Boolean).length} 题</Finish>
           <strong>正确率 {Math.round(100*run.answers.filter(Boolean).length/run.index)}% · 作答用时 {Math.round((run.details||[]).reduce((n,d)=>n+(d?.ms||0),0)/1000)} 秒</strong>
           <button onClick={()=>{save(undoPractice(state));play(true);}}>撤销上一题</button>
           {run.items.map((item,i)=>run.answers[i]?null:<p key={i}>{item.term} · {names[item.kind]} · {run.details?.[i]?.reason||"未答对"}</p>)}
           {!!missed.length&&<><div className="studio-row">{missed.map(w=><button key={w.id} onClick={()=>choose(w.id)}>{w.term}</button>)}</div>
           <button onClick={()=>begin(missed)}>重练错题</button></>}</div>}
         {run&&!valid&&<p>当前词书发生变化，请重新组卷。</p>}
+        {!listen&&!current&&!error&&(!run||valid)&&<div className="studio-row leaf-suggest">
+          <SmartStart {...{owner,book,stored}} start={learning.startSmart}/>
+          <small>优先练到期和易错词，再补最近看过的词，每组最多 20 词。专项练习不改变曲线排期。</small>
+        </div>}
+        <details className="leaf-advanced" open={listen||undefined}>
+          <summary>自定义练习 · 题型、范围与数量</summary>
         <div className="studio-row">
           <select aria-label="专项题型" value={mode} onChange={e=>pick(e.target.value)}>{Object.entries({mixed:"混合练习",...names}).map(([v,s])=><option key={v} value={v}>{s}</option>)}</select>
           <select aria-label="专项范围" value={pool} onChange={e=>source(e.target.value)}>{Object.entries({book:"本书",mistakes:"错词",due:"到期",today:"今日浏览",weak:"薄弱词",seen:"已浏览",favorite:"已收藏 / 生词本"}).map(([v,s])=><option key={v} value={v}>{s} · {pools[v].length}</option>)}</select>
@@ -150,6 +159,7 @@ export default function Practice({learning,due,todayViewed,listen=false}){
           <button className="primary" disabled={!pools[pool].length||!Number.isInteger(size)||size<1||size>100} onClick={()=>begin(pools[pool])}>开始专项练习</button>
         </div>
         <small>1–4 选答案，Enter 继续。可自定 1–100 题。按词去重，优先练习薄弱题型。进入下一题时保存进度，单独统计，不改变原有复习计划。</small>
+        </details>
         {message&&<p role="status">{message}</p>}
         <CloudCopy rpc={user?.learningRpc} doc={"round:"+book.id} title="本书专项练习与掌握度" value={state} restore={restore}
           describe={data=>data.run?"已完成 "+data.run.index+" / "+(data.run.items?.length||0):"仅掌握度"}/>

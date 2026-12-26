@@ -1,3 +1,5 @@
+import {SmartStart} from "./features/interface/SmartStart.jsx";
+import {Finish} from "./features/interface/DayArt.jsx";
 import Checkpoint from "./features/learn/Checkpoint.jsx";
 import {keyFor,read} from "./features/learn/progress.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -23,7 +25,7 @@ function reviewStatus(record, now) {
   return { label: days === 1 ? "明天复习" : `${days} 天后复习`, tone: "bg-emerald-50 text-emerald-700" };
 }
 
-export default function SpellingReviewPage({ user, owner, onMixed, onCards, onQuiz, support, book, allWords, stored, viewed, records, autoAdvance, accent, separated, getPattern, onAttempt, onRateCard, onEnrollLegacy, onOpenWord, onBack, initialScope = "meaning" }) {
+export default function SpellingReviewPage({ startSmart,user, owner, onMixed, onCards, onQuiz, support, book, allWords, stored, viewed, records, autoAdvance, accent, separated, getPattern, onAttempt, onRateCard, onEnrollLegacy, onOpenWord, onBack, initialScope = "meaning" }) {
   const [scope, setScope] = useState(initialScope === "plan" ? "due" : initialScope);
   const [feedback, setFeedback] = useState(null);
   const [now] = useState(() => Date.now());
@@ -93,6 +95,7 @@ export default function SpellingReviewPage({ user, owner, onMixed, onCards, onQu
       </header>
       <section className="mx-auto max-w-3xl space-y-5 px-4 py-6">
         {!round&&onMixed&&<nav className="ux-review-hub" aria-label="自主练习">
+          <SmartStart {...{owner,book,stored}} start={startSmart}/>
           <button onClick={onMixed}>混合复习 · 听写与填空</button><button onClick={onCards}>记忆卡</button><button onClick={onQuiz}>测验</button>
         </nav>}
         {scope!=="meaning"&&<Checkpoint key={String(!!round)} kind="spell" owner={owner} user={user} book={book} allWords={allWords} run={round} feedback={feedback} resume={next=>{setFeedback(null);setRound(next);}} pause={()=>{setFeedback(null);setRound(null);}}/>}
@@ -117,7 +120,7 @@ export default function SpellingReviewPage({ user, owner, onMixed, onCards, onQu
           </div>
         ) : round?.finished ? (
           <div className="rounded-xl border border-orange-100 bg-white p-5 sm:p-8">
-            <h2 className="text-2xl font-bold">本轮练习结束</h2>
+            <Finish><h2 className="text-2xl font-bold">本轮练习结束</h2></Finish>
             <p className="mt-2 text-sm text-slate-500">共完成 {round.results.length} 次拼写；没有首次答对的词仍会保留在复习队列中。</p>
             <div className="my-6 grid grid-cols-3 gap-2">
               {[[first, "首次答对"], [retry, "重试答对"], [remaining.length, "仍需复习"]].map(([count, label]) => <div key={label} className="rounded-lg bg-slate-50 p-3 text-center"><strong className="block text-2xl text-orange-600">{count}</strong><span className="mt-1 block text-sm text-slate-600">{label}</span></div>)}

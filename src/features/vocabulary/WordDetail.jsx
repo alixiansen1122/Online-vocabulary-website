@@ -2,9 +2,11 @@ import "../../wordFamily.css";
 import { Imagery } from "./Imagery.jsx";
 import { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import ReaderMore from "../interface/ReaderMore.jsx";
+import {useWordTransition} from "../interface/useTransitions.js";
 import WordActions from "../interface/WordActions.jsx";
 import {useInterface,pulse} from "../interface/preferences.js";
-import { Scan, Minimize, ArrowLeft, ArrowRight, BookOpen, Eye, EyeOff, Keyboard, List, Moon, Star, Sun, Volume2 } from "lucide-react";
+import { Scan, Minimize, ArrowLeft, ArrowRight, BookOpen, Eye, EyeOff, Keyboard, List, Star, Volume2 } from "lucide-react";
 import { speakWord } from "../../offlineTts.js";
 import SpellingPractice from "../../SpellingPractice.jsx";
 import MemoryImageCard from "../../MemoryImageCard.jsx";
@@ -45,11 +47,12 @@ export function DetailPane({
   layoutId,
   className = "",
 }) {
-  const {prefs}=useInterface();
+  const {level,prefs}=useInterface();
   const [tutor,setTutor]=useState(null);
   const term = word?.term;
   const scrollRef = useRef(null);
   const practiceRef = useRef(null);
+  useWordTransition(scrollRef,word?.id,readerTools.bookId,readerTools.index,meaningsHidden,favorite);
   useLayoutEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
   }, [word?.id]);
@@ -71,7 +74,7 @@ export function DetailPane({
     );
   }
 
-  const { position, dark, onToggleNight } = readerTools;
+  const { position } = readerTools;
   const title = position?.title?.replace(/^Chapter\s+\d+\s*/i, "");
   const spelling = tab === SPELLING_TAB;
   const pattern = spellingPattern(word, spellingSeparated);
@@ -104,9 +107,7 @@ export function DetailPane({
         <button type="button" className="field-visibility" aria-label={toggleLabel} title={toggleLabel+" · "+readerTools.hint("meaning")} onClick={onToggleMeanings}>
           {meaningsHidden ? <Eye size={17} /> : <EyeOff size={17} />}<span>{toggleLabel}</span>
         </button>
-        <IconButton label={dark ? "切换日间模式" : "切换夜间模式"} onClick={onToggleNight}>
-          {dark ? <Sun size={18} /> : <Moon size={18} />}
-        </IconButton>
+        {!readerTools.focusMode && <ReaderMore key={word.id} tools={readerTools}/>}
         <IconButton label={favorite ? "取消收藏" : "收藏到"+(readerTools.learning?.favoriteBook?.title || "生词本")} onClick={() => onToggleFavorite(word.id)}>
           <Star size={19} className={favorite ? "reader-favorite field-star" : ""} />
         </IconButton>
@@ -159,7 +160,7 @@ export function DetailPane({
           >
             {item === SPELLING_TAB && <Keyboard size={17} />}
             {item}
-            {activeTab === item && <motion.span layoutId={layoutId} />}
+            {activeTab === item && <motion.span layoutId={level==="off"?undefined:layoutId} transition={{duration:level==="off"?0:.18,ease:"easeOut"}} />}
           </button>
         ))}
       </div>
@@ -287,7 +288,7 @@ export function DetailSheet({ readerTools, memoryImage, onToggleMeanings, onMove
   return (
     <AnimatePresence>
       {word && (
-        <motion.div className="mobile-word-overlay fixed inset-0 z-50 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+        <motion.div className="mobile-word-overlay fixed inset-0 z-50 lg:hidden" transition={{duration:reduceMotion||!prefs.motion?0:.18}} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
           <button type="button" aria-label="关闭详情" className="absolute inset-0 bg-black/45" onClick={close} />
           <motion.section
             ref={sheetRef}
@@ -302,7 +303,7 @@ export function DetailSheet({ readerTools, memoryImage, onToggleMeanings, onMove
             initial={{ y: reduceMotion || !prefs.motion ? 0 : "100%" }}
             animate={{ y: 0 }}
             exit={{ y: reduceMotion || !prefs.motion ? 0 : "100%" }}
-            transition={{ type: "spring", damping: 28, stiffness: 280 }}
+            transition={reduceMotion||!prefs.motion?{duration:0}:{type:"spring",damping:28,stiffness:280}}
             className="reader-detail-sheet absolute inset-x-0 bottom-0 mx-auto max-h-[88vh] max-w-3xl overflow-hidden rounded-t-lg bg-white"
           >
             <DetailPane

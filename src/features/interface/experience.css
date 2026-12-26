@@ -116,7 +116,7 @@
 .ux-scope .reader-detail-sheet:has(input:focus,textarea:focus,[contenteditable=true]:focus){max-height:var(--ux-height,100dvh)}
 .ux-scope .reader-detail-sheet:has(input:focus,textarea:focus,[contenteditable=true]:focus) .reader-sheet-actions{display:none}
 @media(prefers-reduced-motion:no-preference){
- .ux-scope[data-motion=true] :is(.reader-detail-header h2,.ux-daily,.ux-active-review .garden-question,.ux-pop){animation:ux-in .18s ease-out}
+ .ux-scope[data-motion=true] :is(.ux-active-review .garden-question,.ux-pop){animation:ux-in .18s ease-out}
  @keyframes ux-in{from{opacity:.1;translate:0 5px}to{opacity:1;translate:0}}
 }
 .ux-scope[data-motion=false] :is(.field-art,.field-example,.reader-detail-scroll,.reader-theme button){animation:none!important;transition:none!important}

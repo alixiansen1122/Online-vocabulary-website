@@ -138,7 +138,7 @@ export default function SpellingPractice({ word, pattern, accent, keyboardMode =
                     key={slot.index}
                     aria-label={incorrect ? `第 ${slot.index + 1} 个字母错误` : undefined}
                     data-current={typed.length === slot.index || undefined}
-                    className={`spelling-slot ${tone}`}
+                    className={`spelling-slot ${tone}`} style={{"--step":Math.min(10,slot.index)}}
                   >
                     {typed[slot.index] || "\u00a0"}
                   </span>

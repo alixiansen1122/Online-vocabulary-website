@@ -1,3 +1,6 @@
+import {MotionConfig,useReducedMotion} from "framer-motion";
+import {motionLevel} from "./behavior.js";
+import "./motion.css";
 import {useCallback,useEffect,useMemo,useState} from "react";
 import {Check,Undo2,X} from "lucide-react";
 import {InterfaceContext,defaults} from "./preferences.js";
@@ -28,7 +31,8 @@ export default function Experience({owner,children}){
     else if(!Object.hasOwn(patch,"aux"))notify("已保存到本机");
     if(patch.resume===false)write(keyFor(owner,"location"),null);
   },[key,owner,prefs,notify]);
-  const value=useMemo(()=>({owner,prefs,update,notify}),[owner,prefs,update,notify]);
+  const level=motionLevel(prefs,useReducedMotion());
+  const value=useMemo(()=>({owner,prefs,update,notify,level}),[owner,prefs,update,notify,level]);
   useEffect(()=>{
     const viewport=window.visualViewport;
     const resize=()=>document.documentElement.style.setProperty("--ux-height",(viewport?.height||window.innerHeight)+"px");
@@ -36,9 +40,11 @@ export default function Experience({owner,children}){
     return ()=>{viewport?.removeEventListener("resize",resize);document.documentElement.style.removeProperty("--ux-height");};
   },[]);
   return <InterfaceContext.Provider value={value}>
-    <div className="ux-scope" data-view={prefs.mode} data-compact={prefs.compact} data-motion={prefs.motion} style={{"--ux-aux":prefs.aux/100}}>
+    <MotionConfig reducedMotion={level==="off"?"always":"user"}>
+    <div className="ux-scope" data-level={level} data-view={prefs.mode} data-compact={prefs.compact} data-motion={level!=="off"} style={{"--ux-aux":prefs.aux/100}}>
       {children}
       <Snackbar message={message} close={close}/>
     </div>
+    </MotionConfig>
   </InterfaceContext.Provider>;
 }

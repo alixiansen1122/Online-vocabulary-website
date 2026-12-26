@@ -90,6 +90,7 @@ export function useReaderShortcuts({ stored, setStored, setDetailTab, selectedWo
       }
       event.preventDefault();
       event.stopImmediatePropagation();
+      if(!event.repeat)window.dispatchEvent(new Event("reader-shortcut-used"));
       if (actionId === "previous") moveWordSelection(-1);
       else if (actionId === "next") moveWordSelection(1);
       else if (actionId === "tabPrevious") moveDetailTab(-1);

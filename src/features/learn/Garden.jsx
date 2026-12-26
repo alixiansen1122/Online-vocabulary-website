@@ -1,6 +1,7 @@
 import {lazy,Suspense,useState} from "react";
 import {Grid2X2,CalendarDays,BookOpenText,Leaf,UsersRound,Headphones,Library,Layers,SlidersHorizontal} from "lucide-react";
 import {keyFor,read} from "./progress.js";
+import {milestones} from "../interface/behavior.js";
 import {useSaved} from "./useSaved.js";
 import "./garden.css";
 
@@ -15,7 +16,7 @@ const titles={mixed:"混合复习",calendar:"学习日历",shelf:"智能词本",
 const icons={mixed:Layers,calendar:CalendarDays,shelf:BookOpenText,library:Library,listen:Headphones,partners:UsersRound,garden:Leaf};
 export function GardenNav({owner,area,go,tabs,sub,oldIcons}){
   const [prefs,save,error]=useSaved(keyFor(owner,"nav"),{simple:false,pinned:["mixed","library","listen","coach"]});
-  const [seen,mark]=useSaved(keyFor(owner,"news-ux1"),false);
+  const [seen,mark]=useSaved(keyFor(owner,"news-ux2"),false);
   const [editing,edit]=useState(false);
   const [expanded,show]=useState(false);
   const list={...tabs,...sub,...titles};
@@ -40,8 +41,8 @@ export function GardenNav({owner,area,go,tabs,sub,oldIcons}){
           <div key={label}><small>{label}</small><div className="studio-row">{buttons(group.filter(k=>list[k]&&!compact.includes(k)))}</div></div>)}
         {!editing&&<details className="ux-news" onToggle={e=>{if(e.currentTarget.open)mark(true);}}>
           <summary>{!seen&&<i className="ux-unread" aria-hidden="true"/>}本次更新</summary>
-          <p>点单词旁的布局菜单切换标准、极简或图像模式。复习时用数字键选择答案，按 Enter 继续。Ctrl / ⌘ + K 可以查单词、找设置或直接打开工具。</p>
-          <p>点「定制导航」固定常用功能。震动、动效和页面恢复可在设置中调整。</p>
+          <p>在单词页点「更多」切换阅读布局和夜间模式。复习时用数字键选择答案，按 Enter 继续。Ctrl / ⌘ + K 可以查单词、找设置或直接打开工具。</p>
+          <p>在复习中心点「智能复习」可接着练，或按到期、错词、近期浏览自动组题。设置 → 外观可切换三档动效。</p>
         </details>}
       </section>}
     </div>
@@ -57,7 +58,7 @@ export function GardenNav({owner,area,go,tabs,sub,oldIcons}){
       <button onClick={()=>{edit(false);show(false);}}>完成</button>{error}</section>}
   </>;
 }
-export function GardenHome({learning,stats,go,fresh,today,due,viewedCount,full=false}){
+export function GardenHome({learning,stats,go,fresh,today,due,viewedCount,learned,done,full=false}){
   const {owner,book,stored,setStored}=learning;
   const [prefs,save,error]=useSaved(keyFor(owner,"plan",book.id),{date:"",guide:true});
   const [pending]=useState(()=>full?read(keyFor(owner,"mix",book.id),{}).run:null);
@@ -66,32 +67,37 @@ export function GardenHome({learning,stats,go,fresh,today,due,viewedCount,full=f
   const streak=stats?.activity.current||0;
   const stages=[0,5,20,50,100,300,1000];
   const level=stages.filter(n=>n<=viewedCount).length;
+  const met=learned>=stored.dailyNew&&done>=stored.dailyReview;
+  const medals=milestones(stats?.activity.longest||0);
   const badges=[["初次相遇",viewedCount>=1],["百词手记",viewedCount>=100],["坚持一周",streak>=7],["整本读完",viewedCount>0&&!fresh.length],["记忆扎根",book.words.some(w=>stored.cards[w.id]?.scheduled_days>=21)]];
-  return <section className="garden-growth">
+  return <section className="garden-growth" data-bloom={met}>
     <svg width="88" height="108" viewBox="0 0 88 108" aria-hidden="true">
       <circle cx="44" cy="51" r="43" fill="currentColor" opacity=".07"/>
       <path d={"M44 88 Q40 65 45 "+(85-level*10)} fill="none" stroke="currentColor" strokeWidth="2"/>
       {stages.slice(0,level).map((n,i)=><path key={n} transform={"translate(43 "+(85-i*10)+") scale("+(i%2?1:-1)+" 1)"} fill="currentColor" opacity={.54+i*.06} d="M0 0 Q2 -17 30 -19 Q27 -1 0 0Z"/>)}
+      {met&&<g className="leaf-bloom"><path d="M44 44 Q40 65 44 84" stroke="var(--pine)" fill="none" strokeWidth="2"/><path d="M44 44 Q21 40 27 23 Q47 25 44 44Z" fill="var(--pine)"/><path d="M45 44 Q42 27 65 23 Q67 42 45 44Z" fill="var(--amber)"/></g>}
       <path d="M24 82h40l-5 17H29z" fill="var(--amber,currentColor)"/>
     </svg>
     <small>{book.title} · 第 {level} 阶段</small>
     <h3>成长花园 · 已读 {viewedCount} 词</h3>
-    <p>{stages[level]?"再读 "+(stages[level]-viewedCount)+" 个新词长出下一片叶子":"枝繁叶茂"} · 连续学习 {streak} 天</p>
+    <p>{stages[level]?"再读 "+(stages[level]-viewedCount)+" 词长出新叶":"枝繁叶茂"} · 连续学习 {streak} 天</p>
     <div className="studio-row">
       {pending?.index<pending?.items?.length&&<button className="primary" onClick={()=>go("mixed")}>接着练第 {pending.index+1} 题</button>}
-      {due.length>0&&<button onClick={()=>go("review")}>先复习到期词</button>}
+      {full&&due.length>0&&<button onClick={()=>go("review")}>先复习到期词</button>}
       <button onClick={()=>go("calendar")}>回顾学习日历</button>
       {!full&&<button onClick={()=>go("garden")}>计划与成就</button>}
     </div>
-    {prefs.guide&&<div className="studio-row"><small>从哪里开始？先点「继续学习」浏览单词，再到「混合复习」选今日浏览，最后在日历回看。</small>
+    {full&&prefs.guide&&<div className="studio-row"><small>从哪里开始？先点「继续学习」浏览单词，再到「混合复习」选今日浏览，最后在日历回看。</small>
       <button onClick={()=>save({...prefs,guide:false})}>知道了</button></div>}
-    {(full||prefs.date)&&<><div className="studio-row"><label>本书完成日期 <input type="date" min={today} value={prefs.date} onChange={e=>save({...prefs,date:e.target.value})}/></label>
+    {full&&<><div className="studio-row"><label>本书完成日期 <input type="date" min={today} value={prefs.date} onChange={e=>save({...prefs,date:e.target.value})}/></label>
       {days>0&&goal>0&&<><span>还剩 {days} 天，每天建议 {goal} 个新词</span>
       {goal<=500?<button onClick={()=>setStored(s=>({...s,dailyNew:goal}))}>设为全站新学目标</button>:<small>建议延后日期</small>}</>}
       {prefs.date&&<button onClick={()=>save({...prefs,date:""})}>取消日期</button>}</div></>}
     {full&&<><h3>成就 · {badges.filter(([,v])=>v).length} / {badges.length}</h3>
       <div className="studio-row">{badges.map(([title,v])=><strong key={title} className={v?"garden-earned":""}>{v?"✓ ":"○ "}{title}</strong>)}</div>
-      <small>按本书浏览进度、21 天及以上间隔的记忆卡与当前连续天数计算。日期计划仅保存在本机。</small></>}
+      <h3>连续学习纪念章</h3>
+      <div className="studio-row">{medals.map(m=><strong key={m.days} className={m.earned?"garden-earned":""}>{m.earned?"✓ 已解锁":"未解锁"} · {m.days} 天</strong>)}</div>
+      <small>按本书浏览进度、21 天及以上间隔的记忆卡与连续天数计算，纪念章按历史最长连续天数解锁。日期计划仅保存在本机。</small></>}
     {error}
   </section>;
 }

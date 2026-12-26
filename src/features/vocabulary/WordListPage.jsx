@@ -1,3 +1,4 @@
+import {useInterface} from "../interface/preferences.js";
 import SponsorButton from "./SponsorButton.jsx";
 import { dotLevelOf, levelOf } from "../studio/learning.js";
 import { isDueForReview, queue } from "../studio/schedule.js";
@@ -45,6 +46,7 @@ export function WordListPage({
   const [chapterPickerOpen, setChapterPickerOpen] = useState(false);
   const [colorPickerOpen, setColorPickerOpen] = useState(false);
   const [filter, setFilter] = useState("all");
+  const {level:motionLevel}=useInterface();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const refresh = () => setNow(Date.now());
@@ -203,7 +205,7 @@ export function WordListPage({
                     initial={{ opacity: 0, y: -8, scale: 0.98 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -6, scale: 0.98 }}
-                    transition={{ duration: 0.15 }}
+                    transition={{ duration: motionLevel==="off"?0:0.15 }}
                     className="absolute right-0 top-11 z-40 max-h-[min(70vh,34rem)] w-72 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-xl sm:top-12 sm:w-80"
                   >
                     <div className="px-2 pb-2 pt-1 text-xs font-bold tracking-wide text-slate-400">跳转到章节</div>
@@ -261,7 +263,7 @@ export function WordListPage({
                     initial={{ opacity: 0, y: -8, scale: 0.98 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -6, scale: 0.98 }}
-                    transition={{ duration: 0.15 }}
+                    transition={{ duration: motionLevel==="off"?0:0.15 }}
                     className="theme-color-popover absolute right-0 top-11 z-40 w-72 rounded-xl border p-4 shadow-xl sm:top-12"
                   >
                     <BackgroundPalette

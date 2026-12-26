@@ -46,7 +46,7 @@ try {
     console.log("PASS Markdown and note image autosave");
   }
   await click("学习中心");
-  await page.getByText("今日计划",{exact:true}).waitFor();
+  await page.getByRole("button",{name:"调整目标"}).waitFor();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await click("记忆卡");
   await click("评当前词");
@@ -68,10 +68,11 @@ try {
   await page.locator('input[accept=".zip"]').setInputFiles(await file.path());
   await button("导入已核验备份").waitFor();
   await click("今日");
-  await page.locator(".study-studio input[type=checkbox]").check();
+  await page.getByText("本书掌握度与启动偏好",{exact:true}).click();
+  await page.getByLabel("下次打开先看学习中心").check();
   await page.waitForTimeout(500);
   await page.reload();
-  await page.getByText("今日计划",{exact:true}).waitFor();
+  await page.getByRole("button",{name:"调整目标"}).waitFor();
   await click("记忆卡");
   // “记得” enters review state 2 at stage 1, shown as 熟练.
   await page.locator(".study-studio").getByText(/atmosphere.*阶段 1\/5.*熟练/).waitFor();

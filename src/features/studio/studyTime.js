@@ -1,4 +1,6 @@
-import {useEffect} from "react";
+import {useInterface} from "../interface/preferences.js";
+import {restClock} from "../interface/behavior.js";
+import {useEffect,useRef} from "react";
 import {chinaDateKey} from "../../studyStats.js";
 
 const key=(owner,date)=>"reader:time:v1:"+owner+":"+date;
@@ -27,12 +29,21 @@ export function record(owner,from,to){
   }
 }
 export function useStudyTime(owner,enabled){
+  const {prefs,notify}=useInterface();
+  const rest=useRef({ms:0,at:0});
   useEffect(()=>{
     if(!enabled)return;
     let last=Date.now(),until=0;
     function tick(){
       const now=Date.now();
-      if(now-last<=15000)record(owner,last,Math.min(now,until));
+      const end=Math.min(now,until);
+      if(now-last<=15000&&end>last){
+        record(owner,last,end);
+        if(prefs.rest){
+          rest.current=restClock(rest.current,now,end-last);
+          if(rest.current.remind)notify("已连续学习 40 分钟，放松一下眼睛吧。");
+        }
+      }
       last=now;
     }
     function interact(e){
@@ -54,5 +65,5 @@ export function useStudyTime(owner,enabled){
       window.removeEventListener("pagehide",pause);
       document.removeEventListener("visibilitychange",pause);
     };
-  },[owner,enabled]);
+  },[owner,enabled,prefs.rest,notify]);
 }

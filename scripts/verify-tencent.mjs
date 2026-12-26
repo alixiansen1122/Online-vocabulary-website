@@ -289,6 +289,7 @@ try {
     await click(p,"关闭详情面板");
     await p.addLocatorHandler(button(p,"关闭详情面板"),el=>el.dispatchEvent("click"));
     await p.setViewportSize(original);
+    if(!await button(p,"打开 AI 自习室").isVisible())await click(p,"AI 助手");
     await click(p,"打开 AI 自习室");
     const chat=p.getByRole("dialog",{name:"AI 自习室"});
     await click(chat,"老师设置");

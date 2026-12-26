@@ -6,7 +6,7 @@ import { useEffect, useState, useMemo } from "react";
 import CoachHub from "../agent/CoachHub.jsx";
 import Usage from "../agent/Usage.jsx";
 import { Compass, Camera, ChartColumn, Headphones, Heart, Palette, ArrowLeft, Settings, Sprout, CalendarDays, Layers, ListChecks, BookOpen, SpellCheck, Library, MessageCircle, HardDrive, SlidersHorizontal } from "lucide-react";
-import { hours,duration } from "./studyTime.js";
+import { hours } from "./studyTime.js";
 import { chinaDateKey } from "../../studyStats.js";
 import { analyzeErrors, levelOf, levels, shuffle } from "./learning.js";
 import { EBBINGHAUS_INTERVAL_DAYS, formatDueLabel, queue, stageOf } from "./schedule.js";
@@ -61,7 +61,7 @@ export default function Studio(props) {
     viewedCount>=100 ? "已经陪你在这本书里读过 "+viewedCount+" 个词了！" : "";
   const day=stats?.days.find(d=>d.date===today);
   const newBatch=fresh.slice(0,Math.max(1,stored.dailyNew-learned));
-  const reviews=[...due,...seen].slice(0,Math.max(1,stored.dailyReview-done));
+
   function go(key) { start(null); setArea(key); clock(Date.now); window.scrollTo(0,0); }
   function begin(words,quiz=false) { go(quiz?"quiz":"review");start({words,quiz,index:0,correct:0}); }
   const notice=community.index?.items.find(item=>item.live && item.kind==="notice");
@@ -70,12 +70,12 @@ export default function Studio(props) {
     <header className="studio-row"><button aria-label="返回词汇" onClick={back}><ArrowLeft size={18}/> 词汇</button>
       <h1><Sprout size={21}/> 学习中心{member && <small>♡ {access.pro?"AI Pro":"永久支持者"}</small>}</h1><div className="ux-top"><button aria-label="全站搜索" title="全站搜索 · Ctrl / ⌘ + K" onClick={()=>window.dispatchEvent(new Event("reader-find"))}><Search size={17}/></button><button onClick={settings}><Settings size={17}/> 设置</button></div></header>
     <GardenNav owner={owner} area={supportArea} go={go} tabs={mainTabs} sub={secondaryPages} oldIcons={icons}/>
-    {area==="home"&&<Daily learning={props} {...{today,stats,due,done,learned,elapsed,newBatch,reviews,begin,go,viewedCount}}/>}
-    {coachEnabled&&["home","coach"].includes(area)&&<button className="bulletin" onClick={()=>props.onChat(true)}>
+    {area==="home"&&<Daily learning={props} {...{today,stats,due,done,learned,elapsed,newBatch,now,begin,go,viewedCount}}/>}
+    {coachEnabled&&area==="coach"&&<button className="bulletin" onClick={()=>props.onChat(true)}>
       <MessageCircle size={17}/> AI 自习室 · 自由对话、选词与练习 ›
     </button>}
     {(area!=="admin"||community.index?.admin)&&<GardenPage learning={props} area={area} due={due} todayViewed={todayViewed} begin={begin} today={today} learned={learned}/>}
-    {area==="garden"&&<GardenHome full learning={props} {...{stats,go,fresh,today,due,viewedCount}}/>}
+    {area==="garden"&&<GardenHome full learning={props} {...{stats,go,fresh,today,due,viewedCount,learned,done}}/>}
     {area==="reading"&&<button onClick={()=>go("library")}>打开个人图书馆</button>}
     {["home","report","support"].includes(area)&&<MemberNotice key={owner} access={access} area={area} now={now} info={info}
       eligible={!!milestone||area==="report"||!!book.chapters?.some(c=>c.words.length&&c.words.every(w=>stored.viewed[w.id]))}
@@ -86,32 +86,19 @@ export default function Studio(props) {
     {area==="home" && <>
       {notice && <button className="bulletin" onClick={()=>go("community")}>{notice.title} · ›</button>}
       <div className="ux-extra">
-      <GardenHome learning={props} {...{stats,go,fresh,today,due,viewedCount}}/>
-      <section className="support-home">
-        {info?<Progress info={info} compact/>:<strong>一起分担服务器费用</strong>}
-        <button onClick={()=>go("support")}><Heart size={16}/>支持本站 · 感谢墙</button>
-      </section>
-      {coachEnabled&&<button className="bulletin" onClick={()=>go("coach")}>今日简报 · 到期 {due.length} 词 · 查看个性化复习和读写练习 ›</button>}
       <div className="studio-grid">
-        <section><h3>今日计划</h3>
-          {[[learned,"dailyNew","新学"],[done,"dailyReview","评卡"]].map(([n,key,label])=><div key={key}>
-            <div className="studio-row"><label>{label} {n} / <input aria-label={label+"目标"} type="number" min="1" max="500" key={stored[key]} defaultValue={stored[key]} onBlur={e=>{
-              const v=Number(e.target.value);
-              if(Number.isInteger(v)&&v>=1&&v<=500) setStored(s=>({...s,[key]:v})); else e.target.value=stored[key];
-            }}/></label> 词</div><progress value={n} max={stored[key]}/></div>)}
-          <small>目标按全站去重词数计算，范围 1–500。</small>
-        </section>
+        <GardenHome learning={props} {...{stats,go,fresh,today,due,viewedCount,learned,done}}/>
         <section><h3>学习足迹</h3>
-          {stats ? <><p>今日学习 {duration(elapsed)} · 本机</p><p>连续学习 <b>{stats.activity.current}</b> 天</p><p>今天浏览 {day?.wordViews||0} 词</p>
+          {stats ? <><p>今天浏览 {day?.wordViews||0} 词 · 最长连续 {stats.activity.longest} 天</p>
           <p>拼写正确率 {day?.spellingAttempts?Math.round(100*day.correct/day.spellingAttempts)+"%":"—"}</p></> : stats===null?"暂时无法读取统计":"读取中…"}
           <button onClick={()=>go("errors")}>易错词 {errors.mistakes.length} 个</button>
         </section>
       </div>
-      <section><h3>今日手记</h3>{milestone && <p>{milestone}</p>}<div className="studio-row"><button className="primary" onClick={()=>go("poster")}>生成打卡海报</button><button onClick={()=>go("report")}>学习报告</button></div>
-        <button onClick={()=>go("support")}>支持者中心 · 感谢墙</button>
-      </section>
-      <section><h3>本书掌握度</h3><div className="studio-row">{levels.map((l,i)=><span key={l}><i className="study-dot" data-level={l}/>{l} {book.words.filter(w=>levelOf(stored,w.id)===i).length}</span>)}</div>
-        <label><input type="checkbox" checked={stored.startHome} onChange={()=>setStored(s=>({...s,startHome:!s.startHome}))}/> 下次打开先看学习中心</label></section>
+      <div className="studio-row leaf-links"><button onClick={()=>go("poster")}>生成打卡海报</button><button onClick={()=>go("report")}>学习报告</button>
+        <button onClick={()=>go("support")}><Heart size={16}/>支持本站 · 感谢墙</button></div>
+      {info&&<details><summary>本月服务器费用</summary><Progress info={info} compact/></details>}
+      <details><summary>本书掌握度与启动偏好</summary><div className="studio-row">{levels.map((l,i)=><span key={l}><i className="study-dot" data-level={l}/>{l} {book.words.filter(w=>levelOf(stored,w.id)===i).length}</span>)}</div>
+        <label><input type="checkbox" checked={stored.startHome} onChange={()=>setStored(s=>({...s,startHome:!s.startHome}))}/> 下次打开先看学习中心</label></details>
       </div>
     </>}
     {area==="appearance" && <Appearance {...props} member={member} support={()=>go("support")}/>}

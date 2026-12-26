@@ -1,4 +1,5 @@
 import {useInterface,pulse} from "../interface/preferences.js";
+import {Finish} from "../interface/DayArt.jsx";
 import {Correction} from "../interface/Correction.jsx";
 import {useMemo,useState,useEffect,useRef} from "react";
 import {comparison,shuffle} from "./learning.js";
@@ -62,15 +63,15 @@ export default function Session({go,gallery,run,start,exit,stored,setStored,onRa
     const timer=prefs.auto&&answer&&answer===(word.meaning||word.term)?setTimeout(()=>{if(!blocked())next();},1000):null;
     return ()=>{clearTimeout(timer);window.removeEventListener("keydown",key);};
   });
-  if(!word) return <section><h2>本组完成</h2><p>{quiz?"答对 "+correct+" / "+words.length:"已评 "+words.length+" 词"}</p>
+  if(!word) return <section><Finish><h2>本组完成</h2></Finish><p>{quiz?"答对 "+correct+" / "+words.length:"已评 "+words.length+" 词"}</p>
     {quiz&&<><p>正确率 {Math.round(100*correct/words.length)}% · 作答用时 {Math.round(answers.reduce((n,a)=>n+(Number(a?.ms)||0),0)/1000)} 秒</p>
       {wrong.length>0&&<><p>释义误选 · {wrong.map(w=>w.term).join("、")}</p>
         <button onClick={()=>start({words:wrong,quiz:true,index:0,correct:0})}>重练错题</button></>}
       {answers.length>0&&<button onClick={undo}>撤销上一题</button>}</>}
     <button onClick={exit}>再来一组</button><div className="studio-row"><button onClick={()=>go("poster")}>打卡分享</button><button onClick={()=>go("support")}>支持本站</button></div></section>;
-  return <section className="studio-hero ux-session"><small>{index+1} / {words.length}</small><h2>{word.term}</h2>
+  return <section className="studio-hero ux-session"><div className="leaf-track"><i style={{width:index*100/words.length+"%"}}/></div><small>{index+1} / {words.length}</small><h2>{word.term}</h2>
     {quiz&&answers[index-1]&&<button onClick={undo}>撤销上一题</button>}
-    {quiz ? <div className="studio-grid">{options.map((s,i)=><button key={s} aria-pressed={!!answer&&s===meaning} disabled={!!answer} onClick={()=>choose(s)}><kbd>{i+1}</kbd>{s}</button>)}</div>
+    {quiz ? <div className="studio-grid">{options.map((s,i)=><button key={s} aria-pressed={!!answer&&s===meaning} disabled={!!answer} data-miss={answer===s&&s!==meaning} onClick={()=>choose(s)}><kbd>{answer&&s===meaning?"✓":answer===s?"×":i+1}</kbd>{s}</button>)}</div>
       : !answer && <button className="primary" onClick={()=>reveal(meaning)}>查看答案</button>}
     {!!answer && <><p>{quiz && (answer===meaning?"答对了 · ":"再记一次 · ")}{meaning}</p>
       {quiz&&answer!==meaning&&gallery&&<Correction {...{word,gallery}}/>}

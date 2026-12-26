@@ -29,6 +29,7 @@ await tap("学习中心")
 await b("混合复习").waitFor();await check("home")
 if(width<740){await tap("全部工具");await tap("收起工具")}
 await tap("混合复习")
+await p.getByText(/^自定义练习 ·/).click()
 await p.getByLabel("专项题型").selectOption("meaning")
 await tap("开始专项练习")
 await tap("暂时不会");await tap("记录并继续 →")

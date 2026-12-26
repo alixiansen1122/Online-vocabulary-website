@@ -1,4 +1,5 @@
 import Checkpoint from "./features/learn/Checkpoint.jsx";
+import {Finish} from "./features/interface/DayArt.jsx";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BookOpen, ChevronDown, ChevronUp, Headphones, Volume2 } from "lucide-react";
 import { speakWord } from "./offlineTts";
@@ -295,6 +296,8 @@ export default function MeaningReview({ user, owner, support, book, allWords, st
             <button className={primary} onClick={()=>startFree([plan.todayViewed],0,plan.todayViewed,"今日已看快速巩固")}>巩固今日已看 · {plan.todayViewed.length} 词</button></>:
           freePool.length?<button className={primary} onClick={()=>startFree(reviewGroups(freePool,20,true),0)}>随机巩固已浏览的 {Math.min(20,freePool.length)} 词</button>:<p>今天没有到期词。先浏览几个单词，或者选择上方的混合复习。</p>}
         </div>
+        <details className="leaf-advanced">
+        <summary>曲线排期与抽题设置 · {plan.due.length} 词到期</summary>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-xl font-bold">艾宾浩斯复习 · {plan.due.length} 词到期</h2>
@@ -400,6 +403,7 @@ export default function MeaningReview({ user, owner, support, book, allWords, st
           </fieldset>
         )}
 
+        </details>
         <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
           {dueBatchSize > 0 && plan.todayViewed.length > 0 && (
             <button
@@ -609,7 +613,7 @@ export default function MeaningReview({ user, owner, support, book, allWords, st
           </>
         ) : (
           <>
-            <h2 className="my-5 text-2xl font-bold">本轮曲线复习完成</h2>
+            <Finish><h2 className="my-5 text-2xl font-bold">本轮曲线复习完成</h2></Finish>
             <p className="text-sm text-slate-500">
               共评卡 {run.reviewed} 次 · 忘记重练 {run.forgot} 次 · 标记已掌握 {run.mastered} 词
             </p>
@@ -688,7 +692,7 @@ export default function MeaningReview({ user, owner, support, book, allWords, st
         </>
       ) : (
         <>
-          <h2 className="my-5 text-2xl font-bold">记住了 {words.length - missed.length} / {words.length} 词</h2>
+          <Finish><h2 className="my-5 text-2xl font-bold">记住了 {words.length - missed.length} / {words.length} 词</h2></Finish>
           <div className="grid gap-3">
             {!!missed.length && <button type="button" className={primary} onClick={() => startFree(groups, number, missed, label)}>再练没记住的 {missed.length} 词</button>}
             {number + 1 < groups.length && <button type="button" className={secondary} onClick={() => startFree(groups, number + 1)}>下一组 · {groups[number + 1].length} 词</button>}

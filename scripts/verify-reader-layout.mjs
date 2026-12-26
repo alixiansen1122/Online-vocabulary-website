@@ -78,9 +78,9 @@ async function checkTheme(page, button, mobile) {
   if (mobile) await click("单词详情");
   const pane = mobile ? ".reader-detail-sheet" : "aside";
   await expectPaper(custom, pane);
-  await click("切换日间模式");
+  await click("更多");await click("切换日间模式");
   await expectPaper(DEFAULT_BACKGROUND_COLOR, pane, ...surfaces);
-  await click("切换夜间模式");
+  await click("更多");await click("切换夜间模式");
   await expectPaper(custom, pane, ...surfaces);
   if (mobile) await click("关闭详情面板");
   await click("跳转章节");
@@ -93,7 +93,7 @@ async function checkTheme(page, button, mobile) {
   await expectPaper(custom, ".field-stats", ".field-stats header");
   await click("返回设置");
   await expectPaper(custom, ".field-dashboard", ".field-dashboard header");
-  await click("查看复习计划");
+  await click("拼写计划");
   await expectPaper(custom, ".field-review", ".field-review header");
   await click("返回设置");
   await click("返回词汇");
@@ -130,7 +130,7 @@ async function checkBookSwitch(page, button) {
   await click("设置");
   await page.getByText("学习设置", { exact: true }).click();
   await page.getByLabel("快捷切换的目标词书").selectOption("practice");
-  await page.getByText("快捷键",{exact:true}).click();
+  await page.locator("summary").filter({hasText:/^快捷键$/}).click();
   const shortcut = page.getByRole("button", { name: /快速切换词书/ });
   await shortcut.click();
   await shortcut.press("8");
@@ -229,9 +229,9 @@ async function check(width, height) {
   await detail("展开").click();
   await detail("查看大图").click();
   await detail("关闭大图").click();
-  await detail("切换夜间模式").click();
+  await detail("更多").click();await detail("切换夜间模式").click();
   assert.equal(await page.locator(".reader-theme").getAttribute("data-theme"), "dark");
-  await detail("切换日间模式").click();
+  await detail("更多").click();await detail("切换日间模式").click();
   assert.equal(await page.locator(".reader-theme").getAttribute("data-theme"), "light");
   await detail("拼写").click();
   if (mobile) await pane.getByLabel("输入单词拼写").fill("oxygen");

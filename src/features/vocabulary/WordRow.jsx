@@ -83,12 +83,15 @@ function WordRowBase({ onQuick, wordBooks, favoriteTitle, level, word, selected,
               <span>{phoneticFor(word, accent)}</span>
               <span className="ml-auto">{word.source}</span>
             </div>
-            <WordSplits word={word} />
+
             {showMeaning && (
               <button type="button" title="点击隐藏释义" onClick={event => { event.stopPropagation(); onToggleMeanings(); }} className="mt-1 text-left text-sm">
                 {word.pos} {word.meaning}
               </button>
             )}
+            <details key={word.id} className="leaf-splits" onClick={e=>e.stopPropagation()}>
+              <summary>构词与位置</summary>
+              <WordSplits word={word} />
             <button
               type="button"
               aria-label={showWordPosition ? "隐藏章节和单词序号" : "显示章节和单词序号"}
@@ -100,6 +103,7 @@ function WordRowBase({ onQuick, wordBooks, favoriteTitle, level, word, selected,
                 <><ListOrdered size={15} />第{wordPosition.chapterNumber}章 · 第{wordPosition.wordNumber}/{wordPosition.chapterTotal}词</>
               ) : <><Hash size={15} />显示序号</>}
             </button>
+            </details>
           </div>
         )}
         {menu && (

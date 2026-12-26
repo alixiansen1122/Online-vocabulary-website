@@ -1,0 +1,105 @@
+/* Reading controls */
+.ux-scope .leaf-splits{margin-top:.35rem;font-size:.81rem}
+.ux-scope .leaf-splits summary{width:fit-content;cursor:pointer;opacity:.88;min-height:30px;line-height:30px}
+.ux-scope .leaf-splits button{min-height:34px}
+.ux-scope .field-heading .leaf-more{position:relative;z-index:14;flex:none}
+.ux-scope .field-heading .leaf-more>button{gap:.35rem;min-height:42px;min-width:40px;justify-content:center;padding:0 .45rem;border-radius:10px;font-size:inherit}
+.ux-scope .leaf-more>button[aria-expanded=true]{background:var(--ux-wash)}
+.ux-scope .leaf-more .ux-pop{width:11rem;color:var(--reader-text);top:calc(100% + 3px)}
+.ux-scope .leaf-more .ux-pop strong{display:block;border-top:1px solid var(--ux-line);margin-top:.25rem;padding:.55rem .9rem .25rem;font-size:.78rem;color:var(--reader-muted)}
+.ux-scope .leaf-more .ux-pop button{justify-content:flex-start;gap:.55rem;min-height:40px}
+.ux-scope .leaf-more .ux-pop button[aria-pressed=true]{justify-content:space-between}
+.ux-scope .field-ordinal .ux-pop{min-width:10rem}
+@media(min-width:820px){.ux-scope .reader-words:has(.tutor-trigger) .support-search .chat-entry{display:none}}
+@container(max-width:630px){.ux-scope .leaf-more>button>span{display:none}}
+.ux-scope .leaf-usual{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:1rem 0}
+.leaf-usual strong{color:var(--reader-text);margin-right:.5rem;font-size:.94rem}
+.leaf-usual button{border-radius:10px;background:var(--ux-wash);padding:.45rem .65rem;color:var(--pine);min-height:40px;font-size:.88rem}
+.ux-scope .reading-option select{background:var(--ux-wash);color:var(--pine);border-radius:10px;padding:.45rem .8rem}
+.ux-scope .study-studio .leaf-day{background:var(--reader-bg);padding:clamp(14px,2.4vw,24px)}
+.ux-scope .study-studio .leaf-day .ux-dayline{margin-bottom:.8rem}
+.leaf-cover{position:relative;isolation:isolate;overflow:hidden;border-radius:14px;background:linear-gradient(110deg,var(--ux-wash),color-mix(in srgb,var(--sun) 7%,var(--reader-bg)));padding:clamp(14px,3vw,28px)}
+.leaf-art{position:absolute;right:0;bottom:0;z-index:-1;width:55%;height:100%;mask-image:linear-gradient(90deg,transparent,currentColor 43%);--disc:var(--sun);--lake:color-mix(in srgb,var(--pine) 25%,var(--reader-bg))}
+.leaf-art[data-time=afternoon]{--disc:color-mix(in srgb,var(--sun) 80%,#efcf5b);--lake:color-mix(in srgb,#63accc 35%,var(--reader-bg))}
+.leaf-art[data-time=evening]{--disc:color-mix(in srgb,var(--sun) 48%,#f9eac9);--lake:color-mix(in srgb,#5266b1 38%,var(--reader-bg));background:linear-gradient(transparent,color-mix(in srgb,#6772b8 35%,transparent))}
+.leaf-intro{max-width:65%}
+.leaf-art[data-time=evening] .leaf-ripple{stroke:var(--disc);opacity:.58}
+.leaf-art[data-time=evening] path:last-child{opacity:.48}
+.ux-scope .reader-detail-header{transform-origin:15% center}
+.ux-scope .study-studio .leaf-goals .leaf-pair b{color:var(--reader-muted);font-variant-numeric:tabular-nums}
+.ux-scope .leaf-pair b span{display:inline-block}
+.ux-scope .leaf-advanced[open]>summary{color:var(--pine)}
+.ux-scope .study-studio .leaf-day .leaf-intro h2{font:550 clamp(2.25rem,5vw,3.45rem)/1.22 var(--serif);letter-spacing:-.035em;margin:.25rem 0 .9rem;overflow-wrap:anywhere}
+.ux-scope .leaf-intro .studio-row{margin:0;gap:.5rem}
+.ux-scope .leaf-intro button:not(.primary){background:var(--reader-bg)}
+.leaf-goals{display:flex;align-items:center;flex-wrap:wrap;gap:.9rem;margin-top:1rem}
+.ux-scope .study-studio .leaf-goals>button{padding:.35rem;min-width:38px;justify-content:center;background:transparent}
+.leaf-pair{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,3vw,28px);min-width:0}
+.ux-scope .study-studio .leaf-pair button{background:transparent;padding:.25rem;gap:.5rem;min-width:0}
+.leaf-pair button>span:first-child{display:flex;gap:.25rem;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:.93rem;width:100%}
+.leaf-pair b{font-size:.88rem;font-weight:500;color:var(--reader-muted);font-variant-numeric:tabular-nums}
+.leaf-track{display:block;height:5px;border-radius:10px;background:var(--ux-line);overflow:hidden;width:100%}
+.leaf-track i{display:block;height:100%;background:var(--pine);border-radius:inherit}
+.leaf-pair button:first-child .leaf-track i{background:var(--sun)}
+.leaf-goals form{flex:1 0 100%;border-top:1px solid var(--ux-line);padding-top:.5rem}
+.leaf-goals input{width:5rem}
+.ux-scope .study-studio .leaf-goals form,.ux-scope .study-studio .leaf-goals label{margin:0}
+.ux-scope .ux-recent{border-top:1px solid var(--ux-line);margin-top:1rem;padding-top:.65rem;font-size:.86rem;flex-wrap:wrap}
+.ux-scope .ux-recent button{overflow-wrap:anywhere}
+.ux-scope .leaf-links{gap:.65rem}
+.ux-scope .leaf-links button{background:transparent;font-size:.9rem}
+.ux-scope .leaf-links button:last-child{margin-left:auto;color:var(--amber)}
+.ux-scope .leaf-smart{display:inline-flex;align-items:center;gap:.4rem;background:var(--pine);color:var(--reader-bg)}
+.ux-scope .leaf-suggest small{flex:1;min-width:min(230px,100%)}
+.ux-scope .leaf-advanced{padding:.85rem 1rem;border:1px solid var(--ux-line);border-radius:14px;margin:1rem 0}
+.ux-scope .leaf-advanced summary,.ux-extra summary{cursor:pointer;font-weight:600;color:var(--pine)}
+.ux-scope .leaf-advanced[open]>summary{margin-bottom:12px}
+.leaf-finish{display:flex;align-items:center;justify-content:center;gap:.65rem;margin-block:1rem;color:var(--pine);font-weight:650}
+.ux-scope .leaf-finish h2{margin:0}
+.leaf-finish>svg{flex:none}
+.ux-scope .study-studio :is(.ux-active-review,.ux-session) .studio-grid button[data-miss=true]{opacity:1;color:var(--reader-error);box-shadow:inset 0 0 0 1.5px currentColor}
+.ux-scope .ux-session .leaf-track{margin-bottom:1rem}
+.ux-scope .study-studio .ux-active-review progress{height:5px;margin:0}
+.ux-scope .spelling-board[data-feedback=wrong]{animation:none}
+@media(max-width:640px){
+ .leaf-art{width:70%;height:76%;mask-image:linear-gradient(90deg,transparent,currentColor 90%)}
+ .leaf-intro{max-width:100%}
+ .ux-scope .study-studio .leaf-day .leaf-intro h2{font-size:clamp(1.8rem,8vw,2.4rem);margin-bottom:2.15rem}
+ .ux-scope .leaf-intro button{font-size:.9rem;padding:.5rem .65rem}
+ .leaf-goals{gap:4px}
+ .leaf-pair button>span:first-child{font-size:.86rem}
+ .leaf-pair b{font-size:.81rem}
+ .ux-scope .leaf-links button{padding:.4rem .25rem}
+ .ux-scope .leaf-usual strong{flex-basis:100%}
+ .ux-scope .leaf-usual button{min-height:44px}
+}
+@media(max-width:430px){.leaf-pair button>span:first-child{flex-direction:column;align-items:flex-start}}
+@keyframes leaf-appear{from{opacity:.25;translate:0 4px}to{opacity:1;translate:0 0}}
+@keyframes leaf-dialog{from{opacity:0;scale:.975}to{opacity:1;scale:1}}
+@keyframes leaf-blur{from{opacity:0}to{opacity:1}}
+@keyframes leaf-grow{from{scale:.12;rotate:-22deg;opacity:0}70%{scale:1.09;rotate:4deg}to{scale:1;rotate:0deg;opacity:1}}
+@keyframes leaf-tick{from{scale:.6;opacity:0}65%{scale:1.14}to{scale:1;opacity:1}}
+@keyframes leaf-letter{0%{translate:0 0;color:var(--reader-text)}50%{translate:0 -4px}100%{translate:0 0;color:var(--pine)}}
+@keyframes leaf-wrong{25%{translate:-3px 0}75%{translate:3px 0}}
+@keyframes leaf-fill{from{scale:0 1}to{scale:1 1}}
+@keyframes leaf-lake{0%,100%{translate:0 0}50%{translate:8px 0}}
+@media(prefers-reduced-motion:no-preference){
+ .ux-scope[data-motion=true] :is(.reader-theme,.reader-toolbar,.reader-word-list,.reader-detail-scroll,.reader-bottom-nav){transition:background-color .3s,color .3s,border-color .3s}
+ .ux-scope[data-motion=true] :is(.field-dashboard,.field-review,.study-studio,.study-studio>section:not(.ux-active-review),.ux-toast,.leaf-advanced[open]>div){animation:leaf-appear .17s ease-out}
+ .ux-scope[data-motion=true] dialog[open]{animation:leaf-dialog .2s ease-out}
+ .ux-scope[data-motion=true] dialog[open]::backdrop{animation:leaf-blur .2s ease-out}
+ .ux-scope[data-motion=true] .leaf-pair b span{animation:leaf-appear .32s ease-out}
+ .ux-scope[data-motion=true] .leaf-track i{transform-origin:left;transition:width .4s ease;animation:leaf-fill .4s ease-out}
+ .ux-scope[data-motion=true] progress::-webkit-progress-value{transition:width .4s ease}
+ .ux-scope[data-motion=true] :is(.leaf-finish>svg,.leaf-bloom){transform-box:fill-box;transform-origin:center bottom;animation:leaf-grow .46s ease-out}
+ .ux-scope[data-motion=true] .spelling-board[data-feedback=correct] .spelling-slot{animation:leaf-letter .2s ease-out calc(var(--step)*18ms) backwards}
+ .ux-scope[data-motion=true] .spelling-board[data-feedback=wrong] .spelling-slot[aria-label]{animation:leaf-wrong .15s ease-in-out}
+ .ux-scope[data-motion=true] :is(.ux-active-review,.ux-session) button:is([aria-pressed=true],[data-miss=true]) kbd{animation:leaf-tick .2s ease-out}
+ .ux-scope[data-motion=true] .ux-correction{animation:leaf-appear .2s ease-out}
+ .ux-scope[data-level=rich] .leaf-ripple{animation:leaf-lake 3s ease-in-out 2}
+ .ux-scope[data-level=rich] .leaf-finish>svg{animation-duration:.75s}
+ .ux-scope[data-level=rich] .leaf-art{animation:leaf-appear .5s ease-out}
+ .ux-scope[data-level=rich] .spelling-board[data-feedback=correct] .spelling-letters{animation:leaf-tick .2s ease-out .34s}
+}
+.ux-scope[data-motion=false] :is(.reader-theme,.reader-theme *,.ux-toast){animation:none!important;transition:none!important}
+.ux-scope[data-motion=false] dialog::backdrop{animation:none!important}
