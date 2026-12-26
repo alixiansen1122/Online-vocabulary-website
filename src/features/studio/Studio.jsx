@@ -4,9 +4,9 @@ import Usage from "../agent/Usage.jsx";
 import { Compass, Camera, ChartColumn, Headphones, Heart, Palette, ArrowLeft, Settings, Sprout, CalendarDays, Layers, ListChecks, BookOpen, SpellCheck, Library, MessageCircle, HardDrive, SlidersHorizontal } from "lucide-react";
 import { hours,duration } from "./studyTime.js";
 import { chinaDateKey } from "../../studyStats.js";
-import { analyzeErrors, comparison, levelOf, levels, shuffle } from "./learning.js";
-import { EBBINGHAUS_INTERVAL_DAYS, effectiveCutoff, formatDueLabel, formatNextInterval, isLegacyRecentDue, queue, rate, stageOf } from "./schedule.js";
-import Synonyms from "../vocabulary/Synonyms.jsx";
+import { analyzeErrors, levelOf, levels, shuffle } from "./learning.js";
+import { EBBINGHAUS_INTERVAL_DAYS, formatDueLabel, queue, stageOf } from "./schedule.js";
+import Session from "./Session.jsx";
 import { Vault } from "./Vault.jsx";
 import { useCommunity } from "./useCommunity.js";
 import { MemberNotice } from "./Membership.jsx";
@@ -24,7 +24,6 @@ const coachEnabled=import.meta.env.VITE_READER_COACH==="true";
 const primaryPages={home:"今日",...(coachEnabled?{coach:"AI 教练"}:{}),review:"记忆卡",walkman:"随身听",quiz:"测验",reading:"阅读",report:"报告",appearance:"主题",support:"支持者中心"};
 const secondaryPages={poster:"打卡",errors:"易错词",community:"公告与词书",feedback:"反馈",backup:"备份"};
 const icons={coach:Compass,home:CalendarDays,walkman:Headphones,poster:Camera,report:ChartColumn,appearance:Palette,support:Heart,review:Layers,quiz:ListChecks,reading:BookOpen,errors:SpellCheck,community:Library,feedback:MessageCircle,backup:HardDrive,admin:SlidersHorizontal};
-const ratings=["忘记","模糊","记得","已掌握"];
 
 export default function Studio(props) {
   const {book,stored,area,setArea,back,settings,selectedWord,local,user,wordById,open,setStored,lexicon}=props;
@@ -67,6 +66,9 @@ export default function Studio(props) {
     <header className="studio-row"><button aria-label="返回词汇" onClick={back}><ArrowLeft size={18}/> 词汇</button>
       <h1><Sprout size={21}/> 学习中心{member && <small>♡ {access.pro?"AI Pro":"永久支持者"}</small>}</h1><button onClick={settings}><Settings size={17}/> 设置</button></header>
     <nav className="studio-row" aria-label="主要功能">{Object.entries(mainTabs).map(([k,v])=>{const Icon=icons[k];return <button key={k} aria-pressed={supportArea===k} onClick={()=>go(k)}><Icon size={16}/>{v}</button>;})}</nav>
+    {coachEnabled&&["home","coach"].includes(area)&&<button className="bulletin" onClick={()=>props.onChat(true)}>
+      <MessageCircle size={17}/> AI 自习室 · 自由对话、选词与练习 ›
+    </button>}
     <nav className="studio-row studio-subnav" aria-label="更多工具">{Object.entries(secondaryPages).map(([k,v])=>{const Icon=icons[k];return <button key={k} aria-pressed={area===k} onClick={()=>go(k)}><Icon size={14}/>{v}</button>;})}</nav>
     {["home","report","support"].includes(area)&&<MemberNotice key={owner} access={access} area={area} now={now} info={info}
       eligible={!!milestone||area==="report"||!!book.chapters?.some(c=>c.words.length&&c.words.every(w=>stored.viewed[w.id]))}
@@ -152,42 +154,4 @@ function Quiz({book,stored,begin,wordById,open}) {
     </section>
     <SynonymQuiz sourceWords={pool} accent={stored.accent} open={open}/>
   </>;
-}
-
-function Session({go,run,start,exit,stored,setStored,onRateCard,book,lexicon,open,now}) {
-  const {index,words,quiz,correct}=run;
-  const word=words[index];
-  const [answer,reveal]=useState("");
-  const options=useMemo(()=>{
-    if(!word||!quiz) return [];
-    const others=new Set([word.meaning||word.term]);
-    for(const w of shuffle(book.words)) { if(others.size>=4) break; if(w.meaning)others.add(w.meaning); }
-    return shuffle([...others]);
-  },[word,quiz,book.words]);
-  const [near,roots]=useMemo(()=>word ? comparison(word,lexicon.values()):[[],[]],[word,lexicon]);
-  if(!word) return <section><h2>本组完成</h2><p>{quiz?"答对 "+correct+" / "+words.length:"已评 "+words.length+" 词"}</p><button onClick={exit}>再来一组</button><div className="studio-row"><button onClick={()=>go("poster")}>打卡分享</button><button onClick={()=>go("support")}>支持本站</button></div></section>;
-  const meaning=word.meaning||word.term;
-  const today=chinaDateKey(now);
-  const legacyDue=!stored.cards[word.id] && isLegacyRecentDue(stored.viewed[word.id],effectiveCutoff(stored,today),today);
-  function next(grade) {
-    if(!quiz) {
-      if (onRateCard) onRateCard(word.id, grade, { legacyDue });
-      else {
-        const at=now;
-        setStored(s=>({...s,cards:{...s.cards,[word.id]:rate(s.cards[word.id],grade,at,{legacyDue})},
-          viewed:s.viewed[word.id]&&chinaDateKey(s.viewed[word.id])===chinaDateKey(at)?s.viewed:{...s.viewed,[word.id]:at}}),
-          {events:[{type:"word_viewed",occurredAt:at,wordId:word.id,wordTerm:word.term,bookId:book.id,bookTitle:book.title,correct:false,firstTry:false,review:false}]});
-      }
-    }
-    reveal(""); start({...run,index:index+1,correct:correct+Number(answer===meaning)});
-  }
-  return <section className="studio-hero"><small>{index+1} / {words.length}</small><h2>{word.term}</h2>
-    {quiz ? <div className="studio-grid">{options.map(s=><button key={s} disabled={!!answer} onClick={()=>reveal(s)}>{s}</button>)}</div>
-      : !answer && <button className="primary" onClick={()=>reveal(meaning)}>查看答案</button>}
-    {!!answer && <><p>{quiz && (answer===meaning?"答对了 · ":"再记一次 · ")}{meaning}</p>
-      <div className="studio-row">{quiz?<button onClick={()=>next()}>下一题</button>:ratings.map((r,i)=><button key={r} onClick={()=>next(i+1)}>{r} · {formatNextInterval(stored.cards[word.id],i+1,now,{legacyDue})}</button>)}</div>
-      <details><summary>易混词对比</summary>
-        {[near,roots].map((list,i)=><div key={i}><h3>{i?"相似词根或词缀":"形近词"}</h3>{!list.length && "暂无匹配"}{list.map(w=><p key={w.id}><button onClick={()=>open(w.id)}>{w.term}</button> {w.meaning}</p>)}</div>)}
-        <h3>近义词</h3><Synonyms word={word} accent={stored.accent}/></details></>}
-  </section>;
 }

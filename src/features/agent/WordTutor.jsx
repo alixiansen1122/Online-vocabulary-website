@@ -8,7 +8,7 @@ import reviewed from "../../data/reviewed-synonyms.json";
 import {staticBilingualExamples} from "../vocabulary/examples.js";
 import Usage from "./Usage.jsx";
 
-export default function WordTutor({word,onUpgrade,sentence,record,note,onChangeNote,invoke,close}){
+export default function WordTutor({word,onUpgrade,sentence,record,note,onChangeNote,invoke,close,chat}){
   const dialog=useRef();
   const examples=staticBilingualExamples(word);
   const related=distinctSynonyms(word.term,reviewed.entries[word.term.toLowerCase()]?.items);
@@ -53,7 +53,7 @@ export default function WordTutor({word,onUpgrade,sentence,record,note,onChangeN
   return <dialog className="coach tutor-pane" ref={dialog} aria-label="单词助手" onKeyDown={e=>e.stopPropagation()}
     onCancel={e=>{e.preventDefault();close();}} onClick={e=>{if(e.target===dialog.current)close();}}>
     <div className="coach-stack">
-      <header><Sparkles size={20}/><h2>单词助手</h2><button aria-label="关闭单词助手" onClick={close}><X size={18}/></button></header>
+      <header><Sparkles size={20}/><h2>单词助手</h2>{chat&&<button onClick={chat}>自由对话</button>}<button aria-label="关闭单词助手" onClick={close}><X size={18}/></button></header>
       <div><h3 lang="en">{word.term}</h3><small>{word.phonetic}</small><p>{word.pos} {word.meaning}</p></div>
       {diagnosis&&<p className="coach-evidence">上次写成 {record.lastWrongInput}，{diagnosis}</p>}
       <div className="coach-row">{(invoke?lessons:lessons.slice(0,2)).map(t=><button key={t} disabled={busy} aria-pressed={t===task} onClick={()=>select(t)}>{t}</button>)}</div>

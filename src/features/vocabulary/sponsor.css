@@ -1,5 +1,12 @@
 .reader-theme .support-search{display:flex;gap:8px;align-items:stretch}
 .reader-theme .support-search .field-search{flex:1;min-width:0;width:auto}
+.reader-theme .support-search .chat-entry{display:flex;align-items:center;justify-content:center;gap:4px;border-radius:14px;color:var(--active);background:var(--tint);font-weight:700;padding-inline:10px}
+.reader-theme .support-search .field-search{overflow:hidden;white-space:nowrap;font-size:14px;gap:5px;padding-inline:10px}
+.reader-theme .field-ordinal:has(.tutor-trigger){flex-wrap:wrap}
+@media(max-width:360px){
+  .reader-theme .support-search .chat-entry{padding-inline:6px}
+  .reader-theme .support-search .field-search{font-size:12px;padding-inline:5px}
+}
 .reader-theme button.sponsor-button{
   display:inline-flex;align-items:center;justify-content:center;flex:none;gap:5px;
   min-height:38px;padding:5px 12px;border-radius:24px;font-size:14px;font-weight:700;

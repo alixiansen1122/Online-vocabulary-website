@@ -13,7 +13,7 @@ const dir = join(root,"source");
 const output = join(root,"functions",name);
 mkdirSync(output,{recursive:true});
 mkdirSync(dir,{recursive:true});
-for (const path of ["index.js","service.js","meter.js","studio.js","protocol.js","package.json","package-lock.json"]) {
+for (const path of ["index.js","service.js","meter.js","studio.js","chat.js","relay.js","protocol.js","package.json","package-lock.json"]) {
   copyFileSync(join("cloudfunctions",name,path),join(dir,path));
 }
 writeLibrary(dir);

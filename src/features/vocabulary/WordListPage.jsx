@@ -2,7 +2,7 @@ import SponsorButton from "./SponsorButton.jsx";
 import { dotLevelOf, levelOf } from "../studio/learning.js";
 import { isDueForReview, queue } from "../studio/schedule.js";
 import { chinaDateKey } from "../../studyStats.js";
-import { Sprout, ListChecks } from "lucide-react";
+import { Sprout, ListChecks, Sparkles } from "lucide-react";
 import { ReaderMark } from "../../shared/ReaderMark.jsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -16,7 +16,7 @@ import { WordRow } from "./WordRow.jsx";
 
 export function WordListPage({
   book,
-  listIndexes, stored, onStudio, wordBooks, supportUser, access,
+  listIndexes, stored, onStudio, onChat, wordBooks, supportUser, access,
   onOpenFavorites, favoriteBook,
   nextBook,
   onSwitchBook,
@@ -173,7 +173,8 @@ export function WordListPage({
           <button type="button" aria-label="搜索" className="field-search" onClick={onOpenSearch}>
           <Search size={16} /> 搜索单词或释义
         </button>
-          <SponsorButton user={supportUser} access={access} go={onStudio} />
+            {import.meta.env.VITE_READER_COACH==="true"&&<button type="button" aria-label="打开 AI 自习室" title="AI 自习室" className="chat-entry" onClick={()=>onChat(true)}><Sparkles size={16}/>AI</button>}
+            <SponsorButton user={supportUser} access={access} go={onStudio} />
         </div>
         <div className="reader-toolbar-actions">
           <div className="relative">

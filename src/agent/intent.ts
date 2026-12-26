@@ -1,6 +1,6 @@
 import { validFilters, type Filters } from "./planner.ts";
 
-function digits(value: string) {
+export function digits(value: string) {
   const digit = (n: string) => "零一二三四五六七八九".indexOf(n);
   if (/^\d+$/.test(value)) return Number(value);
   const [left,right] = value.replace(/两/g,"二").split("十");

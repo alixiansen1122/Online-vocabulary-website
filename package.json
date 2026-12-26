@@ -43,6 +43,7 @@
     "hypher": "^0.2.5",
     "lucide-react": "^1.17.0",
     "mammoth": "^1.12.0",
+    "marked": "17.0.6",
     "next": "16.2.6",
     "pdfjs-dist": "^6.0.227",
     "qrcode-generator": "1.4.4",

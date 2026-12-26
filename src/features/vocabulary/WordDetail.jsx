@@ -85,7 +85,7 @@ export function DetailPane({
     <div ref={scrollRef} className={className}>
       {tutor?.id===word.id && <Suspense fallback={<span>加载助手…</span>}>
         <WordTutor onUpgrade={()=>{setTutor(null);readerTools.learning.onStudio("support");}} sentence={tutor.sentence} word={word} record={spellingRecord} note={note} onChangeNote={onChangeNote}
-          invoke={readerTools.user?.agent} close={()=>setTutor(null)}/>
+          chat={()=>{setTutor(null);readerTools.learning.onChat(false,word.id);}} invoke={readerTools.user?.agent} close={()=>setTutor(null)}/>
       </Suspense>}
       <header className="field-heading" data-focus={readerTools.focusMode || undefined}>
         {onClose && <IconButton label="关闭详情面板" onClick={onClose}><List size={19} /></IconButton>}
@@ -116,7 +116,8 @@ export function DetailPane({
             {position && <span>{String(position.wordNumber).padStart(2, "0")} / {position.chapterTotal}</span>}
             {word.source && title && <small>{word.source}</small>}
             {import.meta.env.VITE_READER_COACH==="true" && !(spelling && meaningsHidden) &&
-              <button type="button" className="tutor-trigger" data-reader-action="tutor" onClick={()=>setTutor({id:word.id})}><Sparkles size={14}/>AI 助手</button>}
+              <><button type="button" className="tutor-trigger" data-reader-action="tutor" onClick={()=>setTutor({id:word.id})}><Sparkles size={14}/>AI 助手</button>
+              <button type="button" className="tutor-trigger" onClick={()=>readerTools.learning.onChat(false,word.id)}>自由对话</button></>}
           </div>
           {!(spelling && meaningsHidden) && (
             <h2 key={word.id} data-length={size}>

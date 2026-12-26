@@ -1,6 +1,7 @@
 import { actions, check, validatePlan, validateActivity, validateContent, validateCall } from "./protocol.js";
 
 import { workshop, checkedWorkshop } from "./studio.js";
+import { checkChat, chatMessages, readChat } from "./chat.js";
 
 // Keep these server-side and fixed. FlashX and GLM-5.3-Flash are metered products.
 export const model = "glm-4.7-flash";
@@ -47,6 +48,7 @@ const instructions = {
 };
 export function validateInput(input){
   check(input && typeof input === "object");
+  if(input.mode==="chat")return checkChat(input);
   const custom=workshop(input);
   if (input.mode==="plan") validatePlan(input);
   else if(!custom) validateActivity(input);
@@ -77,6 +79,12 @@ export function createService({config, request=fetch, now=Date.now, timeout=1200
       messages:[{role:"system",content:system}, {role:"user",content:JSON.stringify(input)}],
       ...(planning ? { tools:offered,tool_choice:"auto" } : {})
     };
+    if(input.mode==="chat"){
+      body.messages=chatMessages(input);
+      body.stream=true;
+      body.max_tokens=1800;
+      body.temperature=0.55;
+    }
     const signal = AbortSignal.timeout(timeout);
     function send(name) {
       countRequest();
@@ -99,6 +107,7 @@ export function createService({config, request=fetch, now=Date.now, timeout=1200
     if (!response.ok) throw Object.assign(Error("模型服务暂不可用"),{
       code:response.status===429?"BUSY":[401,403].includes(response.status)?"CONFIG":"UPSTREAM"
     });
+    if(input.mode==="chat")return {...await readChat(response,identity.onText),model:selected};
     const result = await response.json();
     const choice = result.choices?.[0];
     check(!choice?.finish_reason || ["stop","tool_calls"].includes(choice.finish_reason));

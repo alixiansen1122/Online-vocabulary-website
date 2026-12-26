@@ -2,6 +2,8 @@
 // Intercept every request. Real SDK, fake OTP service, real PostgreSQL engine.
 import { localSteps } from "../src/agent/run.ts";
 import { localActivity } from "../src/agent/activities.js";
+import {relay} from "../cloudfunctions/reader-agent/relay.js";
+import {checkChat} from "../cloudfunctions/reader-agent/chat.js";
 import { chromium } from "playwright-core";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve, sep } from "node:path";
@@ -16,8 +18,9 @@ await db.exec("insert into public.studio_operators values ('alice')");
 const verifyCoach = process.env.VERIFY_COACH === "1";
 if (verifyCoach) await db.exec(readFileSync("cloudbase/coach-profile.sql","utf8"));
 const agentCalls = [];
+const chats=[],chunks=new Map();
 const browser = await chromium.launch({ ...(existsSync("/usr/bin/chromium") ? {executablePath:"/usr/bin/chromium"} : {channel:"chrome"}), headless: true, args: ["--mute-audio"] });
-const root = resolve("dist-tencent");
+const root = resolve(process.env.VERIFY_DIST || "dist-tencent");
 const errors = [];
 let orderChecks=0;
 const registered = new Set();
@@ -45,6 +48,10 @@ async function device(width, storageState, restoredEmail) {
     }
     const input = request.postData() ? request.postDataJSON() : {};
     const respond = (json, status = 200) => route.fulfill({ json, status, headers: { "access-control-allow-origin": "*" } });
+    if (verifyCoach && url.pathname.endsWith("/rpc/reader_chat_receive")) {
+      if(input.p_stop)chunks.delete(input.p_id);
+      return respond({chunk:chunks.get(input.p_id)||null});
+    }
     if (verifyCoach && url.pathname.endsWith("/rpc/reader_coach_profile")) {
       const result=await asUser(uid,"select public.reader_coach_profile($1,$2,$3::jsonb) as data",
         [input.p_uid,input.p_action,JSON.stringify(input.p_input)]);
@@ -57,6 +64,16 @@ async function device(width, storageState, restoredEmail) {
       if(payload.mode==="status")return reply({allowed:true,caps:[5,1,1],used:[0,0,0]});
       if(payload.mode==="metrics")return reply({day:"2026-01-01",calls:1,users:1,ok:1,failed:0,cached:0,tokens:10,ms:1000});
       agentCalls.push(payload.mode);
+      if(payload.mode==="chat"){
+        checkChat(payload);chats.push(payload);
+        if(payload.question==="请慢点"){
+          const pipe=relay(payload.stream,async(_,e)=>{chunks.set(e.id,e.body);return {ok:true};},uid,"fixture");
+          await pipe.push("正在逐段输出");
+          await new Promise(resolve=>setTimeout(resolve,2500));
+          return reply({content:{text:"迟到回复"}});
+        }
+        return reply({content:{text:"**例子**\n\n| Word | 用法 |\n|---|---|\n| atmosphere | 氛围 |\n\n<img src=x>"}});
+      }
       if(payload.mode==="tutor")return reply({content:{title:"测试搭配",body:"学习要点",example:"I read.",translation:"我读书。"}});
       if(payload.mode==="brief")return reply({content:{advice:"先复习五张卡"}});
       if(payload.mode==="article")return reply({content:{passage:payload.terms.join(" and ")+".",translation:"阅读译文",
@@ -255,43 +272,108 @@ try {
     await click(p,"关闭详情面板");
     await p.addLocatorHandler(button(p,"关闭详情面板"),el=>el.dispatchEvent("click"));
     await p.setViewportSize(original);
+    await click(p,"打开 AI 自习室");
+    const chat=p.getByRole("dialog",{name:"AI 自习室"});
+    await click(chat,"老师设置");
+    await click(chat,"新建老师");
+    await chat.getByLabel("老师名称").fill("模拟外教");
+    await chat.getByLabel("自定义指令").fill("先问再答");
+    await click(chat,"保存并使用");
+    await click(chat,"资料");
+    await click(chat,"当前词");
+    await click(chat,"使用所选资料");
+    const send=async text=>{
+      await chat.getByLabel("提问或输入学习指令").fill(text);
+      await click(chat,"发送");
+    };
+    await send("举一个例子");
+    assert.equal(chats.length,0);
+    await click(chat,"确认发送");
+    await chat.getByRole("cell",{name:"氛围"}).waitFor();
+    assert.equal(await chat.locator(".talk-markdown img").count(),0);
+    assert.match(chats[0].teacher,/先问再答/);
+    assert.ok(chats[0].materials);
+    await send("为什么？");
+    await chat.getByRole("cell",{name:"氛围"}).nth(1).waitFor();
+    assert.equal(chats[1].history.length,1);
+    assert.equal(chats[1].materials,"");
+    await p.setViewportSize({width:360,height:800});
+    await send("请慢点");
+    await chat.getByText("正在逐段输出").waitFor();
+    await click(chat,"停止");
+    await chat.getByText("已停止",{exact:true}).waitFor();
+    assert.ok(await bounds("dialog.talk"));
+    await click(chat,"历史对话");
+    await click(chat,"收藏对话");
+    await click(chat,"新建对话");
+    await click(chat,"历史对话");
+    await click(chat,"举一个例子");
+    await p.waitForTimeout(1750);
+    assert.equal(await chat.getByText("迟到回复").count(),0);
+    await click(chat,"重新生成");
+    await click(chat,"确认发送");
+    await chat.getByRole("cell",{name:"氛围"}).waitFor();
+    assert.deepEqual(chats.at(-1).history,[]);
+    await click(chat,"历史对话");
+    assert.equal(await chat.getByRole("button",{name:"举一个例子"}).count(),2);
+    await click(chat,"返回对话");
+    await click(chat,"编辑");
+    await send("请改成表格");
+    await chat.getByRole("cell",{name:"氛围"}).waitFor();
+    await click(chat,"记笔记");
+    await chat.getByText(/确认后追加/).waitFor();
+    await click(chat,"返回对话");
+    await click(chat,"存生词");
+    await chat.getByText("回答中的词库单词").waitFor();
+    await click(chat,"关闭自习室");
+    await p.setViewportSize(original);
+    console.log("PASS tutor profiles, private material consent, safe Markdown, multi-turn, streamed text, stop and history");
     await click(p,"学习中心");
     console.log("PASS coach diary, reading archive, goals, essay and word tutor");
   }
   await click(p,"支持者中心");
+  await click(p,"权益预览");
   await click(p,"预览打卡海报");
   await click(p,"金色年轮 · 预览");
   assert.ok(await button(p,"下载海报").isDisabled());
   await click(p,"支持者中心");
-  await click(p,"年卡");
+  const pro=()=>p.getByRole("button",{name:/AI Pro 通用/}).click();
+  await pro();
+  await click(p,"年卡 ¥59.9");
   await click(p,"选择AI Pro 年卡");
-  await p.getByText("复制绑定码",{exact:true}).waitFor();
-  assert.match(await p.locator(".membership-checkout code").textContent(),/^CIYA[0-9A-F]{32}$/);
+  await p.locator(".support-pay code").waitFor();
+  assert.match(await p.locator(".support-pay code").textContent(),/^CIYA[0-9A-F]{32}$/);
   await p.setViewportSize({width:360,height:800});
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await p.locator(".membership").screenshot({path:".cache/membership-small.png"});
   await click(p,"微信");
-  await click(p,"登记付款并申请人工核对");
+  await click(p,"已付款，登记一下");
   assert.equal(await p.locator('[name="amount"]').inputValue(),"59.90");
-  await click(p,"收起登记");
+  await click(p,"返回支持首页");
+  await click(p,"权益预览");
   await p.setViewportSize({width:1365,height:890});
-  await click(p,"预览动态主题");
+  await click(p,"试用动态主题");
   await click(p,"咖啡日记");
   await p.getByText(/动态预览剩余/).waitFor();
   assert.equal(await p.locator(".reader-theme[data-skin]").count(),0);
   await click(p,"支持者中心");
   await p.locator(".membership").screenshot({path:".cache/membership.png"});
   if(verifyCoach){
+    await click(p,"权益预览");
     await click(p,"免费领取 1 次");
     await p.getByText(/已增加 1 次今日额度/).waitFor();
+    await click(p,"返回支持首页");
   }
+  await pro();
   await click(p,"选择AI Pro 月卡");
-  const orderCode=await p.locator(".membership-checkout code").textContent();
+  const orderCode=await p.locator(".support-pay code").textContent();
   const now=new Date(Date.now()+28800000).toISOString().slice(0,10);
   await db.exec("insert into public.af_config(singleton,digest) values(true,sha256('simulation'::bytea)) on conflict do nothing");
   await db.query("select reader_af_import('simulation',$1)",[JSON.stringify([{code:orderCode,ref:"f".repeat(64),cents:690,suffix:"563901",paid:now}])]);
   await click(p,"我已付款，核对订单");
-  await p.getByText(/AI Pro 月卡已开通/).waitFor();
+  await p.getByText(/感谢支持，权益已开通/).waitFor();
+  await click(p,"返回支持首页");
+  await pro();
   await button(p,"续期AI Pro 月卡").waitFor();
   await click(p,"运营管理");
   await p.locator("summary").filter({hasText:"订单授权记录"}).click();
@@ -299,9 +381,13 @@ try {
   await click(p,"撤销本笔");
   await p.getByText("已撤销该笔授权").first().waitFor();
   await click(p,"支持者中心");
+  await pro();
   await button(p,"选择AI Pro 月卡").waitFor();
   console.log("PASS membership checkout, simulated paid order, entitlement refresh and cancellation");
-  await click(p,"我已赞助，登记一下");
+  await click(p,"返回支持首页");
+  await click(p,"感谢墙");
+  await click(p,"登记并留言");
+  await p.locator('[name="sku"]').selectOption("");
   await p.locator('[name="channel"]').selectOption("爱发电");
   await p.locator('[name="channel"]').selectOption("微信");
   await p.locator('[name="amount"]').fill("3.50");
@@ -310,7 +396,7 @@ try {
   await p.getByLabel("公开昵称",{exact:true}).fill("测试同学");
   assert.ok(orderChecks>0,"SDK should request order sync");
   await click(p,"提交登记");
-  await p.getByText(/已提交，等待/).waitFor();
+  await p.getByText(/感谢支持，登记已收到/).waitFor();
   await click(p, "运营管理");
   p.once("dialog",dialog=>dialog.accept());
   await click(p,"确认到账");
@@ -318,6 +404,7 @@ try {
   await click(p,"授予永久支持者");
   await button(p,"撤销永久支持者").waitFor();
   await click(p,"支持者中心");
+  await click(p,"感谢墙");
   await p.getByText("♡ 测试同学",{exact:true}).waitFor();
   await click(p,"打卡");
   await click(p,"金色年轮 · 支持者");

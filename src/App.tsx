@@ -7,6 +7,7 @@ import { dictionary } from "./features/studio/learning.js";
 import { useMemo } from "react";
 import "./features/studio/studio.css";
 const Studio = lazy(() => import("./features/studio/Studio.jsx"));
+const ChatRoom = lazy(() => import("./features/agent/ChatRoom.jsx"));
 const SpellingReviewPage = lazy(() => import("./SpellingReviewPage.jsx"));
 import SponsorButton from "./features/vocabulary/SponsorButton.jsx";
 import SpeechFeedback from "./SpeechFeedback.jsx";
@@ -86,7 +87,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
     if (page !== "words") return;
     const handle = (event: KeyboardEvent) => {
       if (event.isComposing || event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented ||
-        document.querySelector('[aria-label="关闭大图"], .rich-note-editor.fixed, [data-imagery-editor], .theme-color-popover, #chapter-jump-menu') ||
+        document.querySelector('dialog[open], [aria-label="关闭大图"], .rich-note-editor.fixed, [data-imagery-editor], .theme-color-popover, #chapter-jump-menu') ||
         (event.target instanceof Element && event.target.closest('input,textarea,select,[contenteditable=true]'))) return;
       if (event.key === "Escape" && focusMode) { event.preventDefault(); setFocusMode(false); }
     };
@@ -131,11 +132,18 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   }, [paper]);
 
   const [area, setArea] = useState("home");
+  const [chat, setChat] = useState<{wide:boolean,word?:string}|null>(null);
+  const onChat = (wide=false,word?:string) => { flushStudyEvents(); setChat({wide,word}); };
   useStudyTime(owner, (!cloud || cloudReady) && stored.ledaNotice !== 1 && (page==="words" || page==="spelling" || (page==="studio" && ["review","walkman","quiz","reading"].includes(area))));
   const onStudio = (area = "home") => { setDetailId(null); setArea(area); setPage("studio"); flushStudyEvents(); };
   const lexicon = useMemo(() => dictionary(wordById.values()), [wordById]);
   const allWords = useMemo(() => [...wordById.values()], [wordById]);
-  const learning = { access, stored, lexicon, wordBooks, favoriteBook, onSaveLookup, toggleFavorite, open:openWordFromDashboard, onStudio };
+  const learning = { access, stored, lexicon, wordBooks, favoriteBook, onSaveLookup, toggleFavorite, open:openWordFromDashboard, onStudio, onChat };
+  const room = chat && <Suspense fallback={<div className="fixed top-6 right-6 z-50" role="status">正在打开自习室…</div>}>
+    <ChatRoom key={JSON.stringify([owner,activeBook.id])} initialWide={chat.wide} close={()=>setChat(null)}
+      learning={{...learning,owner,book:activeBook,user:accountUser,wordById,local,setStored,changeNote,onAttempt:recordAttempt,
+        onRateCard:rateCard,selectedWord:chat.word?wordById.get(chat.word):selectedWord}}/>
+  </Suspense>;
   const readerTools = {
     learning, user: accountUser, onStudyWord: enrollReview, chooseVoice: (key: string, voice: "browser" | "leda" | "") =>
       setStored((previous: import("./core/model.ts").ReaderState) => {
@@ -169,6 +177,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   }
   if (page === "studio") return <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
     {updateBanner}
+    {room}
     <Studio {...learning} onAttempt={recordAttempt} owner={owner} access={access} display={display} resetTemporary={()=>setTemporaryColor(null)} area={area} setArea={setArea} setStored={setStored} onRateCard={rateCard} onEnrollLegacy={enrollLegacyWords} onEnrollTomorrow={enrollTomorrowWords} onFavoriteWords={favoriteWords} wordById={wordById} selectedWord={selectedWord} book={activeBook} local={local} user={accountUser} gallery={gallery} back={() => setPage("words")} settings={() => setPage("dashboard")} />
   </div>;
 
@@ -183,6 +192,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   return (
     <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
       {updateBanner}
+      {room}
       <SpeechFeedback />
       <div className={`reader-layout reader-${page} ${readerTools.focusMode ? "is-focused" : ""} lg:grid lg:h-screen lg:overflow-hidden`}>
         <div className="lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-slate-200">
@@ -235,7 +245,7 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
               onClearHistory={clearSearchHistory}
             />
           ) : (
-            <WordListPage supportUser={accountUser} access={access} wordBooks={wordBooks} onStudio={onStudio} stored={stored}
+            <WordListPage onChat={onChat} supportUser={accountUser} access={access} wordBooks={wordBooks} onStudio={onStudio} stored={stored}
               onReview={() => { setDirectReview(true); setReviewScope("meaning"); setPage("spelling"); }}
               syncMessage={syncMessage} syncStatus={syncStatus} onRetry={flushCloudState}
               key={activeBook.id}
