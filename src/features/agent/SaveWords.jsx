@@ -3,7 +3,7 @@ import { applyNotebook, previewNotebook } from "../../agent/notebook.js";
 
 export default function SaveWords({owner,book,books,words,edit,state,request}) {
   const [target,select] = useState("");
-  const [title,write] = useState(request.match(/[「《“](.{1,40}?)[」》”]/)?.[1] || "");
+  const [title,write] = useState(request.match(/[「『《“](.{1,40}?)[」』》”]/)?.[1] || "");
   const [preview,show] = useState(null);
   const [message,say] = useState("");
   const used = useRef(null);

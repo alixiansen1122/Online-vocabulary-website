@@ -4,6 +4,7 @@ import { ArrowRight, Compass, Play } from "lucide-react";
 import { readIntent } from "../../agent/intent.ts";
 import { run } from "../../agent/run.ts";
 import { loadProfile } from "../../agent/profile.js";
+import Activities from "./Activities.jsx";
 import SaveWords from "./SaveWords.jsx";
 import Profile from "./Profile.jsx";
 import CoachPractice from "./CoachPractice.jsx";
@@ -23,7 +24,7 @@ function ExecutionLog({steps,online}) {
   </details>;
 }
 
-export default function CoachCard({user, book, books, edit, local, preferences, onAttempt}) {
+export default function CoachCard({user, book, books, edit, local, preferences, onAttempt, onOpenWord}) {
   const owner = user?.userId || "portable";
   const [profile, remember] = useState(()=>loadProfile(owner));
   const [filters, setFilters] = useState({minutes:profile.enabled ? profile.minutes : 10,days:7,minimum:1,scope:"wrong"});
@@ -77,9 +78,9 @@ export default function CoachCard({user, book, books, edit, local, preferences, 
   }
 
   return <section className="coach" data-settings="学习设置 AI 学习教练 复习计划 错词" aria-label="学习教练">
-    <header><Compass size={26}/><h2>学习教练</h2><small>{book.title}</small></header>
+    <header><Compass size={26}/><h2>{online ? "AI 学习教练" : "学习教练"}</h2><small>{book.title}</small></header>
     {!valid ? <div role="alert">词书已更新，请重新生成。<button onClick={reset}>返回</button></div>
-      : practice ? <CoachPractice words={practice} preferences={preferences} onAttempt={onAttempt} close={()=>start(null)}/>
+      : practice ? <CoachPractice words={practice} preferences={preferences} onAttempt={(id,result,review)=>onAttempt(id,result,review,book)} close={()=>start(null)}/>
       : <>
         <form className="coach-stack" onSubmit={generate}>
           <div className="coach-command">
@@ -125,6 +126,7 @@ export default function CoachCard({user, book, books, edit, local, preferences, 
           </div>
           {!!words.length && <SaveWords owner={owner} state={preferences} book={book} books={books}
             words={words} request={prompt} edit={edit}/>}
+          {!!words.length && <Activities planWords={words} profile={profile} invoke={user?.agent} open={onOpenWord} start={start}/>}
         </div>}
         {!!steps.length && <ExecutionLog steps={steps} online={online}/>}
         <Profile owner={owner} sync={user?.coachProfile} value={profile}

@@ -38,3 +38,10 @@
   .coach-command input,.coach-command button {flex-basis:100%}
   .coach button,.coach select {min-height:44px}
 }
+.coach .coach-text {font-family:var(--serif);font-size:19px;line-height:1.85}
+.reader-theme .coach button.coach-term {
+  display:inline; min-height:0; font:inherit; padding:0 2px; color:var(--active);
+  background:var(--tint); border:0; text-decoration:underline; text-underline-offset:3px
+}
+.coach-conversation p {padding:8px 12px;margin-bottom:6px;background:var(--paper);border-radius:10px}
+.coach-conversation p:nth-child(even){background:var(--tint)}

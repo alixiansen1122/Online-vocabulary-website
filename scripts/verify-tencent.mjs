@@ -1,5 +1,7 @@
 // Build first with the test env and publishable key documented in README.
 // Intercept every request. Real SDK, fake OTP service, real PostgreSQL engine.
+import { localSteps } from "../src/agent/run.ts";
+import { localActivity } from "../src/agent/activities.js";
 import { chromium } from "playwright-core";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve, sep } from "node:path";
@@ -10,7 +12,10 @@ await db.exec(readFileSync("cloudbase/reader-art.sql","utf8"));
 await db.exec(readFileSync("cloudbase/studio.sql","utf8"));
 await db.exec(readFileSync("cloudbase/support.sql","utf8"));
 await db.exec("insert into public.studio_operators values ('alice')");
-const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
+const verifyCoach = process.env.VERIFY_COACH === "1";
+if (verifyCoach) await db.exec(readFileSync("cloudbase/coach-profile.sql","utf8"));
+const agentCalls = [];
+const browser = await chromium.launch({ ...(existsSync("/usr/bin/chromium") ? {executablePath:"/usr/bin/chromium"} : {channel:"chrome"}), headless: true, args: ["--mute-audio"] });
 const root = resolve("dist-tencent");
 const errors = [];
 let orderChecks=0;
@@ -39,6 +44,19 @@ async function device(width, storageState, restoredEmail) {
     }
     const input = request.postData() ? request.postDataJSON() : {};
     const respond = (json, status = 200) => route.fulfill({ json, status, headers: { "access-control-allow-origin": "*" } });
+    if (verifyCoach && url.pathname.endsWith("/rpc/reader_coach_profile")) {
+      const result=await asUser(uid,"select public.reader_coach_profile($1,$2,$3::jsonb) as data",
+        [input.p_uid,input.p_action,JSON.stringify(input.p_input)]);
+      return respond(result.rows[0].data);
+    }
+    if (verifyCoach && (JSON.stringify(input).includes("reader-agent") || url.pathname.includes("reader-agent"))) {
+      const payload = typeof input.request_data==="string" ? JSON.parse(input.request_data) : input.request_data ?? input;
+      if (!payload) { errors.push("Unexpected invocation fields "+Object.keys(input).join(",")); return route.abort(); }
+      agentCalls.push(payload.mode);
+      const response = payload.mode==="plan" ? {call:localSteps(payload.filters)[payload.results.length]}
+        : {content:localActivity(payload)};
+      return respond(input.mode ? response : {data:{response_data:JSON.stringify(response)}});
+    }
     if(JSON.stringify(input).includes("reader-afdian")||url.pathname.includes("reader-afdian")){orderChecks++;return respond({data:{response_data:'{"synced":true}'}});}
     if (url.pathname === "/auth/v1/verification") {
       email = input.email;
@@ -133,6 +151,33 @@ try {
   assert.equal(guest.data.favorites.length, 1);
   await click(p, "邮箱登录");
   await login(p, "alice", true);
+  if (verifyCoach) {
+    const coach=p.locator("section.coach");
+    await coach.getByLabel("告诉教练你的计划").fill("本书练习1分钟");
+    await coach.getByLabel(/使用云端 AI/).check();
+    await click(p,"生成计划");
+    await coach.getByText(/模型调度/).waitFor();
+    await coach.getByText(/情景对话与阅读/).click();
+    await coach.getByLabel(/同意发送以上/).check();
+    await click(p,"开始情景对话");
+    await coach.getByLabel("英文回答").waitFor();
+    await click(p,"返回选题");
+    await click(p,"阅读与答题");
+    await coach.locator(".coach-text").waitFor();
+    assert.deepEqual(agentCalls,["plan","plan","plan","dialogue","reading"]);
+    await coach.getByText(/学习偏好 ·/).click();
+    await coach.getByLabel("每日分钟").fill("18");
+    await click(p,"上传并覆盖云端偏好");
+    await coach.getByText("已上传当前偏好").waitFor();
+    await coach.getByLabel("每日分钟").fill("14");
+    await click(p,"读取云端偏好");
+    await coach.getByText(/已载入草稿/).waitFor();
+    assert.equal(await coach.getByLabel("每日分钟").inputValue(),"18");
+    await click(p,"删除云端偏好");
+    await coach.getByText("已删除云端偏好").waitFor();
+    await click(p,"取消计划");
+    console.log("PASS coach via CloudBase JS SDK with simulated function responses and PostgreSQL profiles");
+  }
   const voice=(await snapshot(p)).data;
   assert.deepEqual([voice.usWordVoice,voice.ukWordVoice,voice.ledaNotice],["leda","leda",2]);
   await click(p, "学习中心");
@@ -152,7 +197,7 @@ try {
   await click(p,"确认到账");
   p.once("dialog",dialog=>dialog.accept());
   await click(p,"授予永久支持者");
-  await button(p,"撤销身份").waitFor();
+  await button(p,"撤销永久支持者").waitFor();
   await click(p,"赞助");
   await p.getByText("♡ 测试同学",{exact:true}).waitFor();
   await click(p,"打卡");
@@ -211,7 +256,7 @@ try {
   await p.getByText("浏览趋势").waitFor();
   await click(p,"运营管理");
   p.once("dialog",dialog=>dialog.accept());
-  await click(p,"撤销身份");
+  await click(p,"撤销永久支持者");
   await button(p,"授予永久支持者").waitFor();
   await click(p,"主题");
   await p.locator(".palette-grid button:disabled").first().waitFor();
@@ -219,7 +264,7 @@ try {
   await click(p,"运营管理");
   p.once("dialog",dialog=>dialog.accept());
   await click(p,"授予永久支持者");
-  await button(p,"撤销身份").waitFor();
+  await button(p,"撤销永久支持者").waitFor();
   await click(p,"主题");
   await button(p,"移除背景").waitFor();
   await click(p,"运营管理");

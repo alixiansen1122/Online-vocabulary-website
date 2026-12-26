@@ -107,9 +107,9 @@ export function useReader(initialCurrentUser) {
     };
   }, [activeBook, wordBookById, wordById]);
 
-  const recordAttempt = useCallback((wordId, result, review = false) => {
+  const recordAttempt = useCallback((wordId, result, review = false, source = null) => {
     const word = wordById.get(wordId);
-    const book = wordBookById.get(wordId) || activeBook;
+    const book = source || wordBookById.get(wordId) || activeBook;
     const at = Date.now();
     const event = {
       type: "spelling_attempt", occurredAt: at,
