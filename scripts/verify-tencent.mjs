@@ -19,6 +19,8 @@ await db.exec(readFileSync("cloudbase/membership.sql","utf8"));
 await db.exec(readFileSync("cloudbase/wallpaper.sql","utf8"));
 await db.exec("insert into public.studio_operators values ('alice')");
 const verifySocial = process.env.VERIFY_SOCIAL === "1";
+const verifySms = process.env.VERIFY_SMS === "1";
+const phones = new Map();
 const socialOnly = process.env.VERIFY_SOCIAL === "only";
 const verifyCoach = process.env.VERIFY_COACH === "1";
 if (verifyCoach) await db.exec(readFileSync("cloudbase/coach-profile.sql","utf8"));
@@ -43,6 +45,7 @@ async function device(width, storageState, restoredEmail, social) {
   if(!verifyCoach || width!==1365)await p.addLocatorHandler(button(p,"关闭详情面板"),el=>el.dispatchEvent("click"));
   p.on("pageerror", error => errors.push(error.message));
   let email = restoredEmail, uid = email?.split('@')[0];
+  let phoneChallenge, verifiedPhone;
   await p.route("**/*", async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -130,12 +133,27 @@ async function device(width, storageState, restoredEmail, social) {
     }
     if(JSON.stringify(input).includes("reader-afdian")||url.pathname.includes("reader-afdian")){orderChecks++;return respond({data:{response_data:'{"synced":true}'}});}
     if (url.pathname === "/auth/v1/verification") {
-      email = input.email;
+      phoneChallenge = input.phone_number;
+      verifiedPhone = null;
+      if (phoneChallenge) {
+        assert.ok(verifySms);
+        assert.match(phoneChallenge,/^\+86 1\d{10}$/);
+        assert.ok(!input.email);
+      } else email = input.email;
       return respond({ verification_id: "fixture", expires_in: 300 });
     }
     if (url.pathname === "/auth/v1/verification/verify") {
       if (input.verification_code !== "123456") return respond({ error: "invalid_code" }, 400);
-      return respond({ verification_token: "test", is_user: registered.has(email) });
+      verifiedPhone = phoneChallenge;
+      return respond({ verification_token: "test", is_user: verifiedPhone ? phones.has(verifiedPhone) : registered.has(email) });
+    }
+    if (verifySms && url.pathname === "/auth/v1/user/basic/edit") {
+      assert.equal(uid,"phonebound");
+      assert.equal(input.phone,verifiedPhone);
+      assert.ok(verifiedPhone && !phones.has(verifiedPhone));
+      phones.set(verifiedPhone, uid);
+      verifiedPhone = null;
+      return respond({});
     }
     if (url.pathname === "/auth/v1/reset") {
       assert.equal(input.new_password,"TestReader007!");
@@ -146,11 +164,19 @@ async function device(width, storageState, restoredEmail, social) {
         assert.equal(input.password,"TestReader007!");
         email = input.username || input.email;
       }
-      registered.add(email);
-      uid = email.split("@")[0];
+      if (verifiedPhone && !input.password) {
+        uid = phones.get(verifiedPhone) || "phoneonly";
+        phones.set(verifiedPhone, uid);
+        email = uid === "phoneonly" ? undefined : uid + "@example.test";
+        verifiedPhone = null;
+      } else {
+        registered.add(email);
+        uid = email.split("@")[0];
+      }
       return respond({ access_token: "fixture-" + uid, token_type: "Bearer", refresh_token: "fixture", expires_in: 3600 });
     }
-    if (url.pathname === "/auth/v1/user/me") return respond({ uid, sub: uid, email, id: uid, user_id: uid });
+    if (url.pathname === "/auth/v1/user/me") return respond({ uid, sub: uid, email, id: uid, user_id: uid,
+      phone_number:[...phones].find(([,owner])=>owner===uid)?.[0] });
     if (url.pathname === "/auth/v1/revoke") { uid = null; return respond({}); }
     if (url.pathname.endsWith("/rpc/reader_learning")) {
       const result=await asUser(uid,"select public.reader_learning($1,$2::jsonb) as data",[input.p_uid,JSON.stringify(input.p)]);
@@ -187,7 +213,7 @@ async function acknowledgeVoice(p) {
   await notice.waitFor({state:"hidden"});
 }
 async function login(p, name, wrong = false) {
-  await click(p, "验证码登录");
+  await click(p, verifySms ? "邮箱验证码" : "验证码登录");
   await p.getByLabel("电子邮箱").fill(name + "@example.test");
   await click(p, "获取验证码");
   const input = p.getByLabel("邮箱验证码");
@@ -256,7 +282,55 @@ async function checkSocial() {
   console.log("PASS QQ and WeChat redirects, cancellation, state check, no-email login, tab session and linking to the same email UID");
 }
 
+async function checkSms() {
+  await db.exec("insert into auth.users values ('phoneonly','external',null,'phoneonly'),('phonebound','external','phonebound@example.test','phonebound')");
+  const p = await device(375,undefined,undefined,{linked:new Map()});
+  p.setDefaultTimeout(16000);
+  await login(p,"phonebound",true);
+  await click(p,"登录方式");
+  await p.locator("input[type=tel]").fill("13800000001");
+  await click(p,"获取短信验证码");
+  await p.locator("input[autocomplete=one-time-code]").fill("123456");
+  await click(p,"确认绑定手机号");
+  await p.getByText(/手机号已绑定 · 尾号 0001/).waitFor();
+  await click(p,"关闭登录方式");
+  assert.equal(phones.get("+86 13800000001"),"phonebound");
+  await p.getByRole("link",{name:"退出"}).click();
+  for (const fresh of [false,true]) {
+    const q=await device(360,undefined,undefined,{linked:new Map()});
+    await click(q,"短信验证码");
+    assert.equal(await q.locator("input[type=email],input[type=password]").count(),0);
+    await q.locator("input[type=tel]").fill("1234");
+    await click(q,"获取验证码");
+    await q.getByText(/请填写正确/).waitFor();
+    await q.locator("input[type=tel]").fill(fresh ? "13900000002" : "+86 138-0000-0001");
+    await click(q,"获取验证码");
+    const code = q.locator("input[autocomplete=one-time-code]");
+    await code.fill("111111");
+    await click(q,"验证并登录");
+    await q.getByRole("alert").waitFor();
+    assert.equal(await q.locator(".reader-word-list").count(),0);
+    assert.ok(await q.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await code.fill("123456");
+    await click(q,"验证并登录");
+    if (fresh) await acknowledgeVoice(q);
+    await click(q,"设置");
+    await ready(q);
+    if (fresh) {
+      assert.equal(await button(q,"设置密码").count(),0);
+      await q.getByText(/学习账号 · neonly/).waitFor();
+    } else await q.getByText("phonebound@example.test",{exact:true}).first().waitFor();
+    await click(q,"登录方式");
+    await q.getByText(fresh ? /尾号 0002/ : /尾号 0001/).waitFor();
+    assert.equal(await q.locator("input[type=tel]").count(),0);
+    await q.context().close();
+  }
+  assert.deepEqual(errors,[]);
+  console.log("PASS phone validation, OTP rejection, sign-up, same UID after binding and SMS login on a second device");
+}
+
 try {
+  if (verifySms) await checkSms();
   if (verifySocial || socialOnly) await checkSocial();
   if (!socialOnly) await checkReader();
 } catch (error) {
@@ -275,7 +349,7 @@ async function checkReader() {
   await click(p, "设置");
   const guest = await snapshot(p);
   assert.equal(guest.data.favorites.length, 1);
-  await click(p, verifySocial ? "账号登录" : "邮箱登录");
+  await click(p, verifySocial || verifySms ? "账号登录" : "邮箱登录");
   await login(p, "alice", true);
   if (verifyCoach) {
     await click(p,"学习中心");

@@ -1,16 +1,25 @@
-# 腾讯版 QQ 与微信网站登录
+# 腾讯版短信、微信网站与 QQ 登录
 
 [项目首页](../README.md) · [微信开放平台](https://open.weixin.qq.com/) · [QQ 互联](https://connect.qq.com/) · [CloudBase 控制台](https://tcb.cloud.tencent.com/)
 
 ## 目前进度
 
-2026-12-27 已完成网站登录、账号绑定、QQ 服务端适配及模拟回归。现有站点的公开授权地址接口查询 `wx_open` 和 `qq` 均返回 `not_found`。尚未发布新入口、部署 QQ 函数或验证真实平台授权。两个构建开关独立，未配置时保留原邮箱入口。无需改动数据库或迁移学习记录。
+短信验证码、微信开放平台和 QQ 各有独立的构建开关，默认关闭。关闭时保留原邮箱入口。学习记录与订阅仍使用原 CloudBase UID，无需迁移。开发测试使用模拟短信与第三方授权，生产启用前还需完成服务商配置。
 
-**已有账号**　用邮箱登录并等待同步完成。在「设置 → 登录方式」选择「绑定微信」或「绑定QQ」。授权后退出，再用相应平台登录，核对原收藏、笔记和会员状态。绑定操作不合并已有账号，已绑定其他账号的身份需要先核对归属。
+**已有账号**　用原方式登录并等待同步完成。在「设置 → 登录方式」中验证手机号或绑定微信。绑定后退出，再用新方式登录，核对原收藏、笔记和会员状态。绑定操作不合并已有账号，已绑定其他账号的身份需要先核对归属。
 
 **首次使用**　CloudBase 允许自动创建账号时，可直接用相应身份登录。若返回未绑定，请用邮箱注册或登录后绑定。没有邮箱的账号不显示邮箱密码重置入口。微信采用网站应用扫码方式，不包含公众号网页授权或小程序登录。
 
-## 配置前准备
+## 短信验证码
+
+1. 在[腾讯云短信控制台](https://console.cloud.tencent.com/smsv2)准备国内短信应用、审核通过的签名和验证码模板，核实费用与可用额度。
+2. 进入原环境的「身份认证 → 登录方式 → 短信验证码」，配置服务商、短信应用、签名、模板和每日限额。密钥只在服务端或控制台配置。确认短信通道可用并启用手机号登录。
+3. 测试构建设 `VITE_SMS_LOGIN=true`，用自己的测试号码检查收码、错误码、绑定后登录和退出。每次真实下发都可能计费。网页重发等待 60 秒，实际限额由短信服务商与 CloudBase 管理。
+4. 目前支持中国大陆 +86。未绑定手机号直接验证可能创建新账号。已绑定时只显示尾号，界面不提供覆盖或解绑。
+
+参考[短信验证码登录](https://docs.cloudbase.net/authentication-v2/method/sms-login)和[自定义短信服务商](https://docs.cloudbase.net/authentication-v2/auth/custom-sms-provider)。
+
+## 社交登录配置前准备
 
 1. 确认正式网站的 HTTPS 域名和归属，按各平台的要求完成主体、域名和网站应用审核。CloudBase 默认测试域名不保证通过审核。
 2. 将网站域名加入 CloudBase 安全域名和 HTTP 网关跨域设置。站点向 SDK 提交的返回地址是当前网页的协议、主机、端口和路径，首页保留末尾的 `/`。授权需在同一浏览器标签页内完成。
@@ -73,8 +82,8 @@ tcb gateway route add -e "$ENV_ID" --path /api/reader-qq --target function:reade
 node src/socialLogin.test.js
 VITE_CLOUDBASE_ENV_ID=local-test-123456 VITE_CLOUDBASE_REGION=ap-shanghai \
 VITE_CLOUDBASE_PUBLISHABLE_KEY=local-publishable-fixture \
-VITE_QQ_LOGIN=true VITE_WECHAT_LOGIN=true npm run build -- --outDir .cache/social/build
-VERIFY_DIST=.cache/social/build VERIFY_SOCIAL=only node scripts/verify-tencent.mjs
+VITE_QQ_LOGIN=true VITE_WECHAT_LOGIN=true VITE_SMS_LOGIN=true npm run build -- --outDir .cache/social/build
+VERIFY_DIST=.cache/social/build VERIFY_SOCIAL=only VERIFY_SMS=1 node scripts/verify-tencent.mjs
 ```
 
 1. 在登记过的测试域名分别检查扫码成功、取消、过期、返回上一页、刷新、退出及不保持登录。检查 URL 不再包含授权码。重复、跨标签页和跨账号回调应被拒绝。

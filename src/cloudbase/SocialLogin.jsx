@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, LoaderCircle, X } from "lucide-react";
 import { beginSocial } from "./social.js";
+import { PhoneBinding } from "./PhoneLogin.jsx";
 import { readerThemeStyle, DEFAULT_BACKGROUND_COLOR } from "../core/readerSettings.js";
 
 function ProviderIcon({ id }) {
@@ -28,11 +29,12 @@ export function ProviderButtons({ social, pending, disabled, linked = [], start,
   </div>;
 }
 
-export function LinkedAccounts({ social, client, uid, result, close }) {
+export function LinkedAccounts({ social, client, uid, result, close, smsEnabled }) {
   const [linked, setLinked] = useState(null);
   const [pending, setPending] = useState("");
   const [error, setError] = useState(result?.error || "");
   useEffect(() => {
+    if (!social.length) return;
     let alive = true;
     client.auth.getUserIdentities().then(({data,error})=>{
       if (error) throw error;
@@ -41,7 +43,7 @@ export function LinkedAccounts({ social, client, uid, result, close }) {
       if (alive) setError("暂时无法读取绑定状态，请稍后重新打开。");
     });
     return () => { alive=false; };
-  }, [client]);
+  }, [client, social]);
   async function bind(p) {
     setPending(p.id);
     setError("");
@@ -57,8 +59,9 @@ export function LinkedAccounts({ social, client, uid, result, close }) {
         <button autoFocus type="button" aria-label="关闭登录方式" className="rounded-lg p-2" disabled={!!pending} onClick={close}><X size={20}/></button>
       </div>
       <p className="my-4 text-sm leading-6 text-slate-600">绑定后可以用同一账号继续学习。绑定不会合并两个账号的记录，也不会转移会员权益。</p>
-      <ProviderButtons social={social} pending={pending} disabled={!linked || !!pending} linked={linked || []} start={bind} binding/>
+      {!!social.length && <ProviderButtons social={social} pending={pending} disabled={!linked || !!pending} linked={linked || []} start={bind} binding/>}
       {(error || result?.notice) && <p className="mt-3 text-sm" role={error ? "alert" : "status"}>{error || result.notice}</p>}
+      {smsEnabled && <PhoneBinding auth={client.auth} uid={uid} pending={pending} setPending={setPending}/>}
     </div>
   </div>;
 }
