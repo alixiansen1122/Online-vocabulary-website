@@ -6685,5 +6685,86 @@
   },
   "demographic": {
     "src": "/memory-images/demographic-89e807177d67.webp"
+  },
+  "biologist": {
+    "src": "/memory-images/biologist-34fe782c57e4.webp"
+  },
+  "zoologist": {
+    "src": "/memory-images/zoologist-1f91db76d930.webp"
+  },
+  "ecologist": {
+    "src": "/memory-images/ecologist-9752bf6ef4bb.webp"
+  },
+  "botanist": {
+    "src": "/memory-images/botanist-9980bf1030ee.webp"
+  },
+  "mammal": {
+    "src": "/memory-images/mammal-dfad6e22e8ca.webp"
+  },
+  "primate": {
+    "src": "/memory-images/primate-d39b74bbda8a.webp"
+  },
+  "vertebrate": {
+    "src": "/memory-images/vertebrate-fa7c7055a1fa.webp"
+  },
+  "reptile": {
+    "src": "/memory-images/reptile-75dd2f985d2c.webp"
+  },
+  "amphibian": {
+    "src": "/memory-images/amphibian-7627c9333c7c.webp"
+  },
+  "carnivore": {
+    "src": "/memory-images/carnivore-9424283bb63d.webp"
+  },
+  "herbivore": {
+    "src": "/memory-images/herbivore-f8af7ce19b10.webp"
+  },
+  "creature": {
+    "src": "/memory-images/creature-28f7acedf37f.webp"
+  },
+  "wildlife": {
+    "src": "/memory-images/wildlife-6ae4f9603339.webp"
+  },
+  "fauna": {
+    "src": "/memory-images/fauna-12e00a8b2092.webp"
+  },
+  "flora": {
+    "src": "/memory-images/flora-22384015898a.webp"
+  },
+  "species": {
+    "src": "/memory-images/species-107015a7b028.webp"
+  },
+  "flock": {
+    "src": "/memory-images/flock-e9e265e94e8a.webp"
+  },
+  "herd": {
+    "src": "/memory-images/herd-3a3cb2500579.webp"
+  },
+  "swarm": {
+    "src": "/memory-images/swarm-9b0d17d89b85.webp"
+  },
+  "throng": {
+    "src": "/memory-images/throng-0e4ab1088ebd.webp"
+  },
+  "crowd": {
+    "src": "/memory-images/crowd-4dbbb0d06e7b.webp"
+  },
+  "beast": {
+    "src": "/memory-images/beast-041d5b4dc74a.webp"
+  },
+  "brute": {
+    "src": "/memory-images/brute-8fdb7f71ed58.webp"
+  },
+  "cruel": {
+    "src": "/memory-images/cruel-627f13b7032e.webp"
+  },
+  "originate": {
+    "src": "/memory-images/originate-62de3e06cdae.webp"
+  },
+  "enrol": {
+    "src": "/memory-images/enrol-75efd15799f1.webp"
+  },
+  "dininghall": {
+    "src": "/memory-images/dininghall-9e22bb65b6cc.webp"
   }
 }
