@@ -1,7 +1,10 @@
 import {useEffect,useState} from "react";
+import {WallpaperPicker} from "../wallpapers/Wallpaper.jsx";
+import {useWallpaper} from "../wallpapers/useLiveWallpaper.js";
 import {fonts,palettes,scenery} from "./appearance.js";
 
 export function Appearance({member,support,display,setStored,resetTemporary}) {
+  const wall=useWallpaper();
   const {active,ready,update}=display;
   const [sample,preview]=useState(null);
   const [remaining,count]=useState(0);
@@ -16,7 +19,7 @@ export function Appearance({member,support,display,setStored,resetTemporary}) {
   const [busy,wait]=useState(false);
   async function save(fn){
     wait(true);say("");
-    try{await update(await fn());say("已保存到此浏览器");}
+    try{const changes=await fn();await update(changes);if(changes.personal!==undefined||"image" in changes)wall?.clear();say("已保存到此浏览器");}
     catch{say("无法保存，请检查文件格式、大小和浏览器可用空间");}
     finally{wait(false);}
   }
@@ -38,7 +41,7 @@ export function Appearance({member,support,display,setStored,resetTemporary}) {
       return {image,personal:true};
     });
   }
-  return <><section className="landscapes">
+  return <><section className="pixel-settings"><WallpaperPicker/></section><section className="landscapes">
     <div className="vista-heading">
       <h2>阅读主题</h2>
       <div className="vista-mode" role="group" aria-label="壁纸模式">
@@ -59,7 +62,7 @@ export function Appearance({member,support,display,setStored,resetTemporary}) {
         onClick={()=>{
           if(!member){preview(i);count(60);return;}
           if(display.personal)save(()=>({personal:false}));
-          resetTemporary();setStored(s=>({...s,backgroundColor:color,quickTheme:false}));
+          wall?.clear();resetTemporary();setStored(s=>({...s,backgroundColor:color,quickTheme:false}));
         }}>
         <i aria-hidden="true" style={{backgroundColor:color,borderColor:ink}}/>{name}</button>)}</div>
     {!member?<><p>{trying?palettes[current][0]+" · 动态预览剩余 "+remaining+" 秒":"点选主题可动态预览 60 秒，不改变当前设置。"}</p><p>永久支持者和 AI Pro 可使用七套风景主题、自定义字体和背景图片。</p><button onClick={support}>了解永久支持者</button></>:

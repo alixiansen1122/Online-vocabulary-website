@@ -16,6 +16,7 @@ await db.exec("create table auth.users(sub text,type text,email text,username te
 await db.exec(readFileSync("cloudbase/learning.sql","utf8"));
 await db.exec(readFileSync("cloudbase/support.sql","utf8"));
 await db.exec(readFileSync("cloudbase/membership.sql","utf8"));
+await db.exec(readFileSync("cloudbase/wallpaper.sql","utf8"));
 await db.exec("insert into public.studio_operators values ('alice')");
 const verifyCoach = process.env.VERIFY_COACH === "1";
 if (verifyCoach) await db.exec(readFileSync("cloudbase/coach-profile.sql","utf8"));
@@ -119,7 +120,7 @@ async function device(width, storageState, restoredEmail) {
       const result=await asUser(uid,"select public.reader_learning($1,$2::jsonb) as data",[input.p_uid,JSON.stringify(input.p)]);
       return respond(result.rows[0].data);
     }
-    for(const name of ["reader_studio","reader_art_api","reader_billing"]) if(url.pathname.endsWith("/rpc/"+name)) {
+    for(const name of ["reader_studio","reader_art_api","reader_billing","reader_wallpaper"]) if(url.pathname.endsWith("/rpc/"+name)) {
       const result=await asUser(uid,"select public."+name+"($1,$2::jsonb) as data",[input.p_uid,JSON.stringify(input.p_input)]);
       return respond(result.rows[0].data);
     }
@@ -387,6 +388,20 @@ try {
   await click(p,"试用动态主题");
   await click(p,"咖啡日记");
   await p.getByText(/动态预览剩余/).waitFor();
+  await click(p,"夏日溪谷");
+  await p.locator('.reader-theme[data-wall="summer"] .pixel-view canvas').waitFor();
+  const trialStart=async()=>String((await db.query("select trial_start from reader_wallpapers where who='alice'")).rows[0].trial_start);
+  const started=await trialStart();
+  await click(p,"雾湖松影");
+  await p.locator('.reader-theme[data-wall="mist"]').waitFor();
+  assert.equal(await trialStart(),started);
+  await db.exec("update reader_wallpapers set trial_start=clock_timestamp()-interval '58 seconds' where who='alice'");
+  await p.evaluate(()=>window.dispatchEvent(new Event("online")));
+  await p.locator(".pixel-view").waitFor({state:"detached"});
+  if((await db.query("select (trial_start at time zone 'Asia/Shanghai')::date=(now() at time zone 'Asia/Shanghai')::date as same from reader_wallpapers where who='alice'")).rows[0].same){
+    assert.ok(await button(p,"海风小憩").isDisabled());
+  }
+  console.log("PASS daily wallpaper limit across scenes and automatic restore");
   assert.equal(await p.locator(".reader-theme[data-skin]").count(),0);
   await click(p,"支持者中心");
   await p.locator(".membership").screenshot({path:".cache/membership.png"});
@@ -441,6 +456,23 @@ try {
   await click(p,"打卡");
   await click(p,"金色年轮 · 支持者");
   await click(p,"主题");
+  for(const [id,label] of Object.entries({summer:"夏日溪谷",mist:"雾湖松影",coast:"海风小憩",snow:"雪夜灯火"})){
+    await click(p,label);
+    await p.locator('.reader-theme[data-wall="'+id+'"] .pixel-view img').evaluate(el=>el.decode());
+    const canvas=p.locator(".pixel-view canvas");
+    await click(p,"返回词汇");
+    const pane=p.locator("aside .reader-detail-scroll");
+    await pane.waitFor();
+    assert.equal(await pane.evaluate(el=>getComputedStyle(el).backgroundImage),"none","solid reader background obscures the wallpaper");
+    await click(p,"学习中心");await click(p,"主题");
+    const first=await canvas.evaluate(el=>el.toDataURL());
+    await p.waitForTimeout(340);
+    assert.notEqual(first,await canvas.evaluate(el=>el.toDataURL()));
+    assert.equal(await p.locator(".pixel-clock").count(),0);
+  }
+  await click(p,"恢复原背景");
+  await p.locator(".pixel-view").waitFor({state:"detached"});
+  console.log("PASS four moving backgrounds with membership");
   for(const [i,name] of ["樱花来信","深海来信","秋日书房","午夜星河","抹茶拿铁","水墨江南","咖啡日记"].entries()){
     await p.getByRole("button",{name:new RegExp(name)}).click();
     await p.locator('.reader-theme[data-skin="'+(i+1)+'"]').waitFor();

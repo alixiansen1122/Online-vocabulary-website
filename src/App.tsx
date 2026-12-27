@@ -20,6 +20,8 @@ import { DEFAULT_DETAIL_TAB } from "./features/vocabulary/tabs.js";
 import { spellingPattern } from "./core/terms.js";
 import { useStudyTime } from "./features/studio/studyTime.js";
 import "./features/studio/skins.css";
+import { WallpaperPage } from "./features/wallpapers/Wallpaper.jsx";
+import { useLiveWallpaper } from "./features/wallpapers/useLiveWallpaper.js";
 import { useAppearance, useSupporter } from "./features/studio/appearance.js";
 import { WordListPage } from "./features/vocabulary/WordListPage.jsx";
 import { ShortcutHint } from "./features/vocabulary/ShortcutHint.jsx";
@@ -113,12 +115,13 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   const backgroundColor = (cloud ? stored.quickTheme && opposite : temporaryColor) || stored.backgroundColor;
   const owner = initialCurrentUser?.userId || "portable";
   const access = useSupporter(accountUser);
-  const display = useAppearance(owner,backgroundColor,stored.plainTerm,access.member);
+  const wall = useLiveWallpaper(accountUser,access.member);
+  const display = useAppearance(owner,wall.scene?.color ?? backgroundColor,stored.plainTerm,access.member);
   const themeStyle = {
-    ...readerThemeStyle(backgroundColor),
+    ...readerThemeStyle(wall.scene?.color ?? backgroundColor),
     "--term-scale": stored.termScale / 100, "--meaning-scale": stored.meaningScale / 100,
     "--example-scale": stored.exampleScale / 100, "--spelling-scale": stored.spellingScale / 100,
-    "--art-scale": stored.artScale / 100, ...display.style,
+    "--art-scale": stored.artScale / 100, ...(wall.scene ? {"--term-font":display.style["--term-font"],"--serif":"--serif" in display.style?display.style["--serif"]:undefined} : display.style),
   };
   const dark = themeStyle.colorScheme === "dark";
   const paper = themeStyle["--reader-bg"];
@@ -169,7 +172,11 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
     autoNext: readyForNext ? advance : undefined,
     syncMessage, syncStatus, retry: flushCloudState,
     dark,
-    onToggleNight: () => cloud ? setStored((current: import("./core/model.ts").ReaderState) => ({ ...current, quickTheme: !current.quickTheme })) : setTemporaryColor(temporaryColor ? null : dark ? DEFAULT_BACKGROUND_COLOR : NIGHT_BACKGROUND_COLOR),
+    onToggleNight: () => {
+      wall.clear();
+      if(cloud) setStored((current: import("./core/model.ts").ReaderState) => ({ ...current, quickTheme: wall.scene ? (readerThemeStyle(current.backgroundColor).colorScheme === "dark") === dark : !current.quickTheme }));
+      else setTemporaryColor(temporaryColor ? null : dark ? DEFAULT_BACKGROUND_COLOR : NIGHT_BACKGROUND_COLOR);
+    },
     position: stored.showWordPosition ? listIndexes.items[listIndexes.byWordId.get(selectedWord?.id)]?.position : null,
   };
 
@@ -197,26 +204,26 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
   if (cloud && !cloudReady) return <div className="account-loading">{syncMessage}</div>;
 
   if (initialCurrentUser?.userId.startsWith("cloudbase:") && stored.ledaNotice === 1) {
-    return <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
+    return <WallpaperPage wall={wall} className="reader-theme min-h-screen" data-skin={wall.scene?undefined:display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
       <VoiceAnnouncement acknowledge={() => preference("ledaNotice", 2)} />
-    </div>;
+    </WallpaperPage>;
   }
-  if (page === "studio") return <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
+  if (page === "studio") return <WallpaperPage wall={wall} className="reader-theme min-h-screen" data-skin={wall.scene?undefined:display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
     {toolbar}{updateBanner}
     {room}
     <Studio key={JSON.stringify([owner,activeBook.id,studioEntry])} {...learning} onAttempt={recordAttempt} owner={owner} access={access} display={display} resetTemporary={()=>setTemporaryColor(null)} area={area} setArea={setArea} setStored={setStored} onRateCard={rateCard} onEnrollLegacy={enrollLegacyWords} onEnrollTomorrow={enrollTomorrowWords} onFavoriteWords={favoriteWords} wordById={wordById} selectedWord={selectedWord} book={activeBook} local={local} user={accountUser} gallery={gallery} back={() => setPage("words")} settings={() => setPage("dashboard")} />
-  </div>;
+  </WallpaperPage>;
 
   if (page === "stats") {
-    return <div className="reader-theme" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>{toolbar}{updateBanner}<StudyStatsPage localStats={local?.stats} viewed={stored.viewed} spellingRecords={stored.spellingRecords} wordById={wordById} onOpenWord={openWordFromDashboard} onBack={() => setPage("dashboard")} statsRevision={statsRevision} /></div>;
+    return <WallpaperPage wall={wall} className="reader-theme" data-skin={wall.scene?undefined:display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>{toolbar}{updateBanner}<StudyStatsPage localStats={local?.stats} viewed={stored.viewed} spellingRecords={stored.spellingRecords} wordById={wordById} onOpenWord={openWordFromDashboard} onBack={() => setPage("dashboard")} statsRevision={statsRevision} /></WallpaperPage>;
   }
 
   if (page === "spelling") {
-    return <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>{toolbar}{updateBanner}<SpeechFeedback /><SpellingReviewPage startSmart={startSmart} owner={owner} user={accountUser} onMixed={()=>onStudio("mixed")} onCards={()=>onStudio("review")} onQuiz={()=>onStudio("quiz")} support={<SponsorButton user={accountUser} go={onStudio} access={access} />} stored={stored} allWords={allWords} viewed={stored.viewed} autoAdvance={stored.autoAdvance} book={activeBook} records={stored.spellingRecords} accent={stored.accent} separated={stored.spellingSeparated} getPattern={spellingPattern} onAttempt={recordAttempt} onRateCard={rateCard} onEnrollLegacy={enrollLegacyWords} onOpenWord={openWordFromDashboard} onBack={() => setPage(directReview ? "words" : "dashboard")} initialScope={reviewScope} /></div>;
+    return <WallpaperPage wall={wall} className="reader-theme min-h-screen" data-skin={wall.scene?undefined:display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>{toolbar}{updateBanner}<SpeechFeedback /><SpellingReviewPage startSmart={startSmart} owner={owner} user={accountUser} onMixed={()=>onStudio("mixed")} onCards={()=>onStudio("review")} onQuiz={()=>onStudio("quiz")} support={<SponsorButton user={accountUser} go={onStudio} access={access} />} stored={stored} allWords={allWords} viewed={stored.viewed} autoAdvance={stored.autoAdvance} book={activeBook} records={stored.spellingRecords} accent={stored.accent} separated={stored.spellingSeparated} getPattern={spellingPattern} onAttempt={recordAttempt} onRateCard={rateCard} onEnrollLegacy={enrollLegacyWords} onOpenWord={openWordFromDashboard} onBack={() => setPage(directReview ? "words" : "dashboard")} initialScope={reviewScope} /></WallpaperPage>;
   }
 
   return (
-    <div className="reader-theme min-h-screen" data-skin={display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
+    <WallpaperPage wall={wall} className="reader-theme min-h-screen" data-skin={wall.scene?undefined:display.skin} data-theme={themeStyle.colorScheme} style={themeStyle as React.CSSProperties}>
       {toolbar}{updateBanner}
       {room}
       <SpeechFeedback />
@@ -382,6 +389,6 @@ function Reader({ currentUser: initialCurrentUser = null, signOutPath = "/signou
         onSpellingAttempt={recordAttempt}
         spellingRecord={detailWord ? stored.spellingRecords[detailWord.id] : undefined}
       />
-    </div>
+    </WallpaperPage>
   );
 }

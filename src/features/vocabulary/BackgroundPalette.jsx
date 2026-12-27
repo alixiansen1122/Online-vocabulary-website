@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import { WallpaperPicker } from "../wallpapers/Wallpaper.jsx";
+import { useWallpaper } from "../wallpapers/useLiveWallpaper.js";
 import { Plus, X } from "lucide-react";
 import { BACKGROUND_PRESETS, readerThemeStyle } from "../../core/readerSettings.js";
 
@@ -8,6 +10,7 @@ function swatchStyle(value) {
 
 export function BackgroundPalette({ color, savedColors, onChange, onRemove }) {
   const input = useRef(null);
+  const wall = useWallpaper();
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState(null);
   const value = draft ?? color;
@@ -21,6 +24,7 @@ export function BackgroundPalette({ color, savedColors, onChange, onRemove }) {
 
   function apply(next, save = false) {
     reset();
+    wall?.clear();
     onChange(next, save);
   }
 
@@ -40,7 +44,7 @@ export function BackgroundPalette({ color, savedColors, onChange, onRemove }) {
       <p className="text-sm font-bold">背景颜色</p>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {BACKGROUND_PRESETS.map(({ label, value }) => (
-          <button key={value} type="button" className="palette-tile" aria-pressed={color === value}
+          <button key={value} type="button" className="palette-tile" aria-pressed={!wall?.scene && color === value}
             style={swatchStyle(value)} onClick={() => apply(value)}>{label}</button>
         ))}
         <button type="button" className="palette-tile palette-add" title="添加自定义颜色"
@@ -54,6 +58,7 @@ export function BackgroundPalette({ color, savedColors, onChange, onRemove }) {
           <Plus aria-hidden="true" />
         </button>
       </div>
+      <WallpaperPicker />
       <form onSubmit={event => {
         event.preventDefault();
         if (valid && (!adding || !duplicate)) apply(value, adding);
@@ -84,7 +89,7 @@ export function BackgroundPalette({ color, savedColors, onChange, onRemove }) {
         <div className="grid grid-cols-2 gap-2">
           {savedColors.map(item => (
             <div key={item} className="palette-tile palette-saved" style={swatchStyle(item)}>
-              <button type="button" aria-pressed={color === item} onClick={() => apply(item)}>{item}</button>
+              <button type="button" aria-pressed={!wall?.scene && color === item} onClick={() => apply(item)}>{item}</button>
               <button type="button" title="从我的颜色移除" aria-label={"移除颜色 " + item}
                 onClick={() => onRemove(item)}><X aria-hidden="true" /></button>
             </div>

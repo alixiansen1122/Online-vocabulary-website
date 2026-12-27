@@ -113,6 +113,12 @@ export function cloudTransport(db, uid, owner, syncOrders) {
   return async (path, { method = "GET", body, signal } = {}) => {
     const payload = body ? JSON.parse(body) : null;
     if (payload && payload.owner !== owner) throw new Error("账号不一致");
+    if (path === "/api/wallpaper") {
+      if(payload?.owner !== owner) throw new Error("账号不一致");
+      const {data,error}=await db.rpc("reader_wallpaper",{p_uid:uid,p_input:payload});
+      if(error || !data) throw new Error("无法确认壁纸权限");
+      return Response.json(data);
+    }
     if (path === "/api/studio") {
       if (payload?.owner !== owner) throw new Error("账号不一致");
       if(payload.action==="support.info" && payload.syncOrders && syncOrders){

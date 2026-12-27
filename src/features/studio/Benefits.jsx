@@ -22,7 +22,7 @@ export default function Benefits({go,info,invoke,trial,busy}){
       <div><b>{palettes[scene][0]}</b><button onClick={()=>play(!auto)}>{auto?"暂停轮播":"自动轮播"}</button></div>
     </div>
     <div className="support-thumbs">{scenery.map((url,i)=><button key={url} aria-label={palettes[i][0]} aria-pressed={scene===i} onClick={()=>{pick(i);play(false);}}><img alt="" src={url}/></button>)}</div>
-    <small>7 套主题支持动静切换。自定义图片和字体只保存在当前设备。</small>
+    <small>4 款全屏动态壁纸，每天可试用 1 分钟。另有 7 套风景主题支持动静切换。自定义图片和字体只保存在当前设备。</small>
     <div className="studio-row"><button onClick={()=>go("appearance")}>试用动态主题</button><button onClick={()=>go("report")}>查看学习报告</button><button onClick={()=>go("poster")}>预览打卡海报</button></div>
     <Usage invoke={invoke}/>
     <table aria-label="会员权益对比"><thead><tr>{["权益","免费","永久","AI Pro"].map(s=><th key={s}>{s}</th>)}</tr></thead>

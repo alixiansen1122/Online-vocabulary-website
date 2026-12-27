@@ -5,7 +5,7 @@ import {keyFor,read,write} from "../learn/progress.js";
 import {DETAIL_TABS} from "../vocabulary/tabs.js";
 
 const places={home:"学习中心 今日计划",mixed:"混合复习 听写 填空",review:"记忆卡 复习",calendar:"学习日历",shelf:"智能词本 标签",library:"个人图书馆",listen:"听说训练 录音",partners:"学习搭子",garden:"成长花园",quiz:"随机测验",walkman:"随身听",reading:"阅读",coach:"AI 教练",report:"学习报告",poster:"打卡海报",errors:"易错词",support:"支持者中心",backup:"备份",orders:"我的订单与登记",appearance:"主题与字体",community:"公告与词书",feedback:"反馈"};
-const settings=["外观与字号","学习设置","直接显示释义","拼写分隔","发音设置","词书管理","账号与数据","操作设置","快捷键","我的权益","紧凑列表","震动","恢复上次页面","自动下一题","单手","记忆图","离线下载","布局","背景颜色","生词本","收藏","语速","动效","休息提醒"];
+const settings=["外观与字号","学习设置","直接显示释义","拼写分隔","发音设置","词书管理","账号与数据","操作设置","快捷键","我的权益","紧凑列表","震动","恢复上次页面","自动下一题","单手","记忆图","离线下载","布局","背景颜色","动态壁纸","生词本","收藏","语速","动效","休息提醒"];
 function Palette({allWords,open,go,review,configure,close}){
   const ref=useRef(null);
   const [q,input]=useState("");
