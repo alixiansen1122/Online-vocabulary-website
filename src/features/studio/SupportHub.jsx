@@ -119,7 +119,7 @@ export default function SupportHub({go,initial="home",user,community,info,refres
   }
   const login=<div className="member-note">
     <span>登录后可开通权益、查询订单或登记赞助。</span>
-    {user?.showLogin&&<button className="primary" onClick={()=>{close?.();user.showLogin();}}>邮箱登录</button>}
+    {user?.showLogin&&<button className="primary" onClick={()=>{close?.();user.showLogin();}}>{user.loginLabel || "邮箱登录"}</button>}
   </div>;
   const account=!connected?login:!info?<div role="status">{info===null?<><p>暂时无法读取账号权益。</p><button onClick={check}>重新加载</button></>:"正在读取账号权益…"}</div>:null;
   const nav=<div className="support-links">

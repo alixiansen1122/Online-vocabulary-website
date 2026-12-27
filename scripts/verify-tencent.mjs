@@ -17,6 +17,8 @@ await db.exec(readFileSync("cloudbase/learning.sql","utf8"));
 await db.exec(readFileSync("cloudbase/support.sql","utf8"));
 await db.exec(readFileSync("cloudbase/membership.sql","utf8"));
 await db.exec("insert into public.studio_operators values ('alice')");
+const verifySocial = process.env.VERIFY_SOCIAL === "1";
+const socialOnly = process.env.VERIFY_SOCIAL === "only";
 const verifyCoach = process.env.VERIFY_COACH === "1";
 if (verifyCoach) await db.exec(readFileSync("cloudbase/coach-profile.sql","utf8"));
 const agentCalls = [];
@@ -34,7 +36,7 @@ const click = async (page,name)=>{
   return button(page,name).click();
 };
 const ready = page => page.getByText("所有学习数据已保存到云端").waitFor();
-async function device(width, storageState, restoredEmail) {
+async function device(width, storageState, restoredEmail, social) {
   const p = await browser.newPage({ storageState, viewport: { width, height: 890 }, serviceWorkers: "block" });
   p.setDefaultTimeout(8500);
   if(!verifyCoach || width!==1365)await p.addLocatorHandler(button(p,"关闭详情面板"),el=>el.dispatchEvent("click"));
@@ -49,12 +51,46 @@ async function device(width, storageState, restoredEmail) {
       if (file.startsWith(root + sep) && existsSync(file)) return route.fulfill({ path: file });
       return route.abort();
     }
+    if (social && ["graph.qq.com","open.weixin.qq.com"].includes(url.hostname)) {
+      const callback = new URL("http://127.0.0.1:53812/");
+      callback.searchParams.set("state", social.tamper ? "readerWrong" : url.searchParams.get("state"));
+      callback.searchParams.set(social.cancel ? "error" : "code", social.cancel ? "access_denied" : "test-code");
+      return route.fulfill({contentType:"text/html",body:"<script>location.replace("+JSON.stringify(callback.href)+")</script>"});
+    }
     if (url.hostname !== "local-test-123456.api.tcloudbasegateway.com") {
       errors.push("Unexpected host " + url.hostname);
       return route.abort();
     }
     const input = request.postData() ? request.postDataJSON() : {};
     const respond = (json, status = 200) => route.fulfill({ json, status, headers: { "access-control-allow-origin": "*" } });
+    if (social && url.pathname === "/auth/v1/provider/uri") {
+      social.provider = url.searchParams.get("provider_id");
+      assert.equal(url.searchParams.get("redirect_uri"),"http://127.0.0.1:53812/");
+      assert.match(url.searchParams.get("state"),/^reader[a-f0-9]{32}$/);
+      const host = {qq:"graph.qq.com",wx_open:"open.weixin.qq.com"}[social.provider];
+      return respond({uri:encodeURIComponent("https://"+host+"/authorize?state="+url.searchParams.get("state"))});
+    }
+    if (social && url.pathname === "/auth/v1/provider/token") {
+      social.exchanges++;
+      assert.deepEqual(input,{provider_id:social.provider, provider_code:"test-code",provider_redirect_uri:"http://127.0.0.1:53812/"});
+      return respond({provider_token:"test-provider-token"});
+    }
+    if (social && url.pathname === "/auth/v1/signin/with/provider") {
+      assert.equal(input.provider_token,"test-provider-token");
+      uid = social.linked.get(social.provider);
+      if (!uid) return respond({error:"not_found"},404);
+      email = uid === "socialreader" ? undefined : uid+"@example.test";
+      return respond({access_token:"fixture-"+uid, token_type:"Bearer",refresh_token:"fixture",expires_in:3600});
+    }
+    if (social && url.pathname === "/auth/v1/user/provider") {
+      return respond({data:Array.from(social.linked,([id,owner])=>({id,bind:owner===uid}))});
+    }
+    if (social && url.pathname === "/auth/v1/user/provider/bind") {
+      assert.equal(input.provider_token,"test-provider-token");
+      assert.equal(uid,"linkedreader");
+      social.linked.set(social.provider,uid);
+      return respond({});
+    }
     if (verifyCoach && url.pathname.endsWith("/rpc/reader_chat_receive")) {
       if(input.p_stop)chunks.delete(input.p_id);
       return respond({chunk:chunks.get(input.p_id)||null});
@@ -171,7 +207,65 @@ async function snapshot(p) {
   await click(p, "导出备份");
   return JSON.parse(readFileSync(await (await dl).path(), "utf8"));
 }
+async function checkSocial() {
+  await db.exec("insert into auth.users values ('socialreader','external',null,'socialreader'),('linkedreader','external','linkedreader@example.test','linkedreader')");
+  const social = {linked:new Map([["qq","socialreader"]]),exchanges:0,tamper:true};
+  const p = await device(375,undefined,undefined,social);
+  p.setDefaultTimeout(16000);
+  await button(p,"QQ登录").waitFor();
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await click(p,"QQ登录");
+  await p.getByText(/与当前标签页不匹配/).waitFor();
+  social.tamper=false;
+  social.cancel=true;
+  await click(p,"微信登录");
+  await p.getByText(/微信授权已取消/).waitFor();
+  assert.equal(social.exchanges,0);
+  social.cancel=false;
+  await p.getByLabel("保持登录").uncheck();
+  await click(p,"QQ登录");
+  await acknowledgeVoice(p);
+  assert.equal(p.url(),"http://127.0.0.1:53812/");
+  await click(p,"设置");
+  await ready(p);
+  await p.getByText(/学习账号 · reader/).waitFor();
+  assert.equal(await button(p,"设置密码").count(),0);
+  assert.ok(!JSON.stringify(await p.context().storageState()).includes("fixture-socialreader"));
+  await p.reload();
+  await click(p,"设置");
+  await ready(p);
+  await p.getByRole("link",{name:"退出"}).click();
+  await click(p,"微信登录");
+  await p.getByRole("alert").waitFor();
+  await login(p,"linkedreader",true);
+  await click(p,"登录方式");
+  await click(p,"绑定微信");
+  await p.getByText(/微信已绑定，之后/).waitFor();
+  await button(p,"微信已绑定").waitFor();
+  await click(p,"关闭登录方式");
+  await click(p,"设置");
+  await ready(p);
+  await p.getByRole("link",{name:"退出"}).click();
+  await click(p,"微信登录");
+  await click(p,"设置");
+  await ready(p);
+  await p.getByText("linkedreader@example.test",{exact:true}).first().waitFor();
+  assert.equal(social.exchanges,4);
+  assert.deepEqual(errors,[]);
+  console.log("PASS QQ and WeChat redirects, cancellation, state check, no-email login, tab session and linking to the same email UID");
+}
+
 try {
+  if (verifySocial || socialOnly) await checkSocial();
+  if (!socialOnly) await checkReader();
+} catch (error) {
+  console.error(errors, await Promise.all(browser.contexts().map(async c => (await c.pages()[0].locator("body").innerText()).slice(0,210))));
+  throw error;
+} finally {
+  await browser.close();
+  await db.close();
+}
+async function checkReader() {
   const p = await device(1365);
   await p.getByLabel("电子邮箱").waitFor();
   await click(p, "仅在本机学习");
@@ -180,7 +274,7 @@ try {
   await click(p, "设置");
   const guest = await snapshot(p);
   assert.equal(guest.data.favorites.length, 1);
-  await click(p, "邮箱登录");
+  await click(p, verifySocial ? "账号登录" : "邮箱登录");
   await login(p, "alice", true);
   if (verifyCoach) {
     await click(p,"学习中心");
@@ -635,10 +729,4 @@ try {
   assert.deepEqual((await snapshot(p)).data.favorites, guest.data.favorites);
   assert.deepEqual(errors, []);
   console.log("PASS real CloudBase SDK with mock OTP, guest merge/cancel, PostgreSQL, mobile session, offline reconnect, sign-out and account isolation");
-} catch (error) {
-  console.error(errors, await Promise.all(browser.contexts().map(async c => (await c.pages()[0].locator("body").innerText()).slice(0,210))));
-  throw error;
-} finally {
-  await browser.close();
-  await db.close();
 }

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { ReaderMark } from "../shared/ReaderMark.jsx";
+import { beginSocial } from "./social.js";
+import { LinkedAccounts, ProviderButtons } from "./SocialLogin.jsx";
 import { Eye, EyeOff } from "lucide-react";
 import { LazyReader as App } from "../shared/LazyReader.jsx";
 import { readerThemeStyle, DEFAULT_BACKGROUND_COLOR } from "../core/readerSettings.js";
 
-function Login({ connecting, requestClient, client, onLogin, onLocal, message, onRestore, accountEmail, cancel }) {
+function Login({ social = [], connecting, requestClient, client, onLogin, onLocal, message, onRestore, accountEmail, cancel }) {
   const auth = client?.auth;
   const [mode, setMode] = useState(accountEmail ? "reset" : "password");
   const [email, setEmail] = useState(accountEmail || "");
@@ -15,7 +17,24 @@ function Login({ connecting, requestClient, client, onLogin, onLocal, message, o
   const [challenge, setChallenge] = useState(null);
   const [cooldown, setCooldown] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState("");
   const [error, setError] = useState("");
+
+  async function authorize(provider) {
+    if (busy) return;
+    setBusy(true);
+    setPending(provider.id);
+    setError("");
+    try {
+      const ready = client || await requestClient();
+      if (!ready) throw Error();
+      await beginSocial(ready, provider, {remember});
+    } catch {
+      setError("暂时无法打开"+provider.label+"授权页，请稍后重试或使用邮箱登录。");
+      setBusy(false);
+      setPending("");
+    }
+  }
   const direct = mode === "password";
   const reset = mode === "reset";
   const signup = mode === "signup";
@@ -82,8 +101,12 @@ function Login({ connecting, requestClient, client, onLogin, onLocal, message, o
     <form className="w-full max-w-sm" onSubmit={submit} onFocusCapture={event => { if (!client && event.target.matches("input")) requestClient?.(); }}>
       <div className="mb-5"><ReaderMark /></div>
       <h1 className="text-3xl font-bold">{reset ? "设置 / 重置密码" : signup ? "注册邮箱账号" : "雅思词汇真经"}</h1>
-      <p className="mt-3 mb-5 text-sm leading-6 text-slate-500">{reset ? "验证原邮箱后设置新密码，原账号和学习记录保持不变。" : signup ? "新邮箱注册时设置密码。已有账号请直接登录。" : "使用同一邮箱，在手机和电脑上接着学。"}</p>
+      <p className="mt-3 mb-5 text-sm leading-6 text-slate-500">{reset ? "验证原邮箱后设置新密码，原账号和学习记录保持不变。" : signup ? "新邮箱注册时设置密码。已有账号请直接登录。" : social.length ? "使用同一账号，在手机和电脑上接着学。" : "使用同一邮箱，在手机和电脑上接着学。"}</p>
       {(auth || requestClient) && <>
+        {!!social.length && !reset && !signup && !challenge && <div className="mb-5">
+          <ProviderButtons social={social} pending={pending} disabled={busy || connecting} start={authorize}/>
+          <p className="mt-2 text-xs leading-5 text-slate-500">已有邮箱账号？先用邮箱登录，在「设置 → 登录方式」中绑定，保留原学习进度。</p>
+        </div>}
         {!reset && !signup && <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
           {["password", "otp"].map((v,i) => <button type="button" key={v} aria-pressed={mode === v} disabled={busy}
             className={"rounded-lg py-2 text-sm font-bold " + (mode === v ? "bg-slate-950 text-white" : "text-slate-500")}
@@ -136,11 +159,12 @@ function Login({ connecting, requestClient, client, onLogin, onLocal, message, o
   </main>;
 }
 
-export default function AccountGate({ loadClient, resume, env }) {
+export default function AccountGate({ loadClient, resume, env, social }) {
   const [client, setClient] = useState(null);
   const [connecting, setConnecting] = useState(false);
   const [account, setAccount] = useState(null);
   const [editing, setEditing] = useState(false);
+  const [bindingResult, setBindingResult] = useState(null);
   const [loading, setLoading] = useState(!!loadClient && resume);
   const [message, setMessage] = useState(loadClient ? "" : "此站尚未配置 CloudBase。可以继续本机学习，记录保留在当前浏览器。");
   const auth = client?.auth;
@@ -149,6 +173,7 @@ export default function AccountGate({ loadClient, resume, env }) {
     return loadClient().then(client=>{
       setClient(client);
       setMessage("");
+      return client;
     }).catch(() => {
       setLoading(false);
       setMessage("无法连接登录服务，请检查网络后重试。");
@@ -156,7 +181,7 @@ export default function AccountGate({ loadClient, resume, env }) {
   }, [loadClient]);
   useEffect(() => { if (resume) requestClient(); }, [resume, requestClient]);
   function activate() {
-    if (loadClient && !connecting) { setConnecting(true); requestClient(); }
+    if (loadClient && !connecting) { setConnecting(true); return requestClient(); }
   }
   const connect = useCallback(async (address, active = () => true) => {
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -168,8 +193,8 @@ export default function AccountGate({ loadClient, resume, env }) {
         const session = result.data?.session;
         if (!session && !address) return false;
         const user = session?.user;
-        if (!user?.id || !user.email || user.is_anonymous ||
-            (address && address.toLowerCase() !== user.email.toLowerCase())) throw new Error();
+        if (!user?.id || user.is_anonymous ||
+            (address && address.toLowerCase() !== user.email?.toLowerCase())) throw new Error();
         if (!active()) return;
         const { cloudTransport } = await import("./transport.js");
         if (!active()) return;
@@ -178,7 +203,8 @@ export default function AccountGate({ loadClient, resume, env }) {
         setMessage("");
         setEditing(false);
         setAccount(previous => previous?.userId === owner ? previous : {
-          userId: owner, agent: client.agent, email: user.email, displayName: "邮箱账号",
+          userId: owner, cloudUid:uid, agent: client.agent, email: user.email || "",
+          displayName: user.email ? "邮箱账号" : "学习账号 · " + uid.slice(-6),
           learningRpc: async p => {
             const {data,error}=await client.db.rpc("reader_learning",{p_uid:uid,p});
             if(error||!data)throw Error("云端未连接，本机内容保留，请稍后再试");
@@ -198,7 +224,8 @@ export default function AccountGate({ loadClient, resume, env }) {
             return result.data;
           } : undefined,
           transport: cloudTransport(client.db, uid, owner, client.syncOrders),
-          managePassword: () => setEditing(true),
+          managePassword: user.email ? () => setEditing("password") : undefined,
+          manageProviders: social.length ? () => setEditing("providers") : undefined,
           async signOut() {
             try {
               const result = await auth.signOut();
@@ -207,17 +234,27 @@ export default function AccountGate({ loadClient, resume, env }) {
             } catch { window.alert("退出失败，请检查网络后重试。"); }
           },
         });
-        return true;
+        return uid;
       } catch (e) {
         if (!navigator.onLine || attempt === 2) throw e;
         await new Promise(resolve => setTimeout(resolve, 450 * (attempt + 1)));
       }
     }
-  }, [auth, client, env]);
+  }, [auth, client, env, social]);
 
-  const restore = useCallback(async (active = () => true) => {
+  const restore = useCallback(async (active = () => true, result = null) => {
     try {
-      if (!await connect(null, active) && active()) setMessage("");
+      if (result?.error && !result.uid) {
+        if (active()) setMessage(result.error);
+        return;
+      }
+      const connected = await connect(null, active);
+      if (!active()) return;
+      if (!connected) setMessage(result ? result.error || "登录已过期，请重新登录。" : "");
+      else if (result?.uid === connected) {
+        setBindingResult(result);
+        setEditing("providers");
+      }
     } catch {
       if (active()) setMessage("暂时无法恢复登录，请重试或重新登录。本机学习记录仍保留。");
     } finally { if (active()) setLoading(false); }
@@ -237,9 +274,9 @@ export default function AccountGate({ loadClient, resume, env }) {
         setAccount(previous => previous?.transport && previous.userId !== "cloudbase:" + env + ":" + session.user.id ? null : previous);
       }
     });
-    if (resume) queueMicrotask(() => { if (alive) restore(() => alive); });
+    if (resume) queueMicrotask(() => { if (alive) restore(() => alive, client.socialResult); });
     return () => { alive = false; data.subscription.unsubscribe(); };
-  }, [auth, env, restore, resume]);
+  }, [auth, client, env, restore, resume]);
 
   useEffect(() => {
     if (!auth || account || !message) return;
@@ -252,11 +289,14 @@ export default function AccountGate({ loadClient, resume, env }) {
   if (loading) return <div className="grid min-h-dvh place-items-center" role="status">正在恢复登录…</div>;
   if (account) return <>
     <div className="contents" inert={editing && !!account.transport}><App key={account.userId} currentUser={account} signOutPath="#sign-out" /></div>
-    {editing && account.transport && <div role="dialog" aria-modal="true" aria-label="设置密码" className="fixed inset-0 z-[100] overflow-auto">
+    {editing === "providers" && account.transport && <LinkedAccounts client={client} social={social}
+      uid={account.cloudUid} result={bindingResult}
+      close={() => { setEditing(false); setBindingResult(null); }}/>}
+    {editing === "password" && account.transport && <div role="dialog" aria-modal="true" aria-label="设置密码" className="fixed inset-0 z-[100] overflow-auto">
       <Login client={client} accountEmail={account.email} onLogin={connect} cancel={() => setEditing(false)} />
     </div>}
   </>;
-  return <Login connecting={connecting} requestClient={loadClient && activate} client={client} onLogin={connect} message={message} onRestore={auth ? () => { setLoading(true); restore(); } : loadClient && activate} onLocal={() => setAccount({
-    userId: "portable", loginLabel: "邮箱登录", localOnly: true, showLogin: () => setAccount(null),
+  return <Login social={social} connecting={connecting} requestClient={loadClient && activate} client={client} onLogin={connect} message={message} onRestore={auth ? () => { setLoading(true); restore(); } : loadClient && activate} onLocal={() => setAccount({
+    userId: "portable", loginLabel: social.length ? "账号登录" : "邮箱登录", localOnly: true, showLogin: () => setAccount(null),
   })} />;
 }
