@@ -161,7 +161,7 @@ export default function SupportHub({go,initial="home",user,community,info,refres
         {["monthly","annual"].map(k=><button key={k} aria-pressed={sku===k} onClick={()=>select(k)}>{k==="monthly"?"月卡":"年卡"} ¥{Number(plans[k].price)}</button>)}
       </div>}
       <h3>{plan.name} · ¥{plan.price}</h3>
-      <p>{sku==="lifetime"?"一次开通，长期有效。包含 4 款全屏动态壁纸、7 套主题、自定义字体与背景、年度报告及金色年轮海报。":"有效期 "+plan.period+"，含全部外观和报告。提前续期从原到期日顺延，不自动扣款。到期恢复原有权益。"}</p>
+      <p>{sku==="lifetime"?"一次开通，长期有效。包含 5 款全屏动态壁纸、7 套主题、自定义字体与背景、年度报告及金色年轮海报。":"有效期 "+plan.period+"，含全部外观和报告。提前续期从原到期日顺延，不自动扣款。到期恢复原有权益。"}</p>
       <div className="support-quota">{(sku==="lifetime"&&info?.legacy?"50 / 10 / 5":plan.quota).split(" / ").map((n,i)=><div key={i}><strong>{n}</strong><small>{["通用 / 天","阅读 / 天","批改 / 天"][i]}</small></div>)}</div>
       {info?.pro&&sku==="lifetime"&&<p>AI Pro 有效期内仍使用更高额度，之后恢复永久权益。</p>}
       {account||(sku==="lifetime"&&info.lifetime?<p>已拥有永久权益，无需重复购买。</p>:

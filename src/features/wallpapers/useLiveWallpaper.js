@@ -38,7 +38,7 @@ export function useLiveWallpaper(user,member){
       warn("");
       setGrant({...data,at,anchor});
       if(action==="wall.select"&&!data.scene)notify("今天的试用已结束，明天可以再试。");
-      else if(action==="wall.select"&&!data.paid)notify("已开启试用，今日四款共用 60 秒。");
+      else if(action==="wall.select"&&!data.paid)notify("已开启试用，今日所有壁纸共用 60 秒。");
       else if(edit)notify(data.scene?"动态壁纸已启用":"已关闭动态壁纸");
     }catch{
       if(seq!==sequence.current)return;

@@ -624,23 +624,43 @@ async function checkReader() {
   await click(p,"打卡");
   await click(p,"金色年轮 · 支持者");
   await click(p,"主题");
-  for(const [id,label] of Object.entries({summer:"夏日溪谷",mist:"雾湖松影",coast:"海风小憩",snow:"雪夜灯火"})){
+  for(const [id,label] of Object.entries({summer:"夏日溪谷",mist:"雾湖松影",coast:"海风小憩",snow:"雪夜灯火",station:"夏末电车站"})){
     await click(p,label);
     await p.locator('.reader-theme[data-wall="'+id+'"] .pixel-view img').evaluate(el=>el.decode());
-    const canvas=p.locator(".pixel-view canvas");
+    const view=p.locator(".pixel-view[data-motion]");
+    await view.waitFor();
     await click(p,"返回词汇");
     const pane=p.locator("aside .reader-detail-scroll");
     await pane.waitFor();
     assert.equal(await pane.evaluate(el=>getComputedStyle(el).backgroundImage),"none","solid reader background obscures the wallpaper");
     await click(p,"学习中心");await click(p,"主题");
-    const first=await canvas.evaluate(el=>el.toDataURL());
-    await p.waitForTimeout(340);
-    assert.notEqual(first,await canvas.evaluate(el=>el.toDataURL()));
+    // Check live frames even with WebGL's non-preserved drawing buffer.
+    const moving=await view.evaluate(async el=>{
+      const end=performance.now()+5000;
+      const canvas=el.querySelector("canvas"),video=el.querySelector("video");
+      let first;
+      while(performance.now()<end){
+        await new Promise(resolve=>requestAnimationFrame(resolve));
+        if(el.dataset.motion==="video"){
+          if(!video.paused&&video.currentTime>0.12)return true;
+          continue;
+        }
+        const gl=canvas.getContext("webgl2");
+        if(!gl||gl.isContextLost())continue;
+        const bytes=new Uint8Array(64*16*4);
+        gl.readPixels(canvas.width*.5,canvas.height*.65,64,16,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
+        if(!bytes.some((v,i)=>i%4!==3&&v))continue;
+        if(first&&first.some((v,i)=>v!==bytes[i]))return true;
+        first=bytes;
+      }
+      return false;
+    });
+    assert.ok(moving,"no motion for "+id);
     assert.equal(await p.locator(".pixel-clock").count(),0);
   }
   await click(p,"恢复原背景");
   await p.locator(".pixel-view").waitFor({state:"detached"});
-  console.log("PASS four moving backgrounds with membership");
+  console.log("PASS five moving backgrounds with membership");
   for(const [i,name] of ["樱花来信","深海来信","秋日书房","午夜星河","抹茶拿铁","水墨江南","咖啡日记"].entries()){
     await p.getByRole("button",{name:new RegExp(name)}).click();
     await p.locator('.reader-theme[data-skin="'+(i+1)+'"]').waitFor();

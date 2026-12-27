@@ -10,7 +10,11 @@
 .reader-theme[data-wall=snow]{--pos:75%;--fog:color-mix(in srgb,var(--paper) 90%,transparent)}
 .pixel-view,.pixel-view>*{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;object-fit:cover;object-position:var(--pos) center}
 .pixel-view{z-index:-1;overflow:hidden}
-.pixel-view canvas{image-rendering:pixelated}
+.reader-theme[data-wall=coast],.reader-theme[data-wall=summer]{--pos:96%}
+.reader-theme[data-wall=station]{--pos:91%}
+.reader-theme[data-wall=mist]{--pos:68%}
+.pixel-view canvas,.pixel-view video{visibility:hidden}
+.pixel-view[data-motion=webgl] canvas,.pixel-view[data-motion=video] video{visibility:visible}
 .reader-theme[data-wall] .reader-detail-scroll{background-image:none}
 .reader-theme[data-wall] .reader-layout>aside.bg-white,.reader-theme[data-wall] .mobile-word-overlay .reader-detail-sheet.bg-white{
   background:linear-gradient(90deg,var(--fog),var(--mist) 33%,transparent 72%)!important;
@@ -49,7 +53,8 @@
 }
 @media(max-width:819px){
   .reader-theme[data-wall]{--pos:91%}
-  .reader-theme[data-wall=mist],.reader-theme[data-wall=snow]{--pos:84%}
+  .reader-theme[data-wall=mist]{--pos:66%}
+  .reader-theme[data-wall=snow]{--pos:81%}
   .reader-theme[data-wall] .reader-word-list::before{background:linear-gradient(90deg,var(--fog),var(--mist) 62%,transparent);backdrop-filter:none}
   .reader-theme[data-wall] .reader-toolbar{background:var(--fog)}
   .reader-theme[data-wall]:has(.mobile-word-overlay) .reader-layout{visibility:hidden}
@@ -77,4 +82,8 @@
 .reader-theme .pixel-grid button img{width:100%;aspect-ratio:2.2;object-fit:cover;object-position:75% 58%}
 .reader-theme .pixel-grid button span{display:flex;align-items:center;justify-content:center;gap:5px;padding:6px 0;font-size:13px}
 .reader-theme .theme-color-popover:has(.pixel-picker){max-height:min(60dvh,calc(100dvh - 215px));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
-@container(min-width:530px){.pixel-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.pixel-title>b{font-size:18px}.pixel-note{font-size:14px}}
+@container(max-width:529.99px){
+  .pixel-grid button:last-child{grid-column:1/-1}
+  .reader-theme .pixel-grid button:last-child img{aspect-ratio:4.5;object-position:60% 40%}
+}
+@container(min-width:530px){.pixel-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.pixel-title>b{font-size:18px}.pixel-note{font-size:14px}}

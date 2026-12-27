@@ -1,10 +1,16 @@
 -- Separate from learning data, payments and one-off AI trials.
 create table if not exists public.reader_wallpapers(
   who text primary key,
-  chosen text check(chosen in ('summer','mist','coast','snow')),
+  chosen text,
   trial_start timestamptz,
-  trial_scene text check(trial_scene in ('summer','mist','coast','snow'))
+  trial_scene text
 );
+-- Replace only the two scene allowlists, preserving selections and trial clocks.
+alter table public.reader_wallpapers
+  drop constraint if exists reader_wallpapers_chosen_check,
+  drop constraint if exists reader_wallpapers_trial_scene_check,
+  add constraint reader_wallpapers_chosen_check check(chosen in ('summer','mist','coast','snow','station')),
+  add constraint reader_wallpapers_trial_scene_check check(trial_scene in ('summer','mist','coast','snow','station'));
 alter table public.reader_wallpapers enable row level security;
 revoke all on public.reader_wallpapers from public,anon,authenticated;
 
@@ -23,7 +29,7 @@ declare
 begin
   if u is null or u='' or u is distinct from p_uid then raise insufficient_privilege; end if;
   if action is null or action not in ('wall.status','wall.select','wall.clear') then raise exception 'invalid action'; end if;
-  if action='wall.select' and (scene is null or scene not in ('summer','mist','coast','snow')) then raise exception 'invalid scene'; end if;
+  if action='wall.select' and (scene is null or scene not in ('summer','mist','coast','snow','station')) then raise exception 'invalid scene'; end if;
   if action<>'wall.status' then
     perform pg_advisory_xact_lock(hashtextextended('reader_wallpaper:'||u,0));
   end if;

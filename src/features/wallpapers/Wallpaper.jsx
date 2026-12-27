@@ -13,7 +13,7 @@ function Clock({grant}){
 
 export function WallpaperPage({wall,children,...rest}){
   return <WallpaperProvider value={wall}><div {...rest} data-wall={wall.scene?.id}>
-    {wall.scene&&<Suspense fallback={null}><MovingScene scene={wall.scene}/></Suspense>}
+    {wall.scene&&<Suspense fallback={null}><MovingScene key={wall.scene.id} scene={wall.scene}/></Suspense>}
     {children}
   </div></WallpaperProvider>;
 }
