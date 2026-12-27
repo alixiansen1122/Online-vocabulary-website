@@ -1,8 +1,10 @@
-# 腾讯云邮箱版 · codex/tencent
+# 腾讯云版 · codex/tencent
 
 ## AI 学习教练 · 实现计划与任务交接
 
 **[打开任务表，查看当前进度和下一步](docs/agent-plan.md)** · [交接规则](AGENTS.md) · [跳到腾讯云部署说明](#第一次开通)
+
+**[QQ 和微信登录配置与验收](docs/social-login.md)** · 已支持网站登录和原邮箱账号绑定。两个入口默认关闭，须完成平台审核、配置身份源并联调后开启。
 
 **[打开线上网站](https://conscious-caribou-d3dzpr55e45210-1301361865.tcloudbaseapp.com/)** · **[试用与联调记录](docs/agent-evaluation.md)**
 
@@ -57,6 +59,8 @@ Pro 按次购买，无自动扣款。有效期内拥有主题和报告权益，�
 | VITE_CLOUDBASE_ENV_ID | 完整的 CloudBase 环境 ID |
 | VITE_CLOUDBASE_REGION | 控制台所示地域，例如 ap-shanghai |
 | VITE_CLOUDBASE_PUBLISHABLE_KEY | 当前环境的 Web Publishable Key |
+| VITE_QQ_LOGIN | QQ 互联与 CloudBase 的 qq 身份源配置后设为 true |
+| VITE_WECHAT_LOGIN | 微信开放平台网站应用与 wx_open 身份源配置后设为 true |
 
 ## 用 CloudBase 默认域名测试
 

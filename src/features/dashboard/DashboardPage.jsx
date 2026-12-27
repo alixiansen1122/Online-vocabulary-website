@@ -147,6 +147,12 @@ export function DashboardPage({
                 </button>
               )}
               {currentUser?.showLogin && <button type="button" onClick={currentUser.showLogin} className="rounded-md bg-slate-950 px-3 py-2 text-sm font-bold text-white">{currentUser.loginLabel || "账号登录"}</button>}
+              {currentUser?.manageProviders && <button type="button" onClick={async () => {
+                try {
+                  if (await local.finish()) return currentUser.manageProviders();
+                } catch { /* Keep the reader open until local changes are saved. */ }
+                window.alert("记录尚未同步，请同步后再绑定。");
+              }} className="rounded-md bg-slate-100 px-3 py-2 text-sm font-bold">登录方式</button>}
               {currentUser?.managePassword && <button type="button" onClick={currentUser.managePassword} className="rounded-md bg-slate-100 px-3 py-2 text-sm font-bold">设置密码</button>}
               {local.cloud && <a
                 href={signOutPath}
